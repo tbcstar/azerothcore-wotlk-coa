@@ -347,6 +347,15 @@ void Eclipse(Player* player, Unit* target, uint32 amount)
     if (player->HasAura(704579) && !IsBoss(target))
         Cast(player, target, 505342);
 }
+void EclipseHeal(Player* player, Unit* target, uint32 amount)
+{
+    if (!amount || !target || !player->IsValidAssistTarget(target))
+        return;
+    if (AuraEffect* effect = target->GetAuraEffect(505370, EFFECT_0, player->GetGUID()))
+        effect->SetAmount(int32(std::min<uint64>(INT32_MAX, uint64(std::max(0, effect->GetAmount())) + amount)));
+    else
+        Copy(player, target, 505370, amount);
+}
 bool Daytime()
 {
     time_t now = time_t(GameTime::GetGameTime().count());
@@ -416,7 +425,7 @@ void Refresh(Player* player)
     SetHelper(player, 300364, day && extraHaste);
     SetAmount(player, 300364, 0, extraHaste);
     SetHelper(player, 301006, player->HasAura(300334));
-    SetAmount(player, 301006, 0, int32(player->GetArmor() * 3.0f / 125));
+    SetAmount(player, 301006, 0, int32(player->GetArmorWithoutBattlegroundLift() * 3.0f / 125));
     SetHelper(player, 707776, player->HasAura(704935));
     SetAmount(player, 707776, 0, int32(player->GetStat(STAT_INTELLECT)));
     SetAmount(player, 561023, 2, int32(player->GetItemArmorBySubclass(ITEM_SUBCLASS_ARMOR_SHIELD)));

@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit review config. Mirrors the hard rules in AGENTS.md so the AI
 # reviewer enforces project conventions on every PR.
-language: en-US
+language: zh-CN
 
 tone_instructions: |
   Be terse: at most three sentences per finding.
 
 reviews:
-  profile: chill
-  request_changes_workflow: false
+  profile: quiet
+  request_changes_workflow: true
 
   # Keep the bot's output to actionable inline comments only. Everything below
   # is boilerplate CodeRabbit posts on every PR regardless of findings, which

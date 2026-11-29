@@ -42,6 +42,11 @@ SUITES = {
                      ['tools/test_comments.py'], ['tools/test_verify_all.py'], ['tools/test_zh_drift.py'],
                      ['tools/test_soak_sample.py']],
     },
+    'class-buffs': {
+        'paths': ['tools/coa_class_buffs.py', 'tools/test_coa_class_buffs.py',
+                  'data/sql/updates/pending_db_world/*.sql'],
+        'commands': [['tools/test_coa_class_buffs.py']],
+    },
     'molten-core-sql': {
         'paths': ['data/sql/updates/pending_db_world/*molten_core*.sql'],
         'commands': [['tools/test_molten_core_smart_scripts_base_entry.py'],

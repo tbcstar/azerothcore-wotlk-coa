@@ -12,6 +12,7 @@ Local additions:
     the realm every Dynamic.XP.Reminder.Interval minutes.
 */
 
+#include "AscensionQuestLog.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "Configuration/Config.h"
@@ -112,7 +113,7 @@ namespace
         for (size_t i = 0; i < choices.size(); ++i)
         {
             if (i)
-                text += i + 1 == choices.size() ? " 或 " : "、";
+                text += i + 1 == choices.size() ? " or " : ", ";
             text += choices[i];
         }
         return text;
@@ -266,8 +267,8 @@ namespace
         if (!text.empty())
             return text;
 
-        return "|cff4CFF00经验倍率|r：用 " + DescribeAllowed(".xp") +
-               " 自定义，或用 |cff4CFF00.xp default|r 跟随服务器。|cff4CFF00.xp|r 可查看当前设置。";
+        return "|cff4CFF00XP rate|r: pick your own with " + DescribeAllowed(".xp") +
+               ", or |cff4CFF00.xp default|r to follow the realm. |cff4CFF00.xp|r shows what you are on.";
     }
 
     /// One announcement, to every player who is online and has not turned automatic
@@ -309,8 +310,8 @@ public:
             return;
 
         ChatHandler(player->GetSession()).PSendSysMessage(
-            "本服务器经验倍率为 |cff4CFF00{}|r。输入 |cff4CFF00.xp|r 可修改你自己的倍率。",
-            DescribePreset(EffectivePreset(player)));
+            "This server is running a |cff4CFF00{}|r XP rate. Type |cff4CFF00.xp|r to "
+            "change your own.", DescribePreset(EffectivePreset(player)));
     }
 
     void OnPlayerGiveXP(Player* player, uint32& amount, Unit* /*victim*/, uint8 /*xpSource*/) override
@@ -378,19 +379,21 @@ private:
 
         if (!PlayersMayChoose())
         {
-            handler->SendSysMessage("本服务器已关闭自行选择经验倍率的功能，请联系游戏管理员。");
+            handler->SendSysMessage(
+                "Choosing your own XP rate is turned off on this realm; ask a game master.");
             return true;
         }
 
         if (!IsKnownPreset(preset))
         {
-            handler->SendErrorMessage("{} 在本服务器不提供。可选：{}。", DescribePreset(preset),
+            handler->SendErrorMessage("{} is not offered on this realm. Pick {}.", DescribePreset(preset),
                                       DescribeAllowed(".xp"));
             return false;
         }
 
         StorePersonalPreset(player, preset);
-        handler->PSendSysMessage("你的经验倍率现在是 |cff4CFF00{}|r，已为本角色保存。",
+        AscensionQuestLog::SendAll(player);
+        handler->PSendSysMessage("Your XP rate is now |cff4CFF00{}|r, saved for this character.",
                                  DescribePreset(preset));
         return true;
     }
@@ -407,7 +410,8 @@ private:
             return false;
 
         ClearPersonalPreset(player);
-        handler->PSendSysMessage("你的经验倍率现在跟随服务器：|cff4CFF00{}|r。",
+        AscensionQuestLog::SendAll(player);
+        handler->PSendSysMessage("Your XP rate now follows the realm: |cff4CFF00{}|r.",
                                  DescribePreset(RealmPreset()));
         return true;
     }
@@ -421,14 +425,14 @@ private:
         uint32 personal = 0;
         bool const owns = PlayersMayChoose() && PersonalPreset(player, personal);
 
-        handler->PSendSysMessage("你的经验倍率：|cff4CFF00{}|r（{}）。",
+        handler->PSendSysMessage("Your XP rate: |cff4CFF00{}|r ({}).",
                                  DescribePreset(EffectivePreset(player)),
-                                 owns ? "你自选的" : "服务器倍率");
+                                 owns ? "your own choice" : "the realm rate");
         if (owns)
-            handler->PSendSysMessage("服务器倍率为 {}。|cff4CFF00.xp default|r 可再次跟随它。",
-                                     DescribePreset(RealmPreset()));
+            handler->PSendSysMessage("The realm rate is {}. |cff4CFF00.xp default|r "
+                                     "follows it again.", DescribePreset(RealmPreset()));
         if (PlayersMayChoose())
-            handler->PSendSysMessage("用 {} 选择你自己的倍率。", DescribeAllowed(".xp"));
+            handler->PSendSysMessage("Pick yours with {}.", DescribeAllowed(".xp"));
         return true;
     }
 
@@ -441,7 +445,7 @@ private:
 
         if (!IsKnownPreset(preset))
         {
-            handler->SendErrorMessage("{} 在本服务器不提供。可选：{}。", DescribePreset(preset),
+            handler->SendErrorMessage("{} is not offered on this realm. Pick {}.", DescribePreset(preset),
                                       DescribeAllowed(".xp realm"));
             return false;
         }
@@ -453,16 +457,18 @@ private:
         g_realmPresetCache.store(int32(preset), std::memory_order_relaxed);
 
         if (preset == 1)
-            handler->PSendSysMessage("服务器倍率已恢复为 |cff4CFF00x1|r：不应用任何加成。");
+            handler->PSendSysMessage(
+                "The realm rate is back to |cff4CFF00x1|r: no bonus is applied.");
         else
-            handler->PSendSysMessage("服务器倍率现在是 |cff4CFF00{}|r。",
+            handler->PSendSysMessage("The realm rate is now |cff4CFF00{}|r.",
                                      DescribePreset(preset));
 
         if (persisted)
-            handler->PSendSysMessage("已保存到 {}。自选了倍率的角色仍保持自己的选择。",
+            handler->PSendSysMessage("Saved to {}. Characters with their own choice keep it.",
                                      path);
         else
-            handler->PSendSysMessage("无法写入 {}；本次修改只持续到下次重启。", path);
+            handler->PSendSysMessage("Could not write {}; the change lasts until the next "
+                                     "restart.", path);
         return true;
     }
 
@@ -476,9 +482,10 @@ private:
         if (!handler)
             return false;
 
-        handler->PSendSysMessage("服务器经验倍率：|cff4CFF00{}|r（未自行选择的角色默认使用）。",
+        handler->PSendSysMessage("Realm XP rate: |cff4CFF00{}|r (the default for every "
+                                 "character without its own choice).",
                                  DescribePreset(RealmPreset()));
-        handler->PSendSysMessage("用 {} 修改它。", DescribeAllowed(".xp realm"));
+        handler->PSendSysMessage("Change it with {}.", DescribeAllowed(".xp realm"));
         return true;
     }
 };

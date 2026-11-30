@@ -1,0 +1,19 @@
+[worldserver]
+
+###################################################################################################
+# CoA Custom Races
+###################################################################################################
+#
+#    CoACustomRaces.Enable
+#        Description: Master switch for the extra playable races of the CoA Custom package
+#                     (ChrRaces / CharBaseInfo rows above RACE_DRAENEI and their world SQL).
+#                     When 0, the race manager ignores the extra ChrRaces rows and no new
+#                     character of an added race can be created. Existing characters keep
+#                     their data and the stock races are never affected.
+#                     Only turn this on after the DBCs, world SQL and client patches of the
+#                     package are installed on the server and the clients.
+#        Default:     0 - Disabled (upstream behaviour)
+#                     1 - Enabled
+#
+
+CoACustomRaces.Enable = 0

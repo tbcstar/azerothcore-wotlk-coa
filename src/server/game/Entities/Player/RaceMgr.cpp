@@ -17,7 +17,7 @@
 
 #include "RaceMgr.h"
 #include "AccountMgr.h"
-#include "Config.h"
+#include "CoACustomRaces.h"
 #include "DatabaseEnv.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -54,7 +54,7 @@ void RaceMgr::LoadRaces()
 
     // CoA Custom: without the race module the server behaves like upstream and
     // ignores the extra playable races added to ChrRaces.dbc.
-    bool const customRacesEnabled = sConfigMgr->GetOption<bool>("CoACustomRaces.Enable", false);
+    bool const customRacesEnabled = CoACustomRaces::IsEnabled();
 
     for (auto const& raceEntry : sChrRacesStore)
     {

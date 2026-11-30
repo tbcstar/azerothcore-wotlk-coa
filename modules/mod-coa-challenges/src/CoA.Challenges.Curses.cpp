@@ -280,15 +280,15 @@ namespace CoAChallenges
             switch (tier)
             {
                 case CoACurses::Tier::Nuisance:
-                    return "Nuisance";
+                    return "滋扰";
                 case CoACurses::Tier::Hindrance:
-                    return "Hindrance";
+                    return "妨碍";
                 case CoACurses::Tier::Control:
-                    return "Control";
+                    return "控制";
                 case CoACurses::Tier::Lethal:
-                    return "Lethal";
+                    return "致命";
             }
-            return "Lethal";
+            return "致命";
         }
 
         void SendCurseMessage(Player* player, CoACurses::Curse const& curse, uint32 remainingMs, bool reminder)
@@ -300,14 +300,14 @@ namespace CoAChallenges
                 return;
 
             static char const* const ANNOUNCE_LINES[] = {
-                "The curse stirs... {} {} strikes in {} seconds!",
-                "Fate twists against you: {} {} lands in {} seconds!",
-                "A shadow gathers around you. {} {} will strike in {} seconds!",
+                "诅咒开始涌动……{} {} 将在 {} 秒后命中！",
+                "命运与你作对：{} {} 将在 {} 秒后降临！",
+                "阴影在你身边聚拢。{} {} 将在 {} 秒后发动！",
             };
             static char const* const REMINDER_LINES[] = {
-                "{} {} strikes in {} seconds!",
-                "Brace yourself! {} {} lands in {} seconds!",
-                "The curse is upon you: {} {} in {} seconds!",
+                "{} {} 将在 {} 秒后命中！",
+                "做好准备！{} {} 将在 {} 秒后降临！",
+                "诅咒已降临于你：{} {}，还有 {} 秒！",
             };
 
             std::string const colour = TierColour(curse.tier);

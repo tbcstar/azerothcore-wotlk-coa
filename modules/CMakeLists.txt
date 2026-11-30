@@ -95,6 +95,10 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
     target_compile_options(game-interface
       INTERFACE
         -DMOD_PLAYERBOTS)
+    # CoA Bots: the alts' loot companion reads this core's API (module falls back to the database without it).
+    target_compile_definitions(game-interface
+      INTERFACE
+        "COA_CORE_COMPANION_LOOT_HEADER=\"AscensionCompanionLoot.h\"")
   endif()
 
   # Build the Graph values

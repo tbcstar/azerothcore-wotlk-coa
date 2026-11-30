@@ -28,6 +28,9 @@ constexpr int32 BattlegroundGroundMountSpeed = 100;
 constexpr uint32 RunningWild = 800175;
 
 std::atomic<bool> legacyFlight{ false };
+std::atomic<bool> azerothFlight{ false };
+
+std::vector<uint32> flyingMountAreaSpells;
 
 uint8 LegacyAshadarFlightMask(SpellInfo const* spell)
 {
@@ -48,6 +51,37 @@ uint8 FlightEffectMask(SpellInfo const* spell)
              effect.ApplyAuraName <= SPELL_AURA_MOD_FLIGHT_SPEED_MOUNTED_NOT_STACKING))
             mask |= 1 << effect.EffectIndex;
     return mask;
+}
+
+bool CarriesFlight(SpellInfo const* spell)
+{
+    return FlightEffectMask(spell) != 0;
+}
+
+void ApplyAzerothFlightAttributes()
+{
+    if (flyingMountAreaSpells.empty())
+        for (uint32 spellId = 0; spellId < sSpellMgr->GetSpellInfoStoreSize(); ++spellId)
+        {
+            SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+            if (!info || !info->HasAttribute(SPELL_ATTR4_ONLY_FLYING_AREAS) ||
+                !info->HasAura(SPELL_AURA_MOUNTED) || !CarriesFlight(info))
+                continue;
+
+            flyingMountAreaSpells.push_back(spellId);
+        }
+
+    for (uint32 spellId : flyingMountAreaSpells)
+    {
+        SpellInfo* info = const_cast<SpellInfo*>(sSpellMgr->GetSpellInfo(spellId));
+        if (!info)
+            continue;
+
+        if (azerothFlight.load())
+            info->AttributesEx4 &= ~static_cast<uint32>(SPELL_ATTR4_ONLY_FLYING_AREAS);
+        else
+            info->AttributesEx4 |= static_cast<uint32>(SPELL_ATTR4_ONLY_FLYING_AREAS);
+    }
 }
 
 bool FliesOnMount(Aura const* mount)
@@ -95,6 +129,8 @@ private:
     static void Load()
     {
         legacyFlight.store(sConfigMgr->GetOption<bool>("CoA.LegacyMountFlight", false));
+        azerothFlight.store(sConfigMgr->GetOption<bool>("CoA.AzerothFlight", true));
+        ApplyAzerothFlightAttributes();
     }
 };
 
@@ -190,13 +226,28 @@ public:
 
 namespace AscensionMountSpeed
 {
-bool CanFly(Player* player, SpellInfo const* mount)
+static bool AllowsAzerothFlight(Player* player)
 {
-    if (!mount || player->GetBaseSkillValue(SKILL_RIDING) < RIDING_SKILL_EXPERT || player->InBattleground())
+    if (!azerothFlight.load())
+        return false;
+
+    MapEntry const* entry = sMapStore.LookupEntry(player->GetMapId());
+    if (!entry || entry->IsDungeon() || entry->IsBattlegroundOrArena())
         return false;
 
     uint32 const map = GetVirtualMapForMapAndZone(player->GetMapId(), player->GetZoneId());
-    if (map != MAP_OUTLAND && (map != MAP_NORTHREND || !player->HasSpell(ColdWeatherFlying)))
+    return map != MAP_OUTLAND && map != MAP_NORTHREND;
+}
+
+bool CanFly(Player* player, SpellInfo const* mount)
+{
+    if (!mount || !CarriesFlight(mount) ||
+        player->GetBaseSkillValue(SKILL_RIDING) < RIDING_SKILL_EXPERT || player->InBattleground())
+        return false;
+
+    uint32 const map = GetVirtualMapForMapAndZone(player->GetMapId(), player->GetZoneId());
+    if (map != MAP_OUTLAND && (map != MAP_NORTHREND || !player->HasSpell(ColdWeatherFlying)) &&
+        !AllowsAzerothFlight(player))
         return false;
 
     AreaTableEntry const* area = sAreaTableStore.LookupEntry(player->GetAreaId());

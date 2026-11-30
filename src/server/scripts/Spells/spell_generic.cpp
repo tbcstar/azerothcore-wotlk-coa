@@ -24,6 +24,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "Chat.h"
+#include "Config.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "Group.h"
@@ -4160,7 +4161,14 @@ public:
             // Triggered spell id dependent on riding skill and zone
             bool canFly = false;
             uint32 map = GetVirtualMapForMapAndZone(target->GetMapId(), target->GetZoneId());
-            if (map == MAP_OUTLAND || (map == MAP_NORTHREND && target->HasSpell(SPELL_COLD_WEATHER_FLYING)))
+            MapEntry const* mapEntry = sMapStore.LookupEntry(target->GetMapId());
+            bool const flightCapable = _mount150 || _mount280 || _mount310;
+            bool const azerothFlight = flightCapable &&
+                sConfigMgr->GetOption<bool>("CoA.AzerothFlight", true) && mapEntry &&
+                !mapEntry->IsDungeon() && !mapEntry->IsBattlegroundOrArena() &&
+                map != MAP_OUTLAND && map != MAP_NORTHREND;
+            if (flightCapable && (map == MAP_OUTLAND ||
+                (map == MAP_NORTHREND && target->HasSpell(SPELL_COLD_WEATHER_FLYING)) || azerothFlight))
                 canFly = true;
 
             AreaTableEntry const* area = sAreaTableStore.LookupEntry(target->GetAreaId());

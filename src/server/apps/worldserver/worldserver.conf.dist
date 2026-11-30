@@ -696,7 +696,9 @@ ChatLog.Enable = 0
 #        NOTE:        不适用于动态文件名。
 #        Example:     536870912 (512 MB)
 
-Appender.Console=1,2,0
+# 本服：控制台放到 Debug(5)，排错时 INFO/DEBUG 都能看到（启动横幅是 INFO，必须 >=4 才显示）；
+# 实际输出内容仍由各 Logger.* 自身的级别决定，当前最高只到 4(Info)，不会因此刷屏。
+Appender.Console=1,5,0
 Appender.Server=2,5,0,Server.log,w
 Appender.Playerbots=2,5,0,Playerbots.log,w
 # Appender.GM=2,5,15,gm_%s.log

@@ -1,7 +1,14 @@
 {
   "batch": "p2",
   "title": "P2: 狼人 13、黑铁矮人 48、玛格汉兽人 49、虚空精灵 59、光铸德莱尼 62、夜之子 63",
-  "races": [13, 48, 49, 59, 62, 63],
+  "races": [
+    13,
+    48,
+    49,
+    59,
+    62,
+    63
+  ],
   "race_names": {
     "13": "Worgen / 狼人",
     "48": "Dark Iron Dwarf / 黑铁矮人",
@@ -18,7 +25,7 @@
     "62": 11,
     "63": 10
   },
-  "start_note": "6_race_starts_1.4.sql then 12_race_starts_1.8.2.sql: 62 moved to the Draenei start and 63 to the Blood Elf start",
+  "start_note": "6_race_starts_1.4.sql then 12_race_starts_1.8.2.sql: 62 takes template 11 and 63 template 10. The package overlay already moved race 11 itself to Teldrassil, so Lightforged Draenei ends up in Shadowglen like the Night Elf start.",
   "expected_rows": {
     "playercreateinfo": 193,
     "playercreateinfo_action": 693,

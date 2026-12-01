@@ -35,10 +35,22 @@ python -B apps/coa-custom-races/export_race_batch.py \
 - `--char-base-info` fills the classes the client offers but the cloned data misses, so a class
   the creation screen shows cannot fail with a missing start row. Positions come from the start
   template, action bars and starting items from a stock race that plays the class.
-- `--manifest` compares the result with the batch's `expected_rows` (exit code 1 on a mismatch);
-  `--manifest-out` writes that file after a run.
+- `--manifest` compares the result with the batch's `expected_rows` and `expected_race_rows`
+  (a row count per selected race, so a change to the race column cannot hide behind the same
+  total); it exits non-zero on a mismatch, `--manifest-out` writes that file after a run.
 - The race-mask tables (`playercreateinfo_skills`, `playercreateinfo_spell_custom`) are reported
   and skipped: under the alias mask a bit is shared by several race ids.
+
+## test_export_sql.py
+
+```sh
+python -B apps/coa-custom-races/test_export_sql.py
+```
+
+Regression checks for all three exporters, run on small synthetic package dumps: no `USE`, no
+empty `IN ()`, no `;` inside a VALUES list, `ascension_custom_class_race` written as
+`(class, race)`, the DELETE statements covering exactly the inserted races, and
+`playercreateinfo_skills` written with `INSERT IGNORE`.
 
 ## scan_package_sql.py
 
@@ -66,16 +78,24 @@ belong to the selected races and writes a self-contained, idempotent SQL file.
 python -B apps/coa-custom-races/export_race_sql.py \
     --dump "<package>/files/sql/1_world.sql" \
     --races 14,12,20,29 --start-template 14=4 \
+    --manifest apps/coa-custom-races/batches/p1.json \
     --out data/sql/custom/coa_custom_races/p1_races.sql
 ```
 
 - Race-keyed tables (`playercreateinfo`, `playercreateinfo_action`,
   `playercreateinfo_item`, `player_race_stats`, `ascension_custom_class_race`) are copied
   whole for each selected race.
+- `ascension_custom_class_race` is `(class, race)` and holds the 21 CoA custom classes
+  (12-32) per selected race, so a race has 21 rows, not 4. The `DELETE` statements cover
+  every race the file inserts (derived from the emitted rows), so applying it twice is a
+  no-op and a stock race is never touched.
+- `--manifest` checks `expected_rows` and `expected_race_rows` (rows per selected race) and
+  exits non-zero on a mismatch; `--manifest-out` writes such a file after a run.
 - Race-mask tables (`playercreateinfo_skills`, `playercreateinfo_spell_custom`) are skipped
   by default. Under the CoA Custom alias mask `1 << ((race - 1) & 31)` a bit is shared by
   several race ids (race 12 shares with 44, 76 and 108), so an overlay row cannot be
-  attributed to one race. `--include-mask-rows` opts in when the alias share is intended.
+  attributed to one race. `--include-mask-rows` opts in when the alias share is intended;
+  the emitted `DELETE` then removes the narrowed masks first.
 - Only race ids 1..32 are accepted. Above 32 the mask bit does not identify one race.
 - `--start-template RACE=TEMPLATE` adds an `UPDATE ... JOIN` that copies the starting
   position of `TEMPLATE` for the classes it supports, which is what the package's own
@@ -104,6 +124,22 @@ package's every-race weapon skill rows (`raceMask = 0`) and the language/racial 
 of the selected races. The package rows for those skill lines are keyed by the alias race
 mask and can belong to another race sharing the bit (race 20's bit also carries Draenei
 rows), so the script writes the race-correct minimum set from `RACE_SKILLS` instead.
+
+The file is schema-agnostic: it has no `USE`, so apply it to the database you are connected
+to. It is safe to apply twice:
+
+- the `raceMask = 0` rows already exist in the world database (the package's
+  `8_weapon_skills_all_races_1.7.1.sql` writes them), so `playercreateinfo_skills` is written
+  with `INSERT IGNORE`;
+- the `DELETE` for `playercreateinfo_skills` covers only the masks the selected races write,
+  and is omitted entirely when a race has no skill line of its own (an empty `IN ()` is a
+  syntax error);
+- a `spell_dbc` tuple ends at its closing parenthesis, so the statement terminator of the
+  package file cannot leak into the generated VALUES list.
+
+`--allow-missing` writes the file for the races that do have a `CoaCustomRacials.h` entry
+and lists the others (race 105's racials are not in that header, see
+`docs/coa/custom-races.md`).
 
 Apply the generated SQL with a utf8mb4 client connection, otherwise the localized spell
 names fail with `ERROR 1366`:

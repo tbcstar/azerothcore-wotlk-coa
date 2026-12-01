@@ -1,0 +1,33 @@
+{
+  "batch": "p1",
+  "title": "P1: 高等精灵 14、赞达拉巨魔 12、熊猫人 20/29",
+  "races": [
+    14,
+    12,
+    20,
+    29
+  ],
+  "race_names": {
+    "12": "Zandalari Troll / 赞达拉巨魔",
+    "14": "High Elf / 高等精灵",
+    "20": "Pandaren (Alliance) / 熊猫人（联盟）",
+    "29": "Pandaren (Horde) / 熊猫人（部落）"
+  },
+  "start_templates": {
+    "14": 4
+  },
+  "start_note": "Only race 14 moves: 12_race_starts_1.8.2.sql gives it the Night Elf start (template 4) for the classes race 4 plays; the other three keep the overlay's own start. The package overlay already moved race 9 and 11, so the stock races stay as the package left them.",
+  "expected_rows": {
+    "playercreateinfo": 128,
+    "playercreateinfo_action": 450,
+    "playercreateinfo_item": 66,
+    "player_race_stats": 4,
+    "ascension_custom_class_race": 84
+  },
+  "expected_race_rows": {
+    "playercreateinfo": 32,
+    "player_race_stats": 1,
+    "ascension_custom_class_race": 21
+  },
+  "class_fill": "P1 races are complete in the package overlay: 32 start rows each and all 21 CoA custom classes (12-32), so export_race_sql.py needs no --char-base-info"
+}

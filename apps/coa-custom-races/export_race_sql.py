@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -270,6 +271,19 @@ def build_rows(data, races, start_templates, include_mask_rows=False):
     return rows, overrides, skipped_mask_rows, skipped_examples
 
 
+def race_row_counts(rows, table):
+    """Rows per race for one race-keyed table, keyed by the table's race column."""
+    index = RACE_COLUMN.get(table, 0)
+    counts = {}
+    for row in rows.get(table) or []:
+        if len(row) <= index:
+            continue
+        race = as_int(row[index])
+        if race is not None:
+            counts[race] = counts.get(race, 0) + 1
+    return counts
+
+
 def emit_sql(rows, races, overrides, dump_path, out_path: Path, skipped_mask_rows, skipped_examples):
     stamp = datetime.date.today().isoformat()
     lines = [
@@ -299,13 +313,25 @@ def emit_sql(rows, races, overrides, dump_path, out_path: Path, skipped_mask_row
         "",
     ]
 
-    for race in races:
+    # Delete exactly the races this file inserts: a row that leaked in from another race (the
+    # (class, race) table used to be read transposed) would otherwise collide on re-import. The
+    # stock races are only affected when the overlay itself carries rows for them.
+    touched = set(races)
+    for table in RACE_KEYED:
+        touched.update(race_row_counts(rows, table))
+    for race in sorted(touched):
         lines.append(f"-- race {race}")
         lines.append(f"DELETE FROM `playercreateinfo` WHERE `race` = {race};")
         lines.append(f"DELETE FROM `playercreateinfo_action` WHERE `race` = {race};")
         lines.append(f"DELETE FROM `playercreateinfo_item` WHERE `race` = {race};")
         lines.append(f"DELETE FROM `player_race_stats` WHERE `Race` = {race};")
         lines.append(f"DELETE FROM `ascension_custom_class_race` WHERE `race` = {race};")
+    for table in MASK_KEYED:
+        masks = sorted({as_int(row[0]) for row in rows.get(table) or []
+                        if row and as_int(row[0])})
+        if masks:
+            lines.append(f"DELETE FROM `{table}` WHERE `raceMask` IN ("
+                         + ", ".join(str(mask) for mask in masks) + ");")
     lines.append("")
 
     for table in ("playercreateinfo", "playercreateinfo_action", "playercreateinfo_item",
@@ -351,6 +377,11 @@ def main(argv=None):
     parser.add_argument("--include-mask-rows", action="store_true",
                         help="also export race-mask rows (skills/racial spells); only safe when the "
                              "alias share with other races is intended")
+    parser.add_argument("--batch", default="", help="batch name for the manifest (default: the --out stem)")
+    parser.add_argument("--manifest", type=Path,
+                        help="batch manifest JSON; expected_rows and expected_race_rows are checked")
+    parser.add_argument("--manifest-out", type=Path,
+                        help="write a batch manifest JSON with the row counts of this run")
     parser.add_argument("--out", required=True, type=Path, help="output SQL file")
     args = parser.parse_args(argv)
 
@@ -387,12 +418,55 @@ def main(argv=None):
                   "player_race_stats", "ascension_custom_class_race",
                   "playercreateinfo_skills", "playercreateinfo_spell_custom"):
         print(f"  {table}: {len(rows.get(table) or [])}")
+    counts = {table: len(rows.get(table) or []) for table in TABLES}
+    per_race = {table: race_row_counts(rows, table) for table in RACE_KEYED}
     for race in races:
         sharing = [str(other) for other in alias_races(race) if other != race]
         print(f"  race {race}: alias bit also used by {', '.join(sharing)}")
+    for table, by_race in per_race.items():
+        own = ", ".join(f"{race}={by_race.get(race, 0)}" for race in races)
+        print(f"  {table} rows per race: {own}")
     for table, count in skipped_mask_rows.items():
         print(f"  skipped {count} race-mask row(s) in {table}: {', '.join(skipped_examples[table])}")
-    return 0
+
+    if args.manifest_out:
+        # expected_race_rows pins the shape per race (every selected race has the same count in
+        # a table) so a change to the race column cannot slip through on the total alone.
+        uniform = {}
+        for table, by_race in per_race.items():
+            values = {by_race.get(race) for race in races}
+            if len(values) == 1 and None not in values:
+                uniform[table] = values.pop()
+        payload = {
+            "batch": args.batch or args.out.stem,
+            "races": races,
+            "start_templates": {str(race): template for race, template in overrides},
+            "expected_rows": {table: count for table, count in counts.items() if count},
+            "expected_race_rows": uniform,
+        }
+        args.manifest_out.parent.mkdir(parents=True, exist_ok=True)
+        args.manifest_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                                     encoding="utf-8")
+        print(f"wrote {args.manifest_out}")
+
+    status = 0
+    if args.manifest:
+        expected = json.loads(args.manifest.read_text(encoding="utf-8"))
+        for table, want in (expected.get("expected_rows") or {}).items():
+            got = counts.get(table)
+            ok = got == want
+            print(f"  check {table}: expected {want}, got {got} [{'ok' if ok else 'MISMATCH'}]")
+            if not ok:
+                status = 1
+        for table, want in (expected.get("expected_race_rows") or {}).items():
+            by_race = per_race.get(table) or {}
+            bad = {race: by_race.get(race, 0) for race in races if by_race.get(race, 0) != want}
+            if bad:
+                print(f"  check {table} rows per race: expected {want}, got {bad} [MISMATCH]")
+                status = 1
+            else:
+                print(f"  check {table} rows per race: expected {want}, got {want} [ok]")
+    return status
 
 
 if __name__ == "__main__":

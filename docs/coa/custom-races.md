@@ -159,9 +159,11 @@ M5 收尾回归。
 ### 两个必须先知道的结论
 
 1. **`ascension_custom_class_race` 的列顺序是 `(class, race)`**（包内 `1_world.sql` 自己建的
-   覆盖层表就是这么声明），P1 的 `export_race_sql.py` 按 `(race, class)` 写，生成的 84 行是反的
-   （等于只给了 class 12 权限）。本轮修好工具；按 P1 文件导入过数据库的环境需要重导 `p1_races.sql`。
-   其余四张表的列顺序与 P1 一致，P1 的行与原样重放的结果逐行相同。
+   覆盖层表就是这么声明），每族应有 21 行自定义职业权限（class 12–32）。早先 `export_race_sql.py`
+   把第 0 列当种族读，生成的 84 行里 race 列是 9..31、每族只有 4 行；工具修好后已重新生成，
+   现在 race 列只在 12/14/20/29、每族 21 行。按旧文件导入过数据库的环境需要重导 `p1_races.sql`：
+   旧文件的 `DELETE ... WHERE race = 12/14/20/29` 覆盖不到它插入的 9..31，重导会撞主键；现在
+   DELETE 的种族集合由实际插入的行推导。其余四张表的列顺序与 P1 一致，P1 的行与原样重放逐行相同。
 2. 包内用克隆方式加种族时只会带过来「供体种族能玩的职业」，而客户端 `CharBaseInfo` 给每个种族
    30 个职业。为避免「列表里能选、建号失败」，导出器用 `--char-base-info` 补齐缺失职业的起始行：
    位置取该种族的出生点模板（模板也没有的职业退到模板最低职业行），动作条与起始物品取任意一个
@@ -173,6 +175,30 @@ M5 收尾回归。
 原版 1–11 仍 62 行；16 个种族每个 32 职业行、1 行属性、21 行自定义职业权限、起始 position 非 0；
 重复执行两遍行数不变（幂等）；死骑起点保持 map 609。生成物在
 `data/sql/custom/coa_custom_races/{p2,p3,p4}_races.sql`（gitignored，属包数据不随仓库分发）。
+
+### 生成器缺陷修复（2026-12-01）
+
+三个导出器已修，重新生成 P1–P4 全部 SQL：
+
+1. 三份 racial SQL 不再写 `USE acore_world;`（导入自定义库名时会切到生产库，报 1044）。
+2. `export_racial_sql.py` 抽取 `spell_dbc` 行时按匹配括号截断，包内语句末的 `;` 不再漏进
+   VALUES（旧 `p2_racial.sql` 第 17 行的 `);,`）。
+3. 空 `IN ()` 不再生成：`playercreateinfo_skills` 的 DELETE 只按实际写入的 mask 出，并改成
+   `INSERT IGNORE`（`raceMask = 0` 的全种族武器行库里已有）。
+4. P1 的 `ascension_custom_class_race` 恢复 `(class, race)`，每族 21 行、class 只在 12–32。
+5. 所有 `*_races.sql` 的 DELETE 覆盖实际插入的种族，重复导入幂等。
+
+批次清单 `batches/p1.json`…`p4.json` 增加 `expected_race_rows`（每族行数），`--manifest`
+在行数或每族行数不符时返回非零；`apps/coa-custom-races/test_export_sql.py` 用合成 dump 回归
+上述约束，`export_racial_sql.py --allow-missing` 用于 105 这种不在 `CoaCustomRacials.h` 的种族。
+
+验证（临时 MySQL 8.0.29 `127.0.0.1:3399`，scratch 库，不碰 `acore_test_world`）：
+导入本仓库 base 6 张表（含 234 列 `spell_dbc`）后按 p1→p4 顺序执行 8 个文件两遍：
+
+- 第二遍与第一遍所有计数一致（幂等）；原版 1–11 的行数与行 CRC 不变（含 class_race 的 124 行）；
+- 20 个可移植种族每个 21 行 class 12–32、32/33 行 `playercreateinfo`、1 行属性；
+- `playercreateinfo_skills` 的 `raceMask = 0` 行 57 → 57（INSERT IGNORE 生效），P1 每族技能 6 行；
+- 生成物无 `USE`、无空 `IN ()`、无 `);,`；三个旧缺陷均已复现为失败、修复后通过。
 
 
 ### P2：狼人 13、黑铁矮人 48、玛格汉兽人 49、虚空精灵 59、光铸德莱尼 62、夜之子 63

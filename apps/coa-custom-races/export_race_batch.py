@@ -501,6 +501,8 @@ def replay(package_sql: Path, store: Store, races, char_base_info=None):
 
 def emit(path: Path, store: Store, races, package_sql: Path, batch: str, templates, filled, notes):
     stamp = datetime.date.today().isoformat()
+    tables = {table: [row for race in races for row in store.rows_for_race(table, race)]
+              for table in SPECS}
     lines = [
         "-- CoA Custom Races: start data for the ported races.",
         "--",
@@ -516,7 +518,8 @@ def emit(path: Path, store: Store, races, package_sql: Path, batch: str, templat
         "START TRANSACTION;",
         "",
     ]
-    for race in races:
+    # Delete exactly the races this file inserts, so applying the file twice is a no-op.
+    for race in sorted(races):
         lines.append(f"-- race {race}")
         lines.append(f"DELETE FROM `playercreateinfo` WHERE `race` = {race};")
         lines.append(f"DELETE FROM `playercreateinfo_action` WHERE `race` = {race};")
@@ -526,7 +529,7 @@ def emit(path: Path, store: Store, races, package_sql: Path, batch: str, templat
     lines.append("")
     total = 0
     for table in SPECS:
-        rows = [row for race in races for row in store.rows_for_race(table, race)]
+        rows = tables[table]
         if not rows:
             continue
         columns = SPECS[table][0]
@@ -590,10 +593,11 @@ def main(argv=None):
     total = emit(args.out, store, races, args.package_sql, args.batch, templates, filled, store.notes)
 
     counts = {table: sum(len(store.rows_for_race(table, race)) for race in races) for table in SPECS}
+    per_race = {table: {race: len(store.rows_for_race(table, race)) for race in races} for table in SPECS}
     print(f"wrote {args.out} ({total} row(s))")
     for race in races:
-        per_race = {table: len(store.rows_for_race(table, race)) for table in SPECS}
-        print(f"  race {race}: " + ", ".join(f"{table}={count}" for table, count in per_race.items()))
+        per_race_line = {table: per_race[table][race] for table in SPECS}
+        print(f"  race {race}: " + ", ".join(f"{table}={count}" for table, count in per_race_line.items()))
     for race, count in sorted(templates.items()):
         print(f"  start template: race {race} <- race {START_TEMPLATES[race]} ({count} row(s))")
     for race, classes in sorted(filled.items()):
@@ -601,12 +605,18 @@ def main(argv=None):
             print(f"  filled classes: race {race} <- {', '.join(classes)}")
 
     if args.manifest_out:
+        uniform = {}
+        for table, by_race in per_race.items():
+            values = set(by_race.values())
+            if len(values) == 1:
+                uniform[table] = values.pop()
         payload = {
             "batch": args.batch,
             "races": races,
             "start_templates": {str(race): START_TEMPLATES[race] for race in races if race in START_TEMPLATES},
             "class_fill": {str(race): classes for race, classes in filled.items() if classes},
             "expected_rows": counts,
+            "expected_race_rows": uniform,
         }
         args.manifest_out.parent.mkdir(parents=True, exist_ok=True)
         args.manifest_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -614,13 +624,22 @@ def main(argv=None):
 
     status = 0
     if args.manifest:
-        expected = json.loads(args.manifest.read_text(encoding="utf-8")).get("expected_rows") or {}
-        for table, want in expected.items():
+        expected = json.loads(args.manifest.read_text(encoding="utf-8"))
+        expected_rows = expected.get("expected_rows") or {}
+        for table, want in expected_rows.items():
             got = counts.get(table)
             mark = "ok" if got == want else "MISMATCH"
             print(f"  check {table}: expected {want}, got {got} [{mark}]")
             if got != want:
                 status = 1
+        for table, want in (expected.get("expected_race_rows") or {}).items():
+            by_race = per_race.get(table) or {}
+            bad = {race: by_race.get(race, 0) for race in races if by_race.get(race, 0) != want}
+            if bad:
+                print(f"  check {table} rows per race: expected {want}, got {bad} [MISMATCH]")
+                status = 1
+            else:
+                print(f"  check {table} rows per race: expected {want}, got {want} [ok]")
     for note in sorted(set(store.notes)):
         print(f"  note: {note}")
     return status

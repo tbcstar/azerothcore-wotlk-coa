@@ -20,6 +20,10 @@
     "player_race_stats": 4,
     "ascension_custom_class_race": 84
   },
+  "expected_race_rows": {
+    "playercreateinfo": 32,
+    "ascension_custom_class_race": 21
+  },
   "class_fill": "every class in the client CharBaseInfo (30) gets a start row; positions from the start template or the race's own cloned row",
   "icons": {
     "67": "Interface\\Icons\\CoA_Race_Mechagnome",

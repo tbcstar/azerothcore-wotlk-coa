@@ -85,6 +85,11 @@ M5 收尾回归。
 客户端工作区 `D:\DSH-source\CoA-Client` 已建立并提交；自建 CoA64 方案、最小补丁子集与还原方法见该目录
 `docs/client-plan.md`（2026-12-01 更新：x64 SQL、Esteria 数据表、32 位 DLL 由自建 64 位运行时替代）。
 
+自建 CoA64（2026-12-01）：用 wowdecomp `Esteria` 源在 `D:\DSH-source\CoA-Client` 构建出 `dist/CoA64.exe`
+（SHA256 `53DFEC2D7FC8A124E568759CE8B3DE4F6E585234F9459245A6B1289F1A51531C`，构建参数与坑见该目录
+`docs/build-record.md`）。冒烟启动能到 DBC/扩展/Vulkan 初始化，随后 `0xC0000374` 退出，未到登录界面；
+实机建号需可登录服务端与匹配补丁集，步骤见 `docs/verification-checklist.md`。
+
 ## M4 Esteria 五族（服务端起步）
 
 已移植到 `src/server/shared/` 的线协议头（与客户端逐字节同源）：

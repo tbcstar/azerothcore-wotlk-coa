@@ -26,6 +26,21 @@ namespace CoACustomRaces
     {
         return race >= 1 && race <= 11 && race != 9;
     }
+
+    /// CoACustomRaces.AllowVanillaClasses. Default false: with the extra races enabled the
+    /// creation screen offers the CoA custom classes only, so the stock Wrath classes, the hero
+    /// class and the classic-class toggle are not usable. Set it to 1 to keep both class sets.
+    inline bool AllowVanillaClasses()
+    {
+        return sConfigMgr->GetOption<bool>("CoACustomRaces.AllowVanillaClasses", false);
+    }
+
+    /// Class ids below 12 are the stock Wrath classes (the hero class 6 included); the CoA
+    /// custom classes the client lists under "CoA Classes" start at CUSTOM_CLASSES_START_INDEX 12.
+    inline bool IsCustomClass(uint8 playerClass)
+    {
+        return playerClass >= 12;
+    }
 }
 
 #endif // COA_CUSTOM_RACES_H

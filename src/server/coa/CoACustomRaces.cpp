@@ -22,6 +22,11 @@ namespace
         {
             LOG_INFO("server.loading", "CoA Custom Races: extra playable races {}",
                 CoACustomRaces::IsEnabled() ? "enabled" : "disabled (stock races only)");
+            if (CoACustomRaces::IsEnabled())
+            {
+                LOG_INFO("server.loading", "CoA Custom Races: character creation offers the custom classes {}",
+                    CoACustomRaces::AllowVanillaClasses() ? "and the stock Wrath classes" : "only");
+            }
         }
     };
 
@@ -30,9 +35,13 @@ namespace
     public:
         CoACustomRacesAccountScript() : AccountScript("CoACustomRacesAccountScript", { ACCOUNTHOOK_CAN_ACCOUNT_CREATE_CHARACTER }) { }
 
-        bool CanAccountCreateCharacter(uint32, uint8 race, uint8) override
+        bool CanAccountCreateCharacter(uint32, uint8 race, uint8 playerClass) override
         {
-            return CoACustomRaces::IsEnabled() || CoACustomRaces::IsStockRace(race);
+            if (!CoACustomRaces::IsEnabled())
+                return CoACustomRaces::IsStockRace(race);
+            if (!CoACustomRaces::AllowVanillaClasses() && !CoACustomRaces::IsCustomClass(playerClass))
+                return false;
+            return true;
         }
     };
 }

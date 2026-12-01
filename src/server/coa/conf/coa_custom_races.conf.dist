@@ -17,3 +17,23 @@
 #
 
 CoACustomRaces.Enable = 0
+
+###################################################################################################
+# CoA Custom Classes
+###################################################################################################
+#
+#    CoACustomRaces.AllowVanillaClasses
+#        Description: With the extra races enabled, the client's character creation screen lists
+#                     the 21 CoA custom classes only (the "Classic Classes" toggle is gone).
+#                     This key decides whether the server also accepts the stock Wrath classes
+#                     (1-9, 11) and the hero class (6) that a modified client could still send:
+#                     0 refuses them with CHAR_CREATE_DISABLED, 1 keeps them creatable.
+#                     Only character creation is affected; existing characters of a stock class
+#                     keep working and are never touched.
+#                     Doing the same through the core (no script) is CharacterCreating.Disabled.
+#                     ClassMask = 0x5FF in worldserver.conf; that mask also blocks the RBAC skippers.
+#        Default:     0 - Only the CoA custom classes can be created
+#                     1 - Both class sets can be created
+#
+
+CoACustomRaces.AllowVanillaClasses = 0

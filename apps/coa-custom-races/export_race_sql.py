@@ -43,7 +43,9 @@ TABLES = {
     "playercreateinfo_action": ("race", "class", "button", "action", "type"),
     "playercreateinfo_item": ("race", "class", "itemid", "amount", "Note"),
     "player_race_stats": ("Race", "Strength", "Agility", "Stamina", "Intellect", "Spirit"),
-    "ascension_custom_class_race": ("race", "class"),
+    # The package's own 1_world.sql declares ascension_custom_class_race as (class, race);
+    # every other race table here starts with its race column.
+    "ascension_custom_class_race": ("class", "race"),
     "playercreateinfo_skills": ("raceMask", "classMask", "skill", "rank", "comment"),
     "playercreateinfo_spell_custom": ("racemask", "classmask", "Spell", "Note"),
 }
@@ -56,6 +58,9 @@ RACE_KEYED = {
     "ascension_custom_class_race",
 }
 MASK_KEYED = {"playercreateinfo_skills", "playercreateinfo_spell_custom"}
+
+# Index of the race column: ascension_custom_class_race stores (class, race).
+RACE_COLUMN = {"ascension_custom_class_race": 1}
 
 INSERT_RE = re.compile(r"INSERT\s+INTO\s+`?(\w+)`?\s+VALUES\s*", re.IGNORECASE)
 
@@ -213,9 +218,10 @@ def build_rows(data, races, start_templates, include_mask_rows=False):
     rows = {}
     # Race-keyed tables: keep the rows whose race column is selected.
     for table in RACE_KEYED:
+        index = RACE_COLUMN.get(table, 0)
         kept = []
         for row in data[table]["add"]:
-            race = as_int(row[0]) if row else None
+            race = as_int(row[index]) if len(row) > index else None
             if race in selected:
                 kept.append(row)
         rows[table] = kept

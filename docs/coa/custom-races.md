@@ -146,3 +146,37 @@ M5 收尾回归。
    还是等作者发布生成头文件。
 2. M4 的 `character_*` 表与 `extraAppearance` 列是否允许进入 `data/sql/updates/pending_db_characters`
    （仓库有 SQL 变更授权规则）。
+
+## 剩余种族移植（P2/P3/P4）
+
+包内 `1_world.sql` 只是某个时点的覆盖层：它只有 12..32 的行走数据，47 以上的种族由后续补丁
+用「克隆另一个种族的行」加上，再由 `*_race_starts_*.sql` 挪出生点。因此 P2 起改用
+`apps/coa-custom-races/export_race_batch.py`：按 `apply.sh` 的数字顺序重放包 SQL
+（`_add/_del`、`DELETE ... WHERE race IN`、`INSERT ... SELECT <race>, ... FROM t WHERE race=<donor>`、
+`SELECT DISTINCT class, <race>`），再套用出生点模板，只输出选中种族的最终行。批次定义、出生点模板、
+行数与图标清单固定在 `apps/coa-custom-races/batches/<批>.json`，`--manifest` 在行数不符时返回非零。
+
+### 两个必须先知道的结论
+
+1. **`ascension_custom_class_race` 的列顺序是 `(class, race)`**（包内 `1_world.sql` 自己建的
+   覆盖层表就是这么声明），P1 的 `export_race_sql.py` 按 `(race, class)` 写，生成的 84 行是反的
+   （等于只给了 class 12 权限）。本轮修好工具；按 P1 文件导入过数据库的环境需要重导 `p1_races.sql`。
+   其余四张表的列顺序与 P1 一致，P1 的行与原样重放的结果逐行相同。
+2. 包内用克隆方式加种族时只会带过来「供体种族能玩的职业」，而客户端 `CharBaseInfo` 给每个种族
+   30 个职业。为避免「列表里能选、建号失败」，导出器用 `--char-base-info` 补齐缺失职业的起始行：
+   位置取该种族的出生点模板（模板也没有的职业退到模板最低职业行），动作条与起始物品取任意一个
+   会玩该职业的原版种族。
+
+### 验证环境（临时 MySQL 8.0.29，127.0.0.1:3399）
+
+导入本仓库 base 的 `playercreateinfo`(62 行)/`action`/`item`/`player_race_stats` 后执行 P2+P3+P4：
+原版 1–11 仍 62 行；16 个种族每个 32 职业行、1 行属性、21 行自定义职业权限、起始 position 非 0；
+重复执行两遍行数不变（幂等）；死骑起点保持 map 609。生成物在
+`data/sql/custom/coa_custom_races/{p2,p3,p4}_races.sql`（gitignored，属包数据不随仓库分发）。
+
+### 已知缺口
+
+- 105 吉尔哥布林不在 `CoaCustomRacials.h` 里：天赋是 `40_gilgoblin_racials.sql` 的 spell_dbc
+  15001051–15001058，其中三条需要 `spell_gilgoblin_current_rider` 等 C++ 脚本，包内没有。
+- 语言/武器技能行走 `playercreateinfo_skills` 的别名 mask，P1 起就是跳过状态，未变。
+- 72/77 天裔按包内说明默认隐藏，未移植。

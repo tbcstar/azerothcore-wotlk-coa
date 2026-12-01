@@ -2,6 +2,59 @@
 
 Helpers for the extra playable races of the CoA Custom package.
 
+## Which tool for which job
+
+- Races the package added before its `1_world.sql` snapshot (12, 13, 14, 20, 29) already have
+  their rows in the overlay tables: `export_race_sql.py` is enough.
+- Every later race (47 and up) is added by *cloning* another race in a later patch file, and
+  its start is moved by the `*_race_starts_*.sql` patches. Use `export_race_batch.py`, which
+  replays the package SQL in `apply.sh` order.
+
+Both write into `data/sql/custom/` (gitignored: the rows are package data, not schema).
+
+## export_race_batch.py
+
+```sh
+python -B apps/coa-custom-races/export_race_batch.py \
+    --package-sql "<package>/files/sql" \
+    --races 13,48,49,59,62,63 --batch p2 \
+    --char-base-info <client>/CharBaseInfo.dbc \
+    --manifest apps/coa-custom-races/batches/p2.json \
+    --out data/sql/custom/coa_custom_races/p2_races.sql
+```
+
+- Seeds the five race tables from `data/sql/base/db_world/`, then replays every package
+  statement that touches them: `<table>_add/_del` overlay rows, `DELETE ... WHERE race IN (...)`,
+  `INSERT ... SELECT <race>, ... FROM <table> WHERE race = <donor>` clones and
+  `SELECT DISTINCT class, <race>` class grants.
+- Expects the overlay's own column order: `ascension_custom_class_race` is `(class, race)`, every
+  other table starts with its race column.
+- `START_TEMPLATES` holds the final starting-zone mapping of `6_race_starts_1.4.sql` and
+  `12_race_starts_1.8.2.sql` (the later file wins: Lightforged Draenei 62 goes to the Draenei
+  start, Nightborne 63 and Horde Darkfallen 81 to the Blood Elf start).
+- `--char-base-info` fills the classes the client offers but the cloned data misses, so a class
+  the creation screen shows cannot fail with a missing start row. Positions come from the start
+  template, action bars and starting items from a stock race that plays the class.
+- `--manifest` compares the result with the batch's `expected_rows` (exit code 1 on a mismatch);
+  `--manifest-out` writes that file after a run.
+- The race-mask tables (`playercreateinfo_skills`, `playercreateinfo_spell_custom`) are reported
+  and skipped: under the alias mask a bit is shared by several race ids.
+
+## scan_package_sql.py
+
+Lists, per package file in apply order, the statements that touch the race tables for selected
+race ids. Use it when a race's data has to be traced by hand:
+
+```sh
+python -B apps/coa-custom-races/scan_package_sql.py \
+    --package-sql "<package>/files/sql" --races 13,48,49,59,62,63 --out out/statements.json
+```
+
+## Batches
+
+`apps/coa-custom-races/batches/` pins each batch: the race ids, the start templates, the row
+counts a correct run produces and the race-selection icon each race needs.
+
 ## export_race_sql.py
 
 The CoA Custom world data ships as an Ascension overlay: the dump contains

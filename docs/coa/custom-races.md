@@ -251,3 +251,66 @@ M5 收尾回归。
   15001051–15001058，其中三条需要 `spell_gilgoblin_current_rider` 等 C++ 脚本，包内没有。
 - 语言/武器技能行走 `playercreateinfo_skills` 的别名 mask，P1 起就是跳过状态，未变。
 - 72/77 天裔按包内说明默认隐藏，未移植。
+
+## 天裔 72/77（Skyborne）核查（2026-12-01，只读）
+
+结论先说：**是半成品——DBC 与服务端数据都在，模型/图标没随包发布，种族天赋也没映射**。
+作者自己的说明只有 `RACES.md` 的一格 "Shipped hidden"，没有写原因；`INSTALL-GUIDE.txt`、
+`PATCH-NOTES-V2.0.6.txt` 完全没提 72/77；`race-selection.csv` 的 note 是「默认隐藏」。
+（`MY-RACES-PLAN.md` 是我们自己的分档笔记，不是作者文档，别当证据。）
+
+### 有的（数据层完整）
+
+| 项 | 情况 |
+|---|---|
+| `ChrRaces.dbc` | 72 = "Windshaper Skyborne"（Horde，file `SkyborneHorde`）、77 = "High Order Skyborne"（Alliance，file `Skyborne`）；display 977477/977478、977479/977480；flags=13（与已移植的 80/81 相同，不是隐藏位） |
+| `CharBaseInfo.dbc` | 72/77 各 30 个职业（patch-T 版与包内最新版都有） |
+| `CharSections` / `CharStartOutfit` / `UICameraAppearanceChrRaces` | 72/77 都有行 |
+| 服务端起始数据 | 包 SQL 把 72 从兽人 2、77 从联盟 1 克隆：各 10 职业行、42/41 动作、20/13 物品、1 行属性、21 行自定义职业；**没有** start 模板补丁（所以 72 落试炼谷、77 落北郡） |
+
+### 缺的（所以没法真玩）
+
+1. **模型**：display 977477 → CreatureModelData 901295 → `custom\skyborne\runtime\male\7478487.m2`
+   （女 `custom\skyborne\runtime\female\7478494.m2`）。对包内 100 个 client MPQ 与测试客户端逐个
+   `SFileOpenFileEx` 直查（不依赖 listfile）：**全部不存在**；`EsteriaAppearanceGeometry.bin` 里引用的
+   `custom\skyborne\expanded\...` 也不存在。
+2. **图标/立绘**：`Interface\Icons\CoA_Race_Skyborne.blp`、
+   `UI-CharacterCreate-Skyborne{,Horde}{Male,Female}.blp`（作者 staged glue 里有引用）包内与客户端都没有。
+3. **天赋**：`src/server/shared/CoaCustomRacials.h` 没有 72/77 条目；包内 SQL 虽然有
+   `110760 Skyborne Wings`、`110761 Skyborne Glide` 的 spell_dbc 行，但没有任何种族映射会学它们
+   （且 110760/110761 在 managed 列表里，会被 `CoaRacialSync` 清掉）。
+4. 作者侧证据：`Esteria-RaceGuide/RetroPorter/docs/SKYBORNE.md` 记录 Forever beta 的 Skyborne
+   （RaceID 95/96、ChrModel 218/219）在 2026-09-28 完成转换（1,219 文件：6 M2 / 6 SKIN / 106 ANIM /
+   1,101 BLP），但输出写在作者本地 `G:\RetroPorterWork\skyborne\output\...`，**没有打进发布包**。
+
+### 「隐藏」到底是谁在隐藏
+
+包内最新 lua 有隐藏面板：默认隐藏清单是 `Nerubian|#120|Lost One|#125|Mo'arg|#119`，另可写
+`CoAHiddenRaces.txt` / CVar `coaHiddenRaces`。**72/77 不在这份清单里**；而我们现在装的 lua 是 patch-T 版，
+连隐藏面板都没有。所以严格说：包里没有把 72/77 从列表里屏蔽的代码，它们在列表里会出现，
+只是模型加载不到。作者写的 "Shipped hidden" 更接近「这批资源没发出去、按隐藏处理」。
+
+### 强行开启会怎样（风险从高到低）
+
+1. 模型缺失：建号预览/角色身体空白，可能是黑模型或直接崩（包内故障排查就是为这类「没有身体模型」准备
+   的，作者还给 Drakonid/Grummle 做过「服务器把无身形角色切回男性」的兜底）。
+2. 零天赋：种族没有天赋映射，`CoaRacialSync` 还会把借来的原版种族技能清掉。
+3. 只有 10 个职业能建：客户端列 30 个，其余 20 个点下去会被服务端拒绝（要像 P2–P4 那样补职业行）。
+4. 无图标/立绘：列表里只有名字（默认图标），不影响功能。
+5. 出生点固定为试炼谷/北郡（没有 start 模板）。
+
+要做完需要：把 RetroPorter 的 `custom\skyborne\` 资源并进客户端补丁、补图标与立绘、给 `CoaCustomRacials.h`
+加 72/77 的两条天赋映射、再按 P2–P4 的流程补职业行。**本轮不动它**。
+
+## 建号只保留 CoA 自定义职业（客户端 + 服务端）
+
+- 客户端：见 `CoA-Client/docs/build-record.md`「第三批」——`CharacterCreate.lua` 里把
+  `VANILLA_CLASS_IDS` 置空、`CanCreateWCR()` 返回 false（切换按钮随之消失、列表恒为 21 个 CoA 职业），
+  另加 `CharCreateSwapClassesButton:Hide()` 兜底。
+- 服务端：`CoACustomRaces.AllowVanillaClasses`（`configs/modules/coa_custom_races.conf`，默认 0）。
+  在 `CoACustomRaces.Enable = 1` 时，`AccountScript::CanAccountCreateCharacter` 对 class < 12（原版 1–9、
+  死骑 6、英雄 10）返回 false，`CharacterHandler` 回 `CHAR_CREATE_DISABLED`；class ≥ 12 的 CoA 自定义职业不受影响。
+  这个钩子**没有 RBAC 跳过权限**，比核心的 `CharacterCreating.Disabled.ClassMask = 0x5FF`
+  更硬（后者可被 `RBAC_PERM_SKIP_CHECK_CHARACTER_CREATION_CLASSMASK` 绕过）。
+  影响范围只有「建号」：已有原版职业角色照常登录，玩家机器人（直接写库）不受影响。
+  想恢复双列表：把 `CoACustomRaces.AllowVanillaClasses` 设为 1。

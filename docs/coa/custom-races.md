@@ -174,6 +174,29 @@ M5 收尾回归。
 重复执行两遍行数不变（幂等）；死骑起点保持 map 609。生成物在
 `data/sql/custom/coa_custom_races/{p2,p3,p4}_races.sql`（gitignored，属包数据不随仓库分发）。
 
+
+### P2：狼人 13、黑铁矮人 48、玛格汉兽人 49、虚空精灵 59、光铸德莱尼 62、夜之子 63
+
+| 表 | 行数 |
+|---|---|
+| playercreateinfo | 193 |
+| playercreateinfo_action | 693 |
+| playercreateinfo_item | 128 |
+| player_race_stats | 6 |
+| ascension_custom_class_race | 126 |
+
+出生点：13 北郡（模板 1）、48 寒脊山谷（模板 3）、49 试炼谷（模板 2）、59 幽影谷（模板 4）、
+62 秘蓝岛（模板 11，1.8.2 覆盖 1.4 的 4）、63 永歌森林（模板 10，1.8.2 覆盖 1.4 的 5）。
+图标：`CoA_Race_Worgen`、`CoA_Race_DarkIronDwarf`、`CoA_Race_MagHarOrc`、`CoA_Race_VoidElf`、
+`CoA_Race_LightforgedDraenei`、`CoA_Race_Nightborne`（测试客户端已在 patch-T 里，未改动）。
+
+进游戏看什么：
+
+1. 建号界面滚到六族，图标是种族专属图（不是默认圆问号）。
+2. 每族建一个角色：出生地分别为 北郡 / 寒脊山谷 / 试炼谷 / 幽影谷 / 秘蓝岛 / 永歌森林。
+3. 新建角色动作条有技能、背包有起始物品；登录后 `CoaRacialSync` 学会该族天赋。
+4. 任选一个自定义职业（class 12–32）建号不报「角色创建失败」。
+
 ### 已知缺口
 
 - 105 吉尔哥布林不在 `CoaCustomRacials.h` 里：天赋是 `40_gilgoblin_racials.sql` 的 spell_dbc

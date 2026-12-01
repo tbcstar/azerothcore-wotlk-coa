@@ -41,6 +41,7 @@
 #include "CharacterCache.h"
 #include "CharacterDatabaseCleaner.h"
 #include "Chat.h"
+#include "CoaCustomRacials.h"
 #include "ClassicPlusStats.h"
 #include "CombatLogPackets.h"
 #include "Common.h"
@@ -597,6 +598,14 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
                                     (0x00 << 16) |
                                     (((GetSession()->IsARecruiter() || GetSession()->GetRecruiterId() != 0) ? REST_STATE_RAF_LINKED : REST_STATE_NOT_RAF_LINKED) << 24)));
     SetByteValue(PLAYER_BYTES_3, 0, createInfo->Gender);
+    if (createInfo->HasRetailLook)
+    {
+        CharacterRetailLook::WritePayload(_retailLook.data(), createInfo->RetailLook);
+        _hasRetailLook = true;
+    }
+    if (createInfo->HasBodyShape)
+        _bodyShape = createInfo->BodyShape;
+    ApplyExtraAppearancePadding();
     SetByteValue(PLAYER_BYTES_3, 3, 0);                     // BattlefieldArenaFaction (0 or 1)
 
     SetUInt32Value(PLAYER_GUILDID, 0);
@@ -18052,4 +18061,35 @@ bool Player::ToggleRetailForm()
 
     SendRetailLookTo(this);
     return true;
+}
+
+void Player::SetExtraAppearance(uint64 extraAppearance)
+{
+    _extraAppearance = extraAppearance;
+    ApplyExtraAppearancePadding();
+}
+
+void Player::ApplyExtraAppearancePadding()
+{
+    if (UsesExtendedAppearance(getRace(true)))
+        SetByteValue(UNIT_FIELD_PADDING, 0, uint8(_extraAppearance));
+    else if (UsesHaranirAppearance(getRace(true)))
+    {
+        SetUInt32Value(UNIT_FIELD_PADDING, uint32(_extraAppearance));
+        SetUInt32Value(OBJECT_FIELD_PADDING, uint32(_extraAppearance >> 32));
+    }
+}
+
+void Player::BroadcastAppearance()
+{
+    for (auto const& ref : GetMap()->GetPlayers())
+    {
+        Player* receiver = ref.GetSource();
+        if (!receiver || receiver == this || !receiver->GetSession())
+            continue;
+        if (!receiver->IsWithinDistInMap(this, 200.0f))
+            continue;
+        SendBodyShapeTo(receiver);
+        SendRetailLookTo(receiver);
+    }
 }

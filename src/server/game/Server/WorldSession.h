@@ -32,6 +32,8 @@
 #include "GossipDef.h"
 #include "QueryHolder.h"
 #include "Packet.h"
+#include "BodyShapeWire.h"
+#include "RetailLookWire.h"
 #include "SharedDefines.h"
 #include "World.h"
 #include <atomic>
@@ -383,6 +385,10 @@ protected:
     uint8 HairColor = 0;
     uint8 FacialHair = 0;
     uint8 OutfitId = 0;
+    bool HasRetailLook = false;
+    CharacterRetailLook::Look RetailLook{};
+    bool HasBodyShape = false;
+    CharacterBodyShape::Values BodyShape{};
 
     /// Server side data
     uint8 CharCount = 0;
@@ -409,6 +415,10 @@ protected:
     uint8 HairStyle = 0;
     uint8 HairColor = 0;
     uint8 FacialHair = 0;
+    bool HasRetailLook = false;
+    CharacterRetailLook::Look RetailLook{};
+    bool HasBodyShape = false;
+    CharacterBodyShape::Values BodyShape{};
 };
 
 struct CharacterFactionChangeInfo : public CharacterCustomizeInfo

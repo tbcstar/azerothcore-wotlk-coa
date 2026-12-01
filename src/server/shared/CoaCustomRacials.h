@@ -150,4 +150,14 @@ inline bool IsCoaVanillaRacialSkill(uint32 skill)
     }
 }
 
+inline bool UsesExtendedAppearance(uint8 race)
+{
+    return race == 66 || race == 68 || race == 69;
+}
+
+inline bool UsesHaranirAppearance(uint8 race)
+{
+    return race == 70 || race == 71;
+}
+
 #endif

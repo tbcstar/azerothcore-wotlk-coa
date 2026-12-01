@@ -7789,6 +7789,37 @@ void Player::_SaveQuestStatus(CharacterDatabaseTransaction trans)
 
     m_RewardedQuestsSave.clear();
 
+    if (_hasRetailLook)
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_RETAIL_LOOK);
+        stmt->SetData(0, GetGUID().GetCounter());
+        stmt->SetData(1, std::vector<uint8>(_retailLook.begin(), _retailLook.end()));
+        trans->Append(stmt);
+    }
+    if (_hasParkedLook)
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_FORM_LOOK);
+        stmt->SetData(0, GetGUID().GetCounter());
+        stmt->SetData(1, std::vector<uint8>(_parkedLook.begin(), _parkedLook.end()));
+        trans->Append(stmt);
+    }
+    if (!CharacterBodyShape::AllDefault(_bodyShape))
+    {
+        uint8 payload[CharacterBodyShape::PayloadSize];
+        CharacterBodyShape::WritePayload(payload, _bodyShape);
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_BODY_SHAPE);
+        stmt->SetData(0, GetGUID().GetCounter());
+        stmt->SetData(1, std::vector<uint8>(payload, payload + CharacterBodyShape::PayloadSize));
+        trans->Append(stmt);
+    }
+    if (_extraAppearance)
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_EXTENDED_APPEARANCE);
+        stmt->SetData(0, _extraAppearance);
+        stmt->SetData(1, GetGUID().GetCounter());
+        trans->Append(stmt);
+    }
+
     if (!isTransaction)
         CharacterDatabase.CommitTransaction(trans);
 }

@@ -1155,6 +1155,10 @@ public:
     void SendRetailLookTo(Player* receiver) const;
     bool ToggleRetailForm();
     uint8 GetActiveRetailForm() const;
+    void SetExtraAppearance(uint64 extraAppearance);
+    uint64 GetExtraAppearance() const { return _extraAppearance; }
+    void ApplyExtraAppearancePadding();
+    void BroadcastAppearance();
     void SendInstanceResetWarning(uint32 mapid, Difficulty difficulty, uint32 time, bool onEnterMap);
 
     bool CanInteractWithQuestGiver(Object* questGiver);
@@ -3282,6 +3286,7 @@ private:
     std::array<uint8, CharacterRetailLook::PayloadSize> _retailLook{};
     bool _hasParkedLook = false;
     std::array<uint8, CharacterRetailLook::PayloadSize> _parkedLook{};
+    uint64 _extraAppearance = 0;
 };
 
 void AddItemsSetItem(Player* player, Item* item);

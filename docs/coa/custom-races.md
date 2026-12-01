@@ -103,8 +103,19 @@ M5 收尾回归。
 登录时由 `CoaAppearancePersistence` 读取三张表；`SMSG_ESTERIA_BODY_SHAPE`(0x575)/`SMSG_ESTERIA_RETAIL_LOOK`(0x576)/
 `CMSG_ESTERIA_FORM_LOOK`(0x525)/`SMSG_ESTERIA_FORM_LOOK_ACK`(0x577) 已加。
 
-未移植（M4 下一步）：建号/改名/转种族的 `RLK1`/`BSH1` 尾包解析、角色列表 `RLE1`/`BSE1` 尾段、
-`HXE1/HXE2` extraAppearance 尾段与 `CHAR_UPD_EXTENDED_APPEARANCE` 的写入点、外观变化向周围玩家广播。
+已移植并编译通过：
+
+- 建号/自定义/转种族的 `RLK1`（Retail 外观）与 `BSH1`（身体滑条）尾包解析（`CharacterRetailLook::ReadTail`/
+  `CharacterBodyShape::ReadTail`），带种族/性别一致性校验；建号数据在 `Player::Create` 写入并在 `SaveToDB`
+  时落库，自定义/转种族在各自事务里写 `character_retail_look`/`character_body_shape`。
+- 角色列表尾段：`HXE1`（extraAppearance 低 8 位）、`HXE2`（Haranir uint64）、`BSE1`、`RLE1`、`RLP1`
+  （Two Forms 的停放形态）；`CHAR_SEL_ENUM*` 已增选 `c.extraAppearance`。
+- `extraAppearance` 登录读取（`CHAR_SEL_EXTENDED_APPEARANCE`）后写入单位/对象 padding
+  （强袭/土灵第 6 字节、Haranir uint64），`CHAR_UPD_EXTENDED_APPEARANCE` 在保存时写入。
+- 外观广播：登录时向 200 码内玩家推送，Two Forms 切换后向自己+周围玩家重发。
+
+剩余：Haranir 建号 `HRC1` 尾包（uint64 外观）未解析，新角色要等落库后下次登录生效；客户端（自建 CoA64）
+尚未实机验证这些尾包/尾段的顺序与显示。
 
 ## 外部仓库评估（结论）
 

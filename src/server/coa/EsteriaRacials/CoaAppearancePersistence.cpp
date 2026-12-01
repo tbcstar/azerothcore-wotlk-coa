@@ -29,8 +29,14 @@ namespace
             stmt->SetData(0, guid);
             player->LoadFormLook(CharacterDatabase.Query(stmt));
 
+            stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_EXTENDED_APPEARANCE);
+            stmt->SetData(0, guid);
+            if (PreparedQueryResult extra = CharacterDatabase.Query(stmt))
+                player->SetExtraAppearance((*extra)[0].Get<uint64>());
+
             player->SendBodyShapeTo(player);
             player->SendRetailLookTo(player);
+            player->BroadcastAppearance();
         }
     };
 }

@@ -49,6 +49,8 @@
 #include "PlayerDump.h"
 #include "QueryHolder.h"
 #include "RaceMgr.h"
+#include "CoaCustomRacials.h"
+#include "CoACustomRaces.h"
 #include "Realm.h"
 #include "ReputationMgr.h"
 #include "ScriptMgr.h"
@@ -222,11 +224,57 @@ bool LoginQueryHolder::Initialize()
 
 void WorldSession::HandleCharEnum(PreparedQueryResult result)
 {
-    WorldPacket data(SMSG_CHAR_ENUM, 100);                  // we guess size
+    WorldPacket data(SMSG_CHAR_ENUM, 100);
+
+    using RetailPayload = std::array<uint8, CharacterRetailLook::PayloadSize>;
+    std::unordered_map<uint32, RetailPayload> retailLooks;
+    std::unordered_map<uint32, RetailPayload> parkedLooks;
+    std::unordered_map<uint32, std::array<uint8, CharacterBodyShape::PayloadSize>> bodyShapes;
+
+    if (CoACustomRaces::IsEnabled())
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_ENUM_RETAIL_LOOK);
+        stmt->SetData(0, GetAccountId());
+        stmt->SetData(1, GetAccountId());
+        if (PreparedQueryResult retail = CharacterDatabase.Query(stmt))
+        {
+            do
+            {
+                auto const payload = (*retail)[1].Get<Binary, CharacterRetailLook::PayloadSize>();
+                CharacterRetailLook::Look look;
+                if (CharacterRetailLook::ReadPayload(payload.data(), payload.size(), look))
+                    ((*retail)[2].Get<uint8>() ? parkedLooks : retailLooks)[(*retail)[0].Get<uint32>()] = payload;
+            } while (retail->NextRow());
+        }
+
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_ENUM_BODY_SHAPE);
+        stmt->SetData(0, GetAccountId());
+        if (PreparedQueryResult shape = CharacterDatabase.Query(stmt))
+        {
+            do
+            {
+                auto const payload = (*shape)[1].Get<Binary, CharacterBodyShape::PayloadSize>();
+                CharacterBodyShape::Values values{};
+                if (CharacterBodyShape::ReadPayload(payload.data(), payload.size(), values) && !CharacterBodyShape::AllDefault(values))
+                    bodyShapes[(*shape)[0].Get<uint32>()] = payload;
+            } while (shape->NextRow());
+        }
+    }
 
     uint8 num = 0;
 
     data << num;
+
+    ByteBuffer bodyShapeBlock;
+    ByteBuffer retailLookBlock;
+    ByteBuffer parkedLookBlock;
+    ByteBuffer extraAppearances;
+    ByteBuffer haranirAppearances;
+    uint32 bodyShapeCount = 0;
+    uint32 retailLookCount = 0;
+    uint32 parkedLookCount = 0;
+    uint32 extraCount = 0;
+    uint32 haranirCount = 0;
 
     _legitCharacters.clear();
     if (result)
@@ -239,11 +287,69 @@ void WorldSession::HandleCharEnum(PreparedQueryResult result)
             {
                 _legitCharacters.insert(guid);
                 ++num;
+
+                if (auto const look = retailLooks.find(guid.GetCounter()); look != retailLooks.end())
+                {
+                    retailLookBlock << guid.GetRawValue();
+                    retailLookBlock.append(look->second.data(), look->second.size());
+                    ++retailLookCount;
+                }
+                if (auto const look = parkedLooks.find(guid.GetCounter()); look != parkedLooks.end())
+                {
+                    parkedLookBlock << guid.GetRawValue();
+                    parkedLookBlock.append(look->second.data(), look->second.size());
+                    ++parkedLookCount;
+                }
+                if (auto const shape = bodyShapes.find(guid.GetCounter()); shape != bodyShapes.end())
+                {
+                    bodyShapeBlock << guid.GetRawValue();
+                    bodyShapeBlock.append(shape->second.data(), shape->second.size());
+                    ++bodyShapeCount;
+                }
+
+                uint8 const race = (*result)[2].Get<uint8>();
+                uint64 const extra = (*result)[result->GetFieldCount() - 1].Get<uint64>();
+                if (UsesExtendedAppearance(race))
+                {
+                    extraAppearances << guid.GetRawValue() << uint8(extra);
+                    ++extraCount;
+                }
+                else if (UsesHaranirAppearance(race))
+                {
+                    haranirAppearances << guid.GetRawValue() << extra;
+                    ++haranirCount;
+                }
             }
         } while (result->NextRow());
     }
 
     data.put<uint8>(0, num);
+
+    if (extraCount)
+    {
+        data.append(extraAppearances);
+        data << extraCount << uint32(0x31455848);
+    }
+    if (haranirCount)
+    {
+        data.append(haranirAppearances);
+        data << haranirCount << uint32(0x32455848);
+    }
+    if (bodyShapeCount)
+    {
+        data.append(bodyShapeBlock);
+        data << bodyShapeCount << CharacterBodyShape::EnumMagic;
+    }
+    if (retailLookCount)
+    {
+        data.append(retailLookBlock);
+        data << retailLookCount << CharacterRetailLook::EnumMagic;
+    }
+    if (parkedLookCount)
+    {
+        data.append(parkedLookBlock);
+        data << parkedLookCount << CharacterRetailLook::ParkedMagic;
+    }
 
     SendPacket(&data);
 }
@@ -279,6 +385,14 @@ void WorldSession::HandleCharCreateOpcode(WorldPacket& recvData)
              >> createInfo->HairColor
              >> createInfo->FacialHair
              >> createInfo->OutfitId;
+
+    if (!CharacterRetailLook::ReadTail(recvData, createInfo->HasRetailLook, createInfo->RetailLook) ||
+        (createInfo->HasRetailLook && (createInfo->RetailLook.race != createInfo->Race || createInfo->RetailLook.sex != createInfo->Gender)) ||
+        !CharacterBodyShape::ReadTail(recvData, createInfo->HasBodyShape, createInfo->BodyShape))
+    {
+        SendCharCreate(CHAR_CREATE_FAILED);
+        return;
+    }
 
     if (createInfo->Class == 10 && IsAscensionCompatEnabled() &&
         sConfigMgr->GetOption<bool>("CoA.MapClass10ToWarrior", false))
@@ -1738,6 +1852,15 @@ void WorldSession::HandleCharCustomize(WorldPacket& recvData)
              >> customizeInfo->FacialHair
              >> customizeInfo->Face;
 
+    if (!CharacterRetailLook::ReadTail(recvData, customizeInfo->HasRetailLook, customizeInfo->RetailLook) ||
+        !CharacterBodyShape::ReadTail(recvData, customizeInfo->HasBodyShape, customizeInfo->BodyShape))
+    {
+        WorldPacket data(SMSG_CHAR_CUSTOMIZE, 1);
+        data << uint8(CHAR_CREATE_FAILED);
+        SendPacket(&data);
+        return;
+    }
+
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_CHAR_CUSTOMIZE_INFO);
     stmt->SetData(0, customizeInfo->Guid.GetCounter());
 
@@ -1832,6 +1955,29 @@ void WorldSession::HandleCharCustomizeCallback(std::shared_ptr<CharacterCustomiz
     CharacterDatabase.CommitTransaction(trans);
 
     sCharacterCache->UpdateCharacterData(customizeInfo->Guid, customizeInfo->Name, customizeInfo->Gender);
+
+    if (customizeInfo->HasRetailLook)
+    {
+        std::vector<uint8> payload(CharacterRetailLook::PayloadSize);
+        CharacterRetailLook::WritePayload(payload.data(), customizeInfo->RetailLook);
+        CharacterDatabaseTransaction lookTrans = CharacterDatabase.BeginTransaction();
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_RETAIL_LOOK);
+        stmt->SetData(0, lowGuid);
+        stmt->SetData(1, payload);
+        lookTrans->Append(stmt);
+        CharacterDatabase.CommitTransaction(lookTrans);
+    }
+    if (customizeInfo->HasBodyShape)
+    {
+        uint8 payload[CharacterBodyShape::PayloadSize];
+        CharacterBodyShape::WritePayload(payload, customizeInfo->BodyShape);
+        CharacterDatabaseTransaction shapeTrans = CharacterDatabase.BeginTransaction();
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_BODY_SHAPE);
+        stmt->SetData(0, lowGuid);
+        stmt->SetData(1, std::vector<uint8>(payload, payload + CharacterBodyShape::PayloadSize));
+        shapeTrans->Append(stmt);
+        CharacterDatabase.CommitTransaction(shapeTrans);
+    }
 
     SendCharCustomize(RESPONSE_SUCCESS, customizeInfo.get());
 
@@ -2036,6 +2182,15 @@ void WorldSession::HandleCharFactionOrRaceChange(WorldPacket& recvData)
              >> factionChangeInfo->FacialHair
              >> factionChangeInfo->Face
              >> factionChangeInfo->Race;
+
+    if (!CharacterRetailLook::ReadTail(recvData, factionChangeInfo->HasRetailLook, factionChangeInfo->RetailLook) ||
+        (factionChangeInfo->HasRetailLook && (factionChangeInfo->RetailLook.race != factionChangeInfo->Race
+            || factionChangeInfo->RetailLook.sex != factionChangeInfo->Gender)) ||
+        !CharacterBodyShape::ReadTail(recvData, factionChangeInfo->HasBodyShape, factionChangeInfo->BodyShape))
+    {
+        SendCharFactionChange(CHAR_CREATE_ERROR, factionChangeInfo.get());
+        return;
+    }
 
     // pussywizard:
     if (ObjectAccessor::FindConnectedPlayer(factionChangeInfo->Guid) || sWorldSessionMgr->FindOfflineSessionForCharacterGUID(factionChangeInfo->Guid.GetCounter()))
@@ -2667,6 +2822,25 @@ void WorldSession::HandleCharFactionOrRaceChangeCallback(std::shared_ptr<Charact
     stmt->SetData(0, uint16(AT_LOGIN_CHECK_ACHIEVS));
     stmt->SetData(1, lowGuid);
     trans->Append(stmt);
+
+    if (factionChangeInfo->HasRetailLook)
+    {
+        std::vector<uint8> payload(CharacterRetailLook::PayloadSize);
+        CharacterRetailLook::WritePayload(payload.data(), factionChangeInfo->RetailLook);
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_RETAIL_LOOK);
+        stmt->SetData(0, lowGuid);
+        stmt->SetData(1, payload);
+        trans->Append(stmt);
+    }
+    if (factionChangeInfo->HasBodyShape)
+    {
+        uint8 payload[CharacterBodyShape::PayloadSize];
+        CharacterBodyShape::WritePayload(payload, factionChangeInfo->BodyShape);
+        stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_BODY_SHAPE);
+        stmt->SetData(0, lowGuid);
+        stmt->SetData(1, std::vector<uint8>(payload, payload + CharacterBodyShape::PayloadSize));
+        trans->Append(stmt);
+    }
 
     CharacterDatabase.CommitTransaction(trans);
 

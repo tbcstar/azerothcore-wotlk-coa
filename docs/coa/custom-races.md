@@ -94,11 +94,17 @@ M5 收尾回归。
   建号 `RLK1`、角色列表 `RLE1`、世界内 `SMSG_ESTERIA_RETAIL_LOOK`；Two Forms 用版本 2。
 - 编译期 `static_assert` 固定 49/132 字节与 magic（在 `CoACustomRaces.cpp`）。
 
-服务端外观持久化（作者 1.9.5 x64 SQL，`16_1.9.5_x64.sql`）：
-`character_body_shape(guid, binary(49))`、`character_retail_look(guid, binary(132))`、
-`character_form_look(guid, binary(132))`；`extraAppearance` 列（`0_extra_appearance.sql`）。
-这些表/列的读写代码（CharacterHandler/PlayerStorage/PlayerUpdates/CharacterDatabase/WorldSession）尚未移植，
-是 M4 下一阶段内容。
+服务端外观持久化（作者 1.9.5 x64 SQL，`16_1.9.5_x64.sql`）：`character_body_shape(guid, binary(49))`、
+`character_retail_look(guid, binary(132))`、`character_form_look(guid, binary(132))`；`characters.extraAppearance` 列。
+迁移文件 `data/sql/updates/pending_db_characters/rev_20261201_00_coa_custom_races_appearance.sql`（幂等，已验证）。
+
+已移植：`CharacterDatabase` 的 12 条语句、`Player` 的 `LoadBodyShape/LoadRetailLook/LoadFormLook`、
+`SendBodyShapeTo/SendRetailLookTo`、`ToggleRetailForm/GetActiveRetailForm`（Two Forms 落库并回发），
+登录时由 `CoaAppearancePersistence` 读取三张表；`SMSG_ESTERIA_BODY_SHAPE`(0x575)/`SMSG_ESTERIA_RETAIL_LOOK`(0x576)/
+`CMSG_ESTERIA_FORM_LOOK`(0x525)/`SMSG_ESTERIA_FORM_LOOK_ACK`(0x577) 已加。
+
+未移植（M4 下一步）：建号/改名/转种族的 `RLK1`/`BSH1` 尾包解析、角色列表 `RLE1`/`BSE1` 尾段、
+`HXE1/HXE2` extraAppearance 尾段与 `CHAR_UPD_EXTENDED_APPEARANCE` 的写入点、外观变化向周围玩家广播。
 
 ## 外部仓库评估（结论）
 

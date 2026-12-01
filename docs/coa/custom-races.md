@@ -221,6 +221,29 @@ M5 收尾回归。
    不影响建号。
 4. 暗堕者 80/81 的模型/贴图来自包内 patch-ZES，若种族预览是空白，说明该 patch 没进测试客户端。
 
+
+### P4（M4 最后一档）：至高岭牛头人 66、土灵 68/69、哈拉尼尔 70/71、狐人 74
+
+| 表 | 行数 |
+|---|---|
+| playercreateinfo | 192 |
+| playercreateinfo_action | 697 |
+| playercreateinfo_item | 146 |
+| player_race_stats | 6 |
+| ascension_custom_class_race | 126 |
+
+出生点：66 血蹄村（模板 6）、68 寒脊山谷（模板 3）、69 血蹄村（模板 6）、70 血蹄村（模板 6）、
+71 幽影谷（模板 4）、74 试炼谷（模板 2），都来自 `6_race_starts_1.4.sql`。图标：
+`CoA_Race_HighmountainTauren`、`CoA_Race_Earthen`（68/69 共用）、`CoA_Race_Haranir`（70/71 共用）、
+`CoA_Race_Vulpera`。
+
+进游戏看什么：
+
+1. 六族都能建号，出生地见上；土灵/哈拉尼尔的联盟与部落两个 id 分别出生在对应阵营的起始点。
+2. 外观走 Esteria 模型（服务端 M4 线协议已移植）：登录后角色不会变成默认模型；正式服形态
+   （retail form）要等 64 位 Esteria 客户端路径，本轮只保证数据与建号。
+3. 狐人 74 用 Esteria 狐人模型，不是旧版 19；19 仍隐藏。
+
 ### 已知缺口
 
 - 105 吉尔哥布林不在 `CoaCustomRacials.h` 里：天赋是 `40_gilgoblin_racials.sql` 的 spell_dbc

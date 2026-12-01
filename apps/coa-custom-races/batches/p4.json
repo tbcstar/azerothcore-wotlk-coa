@@ -1,0 +1,39 @@
+{
+  "batch": "p4",
+  "title": "P4 (M4 最后一档): 至高岭牛头人 66、土灵 68/69、哈拉尼尔 70/71、狐人 74",
+  "races": [66, 68, 69, 70, 71, 74],
+  "race_names": {
+    "66": "Highmountain Tauren / 至高岭牛头人",
+    "68": "Earthen (Alliance) / 土灵（联盟）",
+    "69": "Earthen (Horde) / 土灵（部落）",
+    "70": "Haranir (Horde) / 哈拉尼尔（部落）",
+    "71": "Haranir (Alliance) / 哈拉尼尔（联盟）",
+    "74": "Vulpera / 狐人"
+  },
+  "start_templates": {
+    "66": 6,
+    "68": 3,
+    "69": 6,
+    "70": 6,
+    "71": 4,
+    "74": 2
+  },
+  "start_note": "from 6_race_starts_1.4.sql; the 1.8.2 patch does not touch these races",
+  "expected_rows": {
+    "playercreateinfo": 192,
+    "playercreateinfo_action": 697,
+    "playercreateinfo_item": 146,
+    "player_race_stats": 6,
+    "ascension_custom_class_race": 126
+  },
+  "class_fill": "every class in the client CharBaseInfo (30) gets a start row; positions from the start template",
+  "icons": {
+    "66": "Interface\\Icons\\CoA_Race_HighmountainTauren",
+    "68": "Interface\\Icons\\CoA_Race_Earthen",
+    "69": "Interface\\Icons\\CoA_Race_Earthen",
+    "70": "Interface\\Icons\\CoA_Race_Haranir",
+    "71": "Interface\\Icons\\CoA_Race_Haranir",
+    "74": "Interface\\Icons\\CoA_Race_Vulpera"
+  },
+  "notes": "Esteria body/appearance runtime (M4 wire data) is ported on the server side; the retail-form looks of 68-71 still need the 64-bit Esteria client path"
+}

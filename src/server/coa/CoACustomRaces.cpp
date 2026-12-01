@@ -1,8 +1,15 @@
 /* Copyright (C) 2016+ AzerothCore, GNU AGPL v3. */
 
 #include "CoACustomRaces.h"
+#include "BodyShapeWire.h"
 #include "Log.h"
+#include "RetailLookWire.h"
 #include "ScriptMgr.h"
+
+static_assert(CharacterBodyShape::PayloadSize == 49, "body shape payload must stay 49 bytes");
+static_assert(CharacterBodyShape::FooterMagic == 0x31485342u, "body shape footer magic is BSH1");
+static_assert(CharacterBodyShape::EnumMagic == 0x31455342u, "body shape enum magic is BSE1");
+static_assert(CharacterRetailLook::PayloadSize == 132, "retail look payload must stay 132 bytes");
 
 namespace
 {

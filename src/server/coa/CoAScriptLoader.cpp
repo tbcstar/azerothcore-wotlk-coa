@@ -490,6 +490,7 @@ void AddSC_AscensionWoollyPride();
 void AddSC_AscensionIdleGaze();
 void AddSC_AscensionDamageShields();
 void AddSC_CoACustomRaces();
+void AddSC_CoaEsteriaRacials();
 
 void AddSC_XPHotspots();
 
@@ -982,4 +983,5 @@ void AddCoAScripts()
     AddSC_AscensionIdleGaze();
     AddSC_AscensionDamageShields();
     AddSC_CoACustomRaces();
+    AddSC_CoaEsteriaRacials();
 }

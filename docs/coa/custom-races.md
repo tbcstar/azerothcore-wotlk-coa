@@ -6,11 +6,12 @@ M5 收尾回归。
 
 ## 路线
 
-- 服务端代码基线：`ilusixn/azerothcore-wotlk-coa` 分支 `coa-custom-2.0.1-own.7-core-source`（GPL-2.0，保留署名）。
+- 服务端代码基线：`ilusixn/azerothcore-wotlk-coa` 分支 `coa-custom-2.0.1-own.7-core-source`（GPL-2.0，保留署名），
+  实际文件以包内 2.0.6 覆盖层（`CoA-Custom-V2.0.6-Server` 与 `CustomRacesCoa-coa-custom-2.0.6/races-extras`）为准。
 - 种族 mask：不扩位，沿用作者别名 `1u << ((race - 1) & 31)`；128 位方案作废（见提交历史）。
-- 数据来源：`D:\DSH-source\CoA Custom Races`（V2.0.6 服务端包 `CoA-Custom-V2.0.6-Server` 与客户端文件
-  `CoA-Custom/files`）。
-- 授权：作者发布包的服务端代码按 GPL-2.0 使用并署名；客户端与资产按作者发布包用于本项目（不再分发）。
+- 数据来源：`D:\DSH-source\CoA Custom Races`（V2.0.6 服务端包与客户端文件）。
+- 授权：作者发布包的服务端代码按 GPL-2.0 使用并署名；客户端与资产按作者发布包用于本项目（不再分发）；
+  Esteria 外观代码与客户端实现已获准移植（2026-12-01 用户确认），CoA64 客户端自建。
 
 ## M1 核心层（已完成）
 
@@ -18,18 +19,15 @@ M5 收尾回归。
 |---|---|---|
 | race bit 全部改为别名写法 | `bf6f8028c7`（8 文件） | 已提交 |
 | `CoACustomRaces.Enable` 关闭时忽略 >`RACE_DRAENEI` 的 ChrRaces 行 | `RaceMgr.cpp`、提交 `6887c7d111` | 已提交 |
-| 开关统一读取 + 建号拦截 | `src/server/shared/CoACustomRaces.h`、`src/server/coa/CoACustomRaces.cpp` | 已提交 |
+| 开关统一读取 + 建号拦截 | `src/server/shared/CoACustomRaces.h`、`src/server/coa/CoACustomRaces.cpp` | 已提交 `0fd69c4df6` |
 | 配置文件 | `src/server/coa/conf/coa_custom_races.conf.dist`（默认 0） | 已提交 |
-
-行为：开关为 0（默认，配置缺失时也是 0）时服务端与上游一致，只有原版 10 个种族可建；`RaceMgr` 不加载
-额外 ChrRaces 行，建号钩子也拒绝额外种族。开关为 1 时才使用包内 DBC/SQL 的额外种族。
 
 ## M2 种族数据（P1：14 高等精灵、12 赞达拉巨魔、20/29 熊猫人）
 
-数据不是手写，而是由 `apps/coa-custom-races/export_race_sql.py` 从 V2.0.6 世界库 dump 的
-`<table>_add` / `<table>_del` 覆盖层中抽取、改写成纯表 SQL 生成，见该目录 README。
+### 建号数据
 
-生成结果（`data/sql/custom/coa_custom_races/p1_races.sql`，gitignored）：
+由 `apps/coa-custom-races/export_race_sql.py` 从 V2.0.6 世界库 dump 的 `<table>_add` / `<table>_del`
+覆盖层抽取，改写成本仓库的纯表 SQL。生成结果 `data/sql/custom/coa_custom_races/p1_races.sql`（gitignored）：
 
 | 表 | 行数 | 说明 |
 |---|---|---|
@@ -38,86 +36,91 @@ M5 收尾回归。
 | `playercreateinfo_item` | 66 | 起始物品 |
 | `player_race_stats` | 4 | 属性修正 |
 | `ascension_custom_class_race` | 84 | 每族 21 个可用自定义职业 |
-| `playercreateinfo_skills` / `playercreateinfo_spell_custom` | 0 | 未包含，原因见下 |
 
-本地验证：临时 MySQL 8.0.29（端口 3399）建 `acore_world`，导入本仓库 `data/sql/base/db_world` 的 6 张
-基础表（62 行原版 playercreateinfo），再执行生成 SQL：
+本地验证：临时 MySQL 8.0.29 导入本仓库 base 表后执行，原版 1–11 种族行数 62 → 62 不变。
 
-- 12/14/20/29 各 32 个职业行、4 条属性行、21 条职业可用行；原版 1-11 种族行数 62 → 62 不变。
-- 14 号种族 6 个职业的出生点已切到种族 4（泰达希尔 141），模板没有的职业保留覆盖层原出生点——与包的
-  `12_race_starts_1.8.2.sql` 行为一致。
+### 种族天赋与技能（2026-12-01 第二批）
 
-未包含的部分（明确缺口）：**种族天赋与语言/武器技能**。dump 里这两张表是种族 mask 键，别名下同一 bit
-被 4 个种族共用（例：12 号与 44/76/108），无法归属到单一 P1 种族；包内 `racial combo` 行来自未随包发布的
-生成脚本。补齐需要作者原始 world 库或实机核对，见「待人类决策」。
+关键发现：包内种族天赋**不是**通过 `playercreateinfo_spell_custom` 发放，而是由作者的生成表
+`src/server/shared/CoaCustomRacials.h`（race → 天赋 spell id）在登录时学习，并由
+`src/server/coa/EsteriaRacials/CoaRacialSync.cpp` 清理借用的原版种族天赋。已按作者实现移植：
+
+- `CoaCustomRacials.h`：66 个新增种族的天赋表 + 管理员天赋 spell 清单 + 原版种族技能线判定。
+- `CoaRacialSync.cpp`：登录时只保留本族天赋、清除其它族天赋与原版种族技能线（含 12 个原版种族技能）。
+- `apps/coa-custom-races/export_racial_sql.py`：从 `CoaCustomRacials.h` 读天赋 id，从包内 SQL 抽
+  `spell_dbc` 行，并生成起始技能行；输出 `p1_racial.sql`。
+- 生成结果（临时 MySQL 8.0.29 验证通过，需 `--default-character-set=utf8mb4`）：
+  - P1 天赋 spell 14 条：12 号 Regeneratin'/City of Gold/Pterrordax Swoop/Embrace of the Loa；
+    14 号 Quel'dorei Meditation/Swiftness of the Rangers/Bow Specialization/Enchanting Specialization；
+    20/29 号 Quaking Palm/Epicurean/Gourmand/Bouncy/Inner Peace。
+  - 语言/种族技能：14 号 Thalassian + Blood Elf - Racial；12 号 Troll + Troll - Racial；
+    20 号 Common；29 号 Orcish（包内在这些 bit 上的行是别的同 bit 种族的残留，如 Draenei/Tauren，
+    不能直接照搬，故按种族语义给出最小集）。
+  - 全种族武器技能 5 行（包内 1.7.1 的 `raceMask = 0` 方案，修复自定义种族猎人没有远程武器/Auto Shot）。
+
+已知缺口：Zandalari 的 `110560 Regeneratin'` 与 `110563 Embrace of the Loa` 需要脚本，而脚本在
+`race_racials.cpp` 中依赖未随包发布的 `race_racials_generated.h`（含 GameTele/GO/物品常量与 Loa 列表），
+当前只学得会法术、缺少两段脚本行为，**待补**。
+
+### 为什么不用作者原始 world 库
+
+已核查本机所有可得的 world 库：`D:\DSH-source\acore_world.sql` / `acore_worldUS.sql`（Navicat dump，
+794/791MB）只有原版 1–11 种族；包内 `1_world.sql` 是 `_add/_del` 覆盖层，不是完整库；仓库内
+`data/coa-world/acore_world.7z` 也是原版 CoA 库。天赋数据实际在作者代码生成表里（见上），因此该结论
+不影响 P1 收尾；如果后续要逐字节对齐作者的 `playercreateinfo_skills` 行，仍需要 repack 的
+`acore_world` 数据目录。
 
 ## 部署步骤（服务端）
 
 1. 备份 `Data/dbc`。
-2. 把包内 `CoA-Custom/files/dbc/*.dbc` 复制到服务端 `Data/dbc`（ChrRaces、CharBaseInfo、CharSections、
-   SkillLineAbility、SkillRaceClassInfo、CreatureDisplayInfo 等一整套必须同源替换，不能只换一张）。
-3. 应用 `data/sql/custom/coa_custom_races/p1_races.sql`。
+2. 把包内 `CoA-Custom/files/dbc/*.dbc` 复制到服务端 `Data/dbc`（整套同源替换，不能只换一张）。
+3. 应用 `data/sql/custom/coa_custom_races/p1_races.sql` 与 `p1_racial.sql`（客户端用 utf8mb4 连接）。
 4. `configs/modules/coa_custom_races.conf` 里把 `CoACustomRaces.Enable` 设为 1。
 5. 启动后确认日志出现 `CoA Custom Races: extra playable races enabled`。
 
-## 客户端接入（M3，未开始）
+## M3 客户端接入
 
 包内 `CoA-Custom/files/client`：`patch-retail-*.mpq`、`patch-T.MPQ`、`patch-ZE*.MPQ`、`dinput8.dll`；
-`CoA-Custom/files/client_root`：`CoACustomRace.exe`、`EsteriaAppearance.dll`（32 位）与
-`Esteria*.bin` 目录、`Vulkan/`、`presets/`。客户端工作区见 `D:\DSH-source\CoA-Client`。
+`client_root`：`CoACustomRace.exe`（32 位）、`EsteriaAppearance.dll`（32 位）、`Esteria*.bin`、`Vulkan/`、`presets/`。
+客户端工作区 `D:\DSH-source\CoA-Client` 已建立并提交；自建 CoA64 方案、最小补丁子集与还原方法见该目录
+`docs/client-plan.md`（2026-12-01 更新：x64 SQL、Esteria 数据表、32 位 DLL 由自建 64 位运行时替代）。
 
-注意：`EsteriaAppearance.dll` 是 32 位，本项目的 CoA64 客户端是 64 位，M4 需要 64 位实现
-（见下方评估的 `wowdecomp` Esteria 分支，客户端源码已把该 DLL 移植进引擎）。
+## M4 Esteria 五族（服务端起步）
 
-## 外部仓库评估
+已移植到 `src/server/shared/` 的线协议头（与客户端逐字节同源）：
 
-### Medviten 256 位（服务端 `azerothcore-wotlk-256-bit` + 客户端 `wowdecomp-256-bit` `retail-races`）
+- `BodyShapeWire.h`：身体滑条 49 字节 payload，建号 `BSH1` 尾包、角色列表 `BSE1` 尾段（48 槽）。
+- `RetailLookWire.h`：Retail 外观 132 字节 payload（版本/种族/性别/数量 + 64 个 u16 choice），
+  建号 `RLK1`、角色列表 `RLE1`、世界内 `SMSG_ESTERIA_RETAIL_LOOK`；Two Forms 用版本 2。
+- 编译期 `static_assert` 固定 49/132 字节与 magic（在 `CoACustomRaces.cpp`）。
 
-- 客户端分支是同一套 `wowdecomp` 客户端源码（`Engine/`、`WoW/`、`waystone.ico`），带
-  `docs/retail-races-plan.md`；**仓库没有 LICENSE**（默认保留所有权利），不能直接拷代码。
-- 服务端是 GPL-2.0，`RaceMask.h` 为 8×uint32，DBC 字段加宽、DB 用 4×BIGINT、包用 8 个 uint32 chunk，
-  基线是 Playerbot 版 AzerothCore，不是 CoA。
-- 结论：真正区分 66-125 必须 core+client+DBC+DB+包全链路加宽，**代价高、当前不切换**；作为未来升级路径
-  记录，前置条件是拿到客户端分支许可或自行在 CoA64 里实现同样的字段/协议，再移植服务端 GPL 实现。
-- 另：客户端分支在 `retail-races` 上主要覆盖 Retail 种族（ChrCustomization 表）与零售外观，不是 256 位
-  本身；256 位主要体现在服务端 fork。
+服务端外观持久化（作者 1.9.5 x64 SQL，`16_1.9.5_x64.sql`）：
+`character_body_shape(guid, binary(49))`、`character_retail_look(guid, binary(132))`、
+`character_form_look(guid, binary(132))`；`extraAppearance` 列（`0_extra_appearance.sql`）。
+这些表/列的读写代码（CharacterHandler/PlayerStorage/PlayerUpdates/CharacterDatabase/WorldSession）尚未移植，
+是 M4 下一阶段内容。
 
-### `STRHercules/EsteriaWoW`（服务端）
+## 外部仓库评估（结论）
 
-- 默认分支 `main` 含 `modules/mod-custom-server`（含 `src`）、`mod-esteria-crates`、`mod-wxl-dbc` 等；
-  `wowdecomp` 的 `docs/retail-race-customization-plan.md`、`docs/TWOFORMS.md` 记录了其服务端协议：
-  `extraAppearance BIGINT`、建号 `HRC1` 尾包、角色列表 `HXE1/HXE2` 尾包、单位/对象 padding 64 位、
-  `CMSG/SMSG_ESTERIA_RETAIL_LOOK` 0x523/0x524。
-- 与 `ilusixn` own.7 比：own.7 直接面向本包的种族（含 66-74 与 `src/server/coa/EsteriaRacials/`），
-  更适合当 M4 主基线；EsteriaWoW 的 `mod-custom-server` 是外观系统的**参考实现**，可在补
-  `extraAppearance`/retail look 时对照，但两边 CoA 版本需对齐，不能整体替换。
-- 结论：**有 M4 所需服务端代码**；主基线仍用 own.7，EsteriaWoW 作为外观协议参考。
-
-### `STRHercules/wowdecomp` 分支 `Esteria`（客户端，本地 `D:\DSH-source\wowdecomp`）
-
-- 客户端已把 `EsteriaAppearance.dll` 的能力移植进引擎：`WoW/Common/ComponentCore/EsteriaAppearance.cpp`
-  （约 100KB）、`RetailRace.cpp`、`UprightUndead.cpp`，Glue 侧 `CharacterCreation.cpp`、
-  `CharacterSelection.cpp`；协议含建号/角色列表尾包、单位 padding、EA_* 循环命令。
-- 这是 M4 客户端侧的**现成实现**（64 位、与我们的客户端同源），但仓库**没有 LICENSE**，需人类确认
-  许可后才能基于它改；未确认前只作参考阅读。
-
-### 本地其他目录
-
-- `D:\DSH-source\CustomRacesCoa`（分支 `feat/coa64-206-our-client`）：2.0.6 客户端树 + `races-extras`
-  的 25 个服务端覆盖文件与 `races-core.patch`；客户端为 CoA64 专有许可。
-- `D:\DSH-source\Custom-Race-3.3.5a`：另一份客户端+服务端 SQL/示例核心代码，无 LICENSE，参考用。
+- `Medviten/wowdecomp-256-bit` `retail-races`：同一套 wowdecomp/CoA64 客户端源码，**无 LICENSE**；
+  服务端 `azerothcore-wotlk-256-bit` 为 GPL-2.0 的 8×uint32 RaceMask 实现。真 256 位需全链路加宽，
+  代价高，当前不切换；记为未来升级路径。
+- `STRHercules/EsteriaWoW`：有 `modules/mod-custom-server`（服务端外观）、`mod-esteria-*`、`mod-wxl-dbc`；
+  与 wowdecomp 文档中的协议一致，作 M4 协议参考；主基线仍用 own.7。
+- `STRHercules/wowdecomp` 分支 `Esteria`（本地 `D:\DSH-source\wowdecomp`）：客户端已把 32 位 DLL 能力移植进
+  引擎（`EsteriaAppearance.{h,cpp}`、`RetailRace.cpp`），是 CoA64 自建 64 位运行时的唯一可行来源。
+- 本地 `CustomRacesCoa`（2.0.6 客户端树 + 25 个服务端覆盖文件，CoA64 专有许可）与
+  `Custom-Race-3.3.5a`（含 1.9.5 x64 SQL 与完整包 SQL 副本，参考用）。
 
 ## 待实机验证
 
-- 服务端加载包内 DBC 后的 ChrRaces/CharBaseInfo 行是否齐全（本机未部署 DBC）。
-- 建号全流程：客户端种族列表出现 14/12/20/29、建号成功、出生点/起始物品/动作条正确。
-- 开关为 0 时额外种族不可建、原版种族行为不变。
-- 种族天赋/语言技能（P1 尚未导入）。
+- 服务端加载包内 DBC 后 ChrRaces/CharBaseInfo 行齐全；建号 14/12/20/29 全流程；开关 0/1 行为。
+- 登录后 `CoaRacialSync` 实际学到 P1 天赋并清掉原版种族技能线。
+- 客户端（自建 CoA64 + 最小补丁子集）建号/登录/换装/重登。
 
 ## 待人类决策
 
-1. P1 种族天赋补齐方式：使用作者原始 world 库中的 `racial combo` 行，还是按实机截图/天赋表在本地重建。
-2. `STRHercules/wowdecomp`（Esteria 客户端源码）与 `Medviten/wowdecomp-256-bit` 无 LICENSE，是否申请
-   书面许可后再基于其代码实现 M4/M5。
-3. 客户端发行方式：包内 `CoACustomRace.exe` + 32 位 `EsteriaAppearance.dll` 只适合 32 位客户端，
-   CoA64 需要自建 64 位运行时（见 M4 评估）。
+1. Zandalari 两段脚本：是否由我们依据 `spell_dbc` 与客户端数据重写 `race_racials_generated.h` 所需常量，
+   还是等作者发布生成头文件。
+2. M4 的 `character_*` 表与 `extraAppearance` 列是否允许进入 `data/sql/updates/pending_db_characters`
+   （仓库有 SQL 变更授权规则）。

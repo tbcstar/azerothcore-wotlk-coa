@@ -51,14 +51,14 @@ TABLES = {
     "playercreateinfo_spell_custom": ("racemask", "classmask", "Spell", "Note"),
 }
 
-RACE_KEYED = {
+RACE_KEYED = (
     "playercreateinfo",
     "playercreateinfo_action",
     "playercreateinfo_item",
     "player_race_stats",
     "ascension_custom_class_race",
-}
-MASK_KEYED = {"playercreateinfo_skills", "playercreateinfo_spell_custom"}
+)
+MASK_KEYED = ("playercreateinfo_skills", "playercreateinfo_spell_custom")
 
 # Index of the race column: ascension_custom_class_race stores (class, race).
 RACE_COLUMN = {"ascension_custom_class_race": 1}

@@ -17,6 +17,8 @@ Run with: python -B apps/coa-custom-races/test_export_sql.py
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -148,12 +150,40 @@ def test_export_race_batch(root: Path):
           "class_race is written as (class, race)")
 
 
+def test_deterministic_output(root: Path):
+    """The same package data has to produce the same bytes.
+
+    The skipped race-mask rows are reported in the output header, and an unordered container
+    used to make that block change order between runs (a different hash seed per process), so
+    the generated file was not reproducible.
+    """
+    print("== deterministic output ==")
+    dump = write(root / "determinism" / "1_world.sql", "\n".join([
+        "INSERT INTO `playercreateinfo_skills_add` VALUES (2048,0,137,0,'Language: Thalassian');",
+        "INSERT INTO `playercreateinfo_spell_custom_add` VALUES (2048,0,28880,'racial combo');",
+        "",
+    ]))
+    exporter = Path(__file__).resolve().parent / "export_race_sql.py"
+    outputs = []
+    for seed in ("0", "1234"):
+        out = root / f"determinism-{seed}.sql"
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        result = subprocess.run(
+            [sys.executable, "-B", str(exporter), "--dump", str(dump), "--races", "12", "--out", str(out)],
+            env=env, capture_output=True)
+        check(result.returncode == 0, f"export_race_sql runs under PYTHONHASHSEED={seed}")
+        outputs.append(out.read_bytes() if out.is_file() else b"")
+    check(outputs[0] == outputs[1] and b"playercreateinfo_skills:" in outputs[0],
+          "two hash seeds produce byte-identical SQL")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         test_export_race_sql(root)
         test_export_racial_sql(root)
         test_export_race_batch(root)
+        test_deterministic_output(root)
     print()
     print("PASS" if not PROBLEMS else f"FAIL ({len(PROBLEMS)} problem(s))")
     return 0 if not PROBLEMS else 1

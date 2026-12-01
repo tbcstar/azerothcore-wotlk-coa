@@ -49,8 +49,10 @@ python -B apps/coa-custom-races/test_export_sql.py
 
 Regression checks for all three exporters, run on small synthetic package dumps: no `USE`, no
 empty `IN ()`, no `;` inside a VALUES list, `ascension_custom_class_race` written as
-`(class, race)`, the DELETE statements covering exactly the inserted races, and
-`playercreateinfo_skills` written with `INSERT IGNORE`.
+`(class, race)`, the DELETE statements covering exactly the inserted races,
+`playercreateinfo_skills` written with `INSERT IGNORE`, and the same input producing the same
+bytes under two `PYTHONHASHSEED` values (the header lists the skipped race-mask rows, whose
+order must not depend on a set's iteration order).
 
 ## scan_package_sql.py
 

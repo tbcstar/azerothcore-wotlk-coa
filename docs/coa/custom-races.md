@@ -187,10 +187,13 @@ M5 收尾回归。
    `INSERT IGNORE`（`raceMask = 0` 的全种族武器行库里已有）。
 4. P1 的 `ascension_custom_class_race` 恢复 `(class, race)`，每族 21 行、class 只在 12–32。
 5. 所有 `*_races.sql` 的 DELETE 覆盖实际插入的种族，重复导入幂等。
+6. 导出器内部用到的表名容器改成有序元组：跳过行的注释块原来按 `set` 迭代顺序输出，同输入
+   重生成会得到不同字节（不同 `PYTHONHASHSEED`），现在 8 个文件跨哈希种子逐字节一致。
 
 批次清单 `batches/p1.json`…`p4.json` 增加 `expected_race_rows`（每族行数），`--manifest`
 在行数或每族行数不符时返回非零；`apps/coa-custom-races/test_export_sql.py` 用合成 dump 回归
-上述约束，`export_racial_sql.py --allow-missing` 用于 105 这种不在 `CoaCustomRacials.h` 的种族。
+上述约束（含两种哈希种子下输出一致），`export_racial_sql.py --allow-missing` 用于 105 这种
+不在 `CoaCustomRacials.h` 的种族。
 
 验证（临时 MySQL 8.0.29 `127.0.0.1:3399`，scratch 库，不碰 `acore_test_world`）：
 导入本仓库 base 6 张表（含 234 列 `spell_dbc`）后按 p1→p4 顺序执行 8 个文件两遍：

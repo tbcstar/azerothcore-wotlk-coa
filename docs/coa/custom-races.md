@@ -197,6 +197,30 @@ M5 收尾回归。
 3. 新建角色动作条有技能、背包有起始物品；登录后 `CoaRacialSync` 学会该族天赋。
 4. 任选一个自定义职业（class 12–32）建号不报「角色创建失败」。
 
+
+### P3：机械侏儒 67、暗堕者 80/81、吉尔哥布林（挣脱者）105
+
+| 表 | 行数 |
+|---|---|
+| playercreateinfo | 128 |
+| playercreateinfo_action | 465 |
+| playercreateinfo_item | 94 |
+| player_race_stats | 4 |
+| ascension_custom_class_race | 84 |
+
+出生点：67 寒脊山谷（模板 3）、81 永歌森林（模板 10）；80 与 105 包内没有 start 补丁，沿用克隆来源
+（80 来自联盟 1 → 北郡，105 来自兽人 2 → 试炼谷）。属性：67 取自侏儒 7、80/81 取自亡灵 10、
+105 取自地精 9。图标：`CoA_Race_Mechagnome`、`CoA_Race_Darkfallen`（80/81 共用）、
+`CoA_Race_Unshackled`（105，测试客户端原来缺，本批补进 patch）。
+
+进游戏看什么：
+
+1. 建号界面出现三族，105 的图标就是挣脱者图标（不是默认圆问号）。
+2. 机械侏儒在寒脊山谷、暗堕者 80 在北郡 / 81 在永歌森林、吉尔哥布林在试炼谷。
+3. 105 登录后只有 spell_dbc 层天赋：需要 C++ 脚本的那三条法术不会有脚本行为，属已知缺口，
+   不影响建号。
+4. 暗堕者 80/81 的模型/贴图来自包内 patch-ZES，若种族预览是空白，说明该 patch 没进测试客户端。
+
 ### 已知缺口
 
 - 105 吉尔哥布林不在 `CoaCustomRacials.h` 里：天赋是 `40_gilgoblin_racials.sql` 的 spell_dbc

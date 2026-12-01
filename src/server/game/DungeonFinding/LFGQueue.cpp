@@ -528,6 +528,10 @@ namespace lfg
         for (LfgQueueDataContainer::iterator itQueue = QueueDataStore.begin(); itQueue != QueueDataStore.end(); ++itQueue)
         {
             LfgQueueData& queueinfo = itQueue->second;
+            // An entry no join ever filled has no dungeon to report a wait time for: dereferencing its empty set is
+            // undefined behaviour, and it is erased by the two-hour rule in the branch above.
+            if (queueinfo.dungeons.empty())
+                continue;
             uint32 dungeonId = (*queueinfo.dungeons.begin());
             uint32 queuedTime = uint32(currTime - queueinfo.joinTime);
             uint8 role = PLAYER_ROLE_NONE;
@@ -577,7 +581,12 @@ namespace lfg
 
     time_t LFGQueue::GetJoinTime(ObjectGuid guid)
     {
-        return QueueDataStore[guid].joinTime;
+        // The caller asks for the wait time of a player whose proposal just ended, whose queue entry is gone by then.
+        // Reading it must not insert an entry: an entry made here holds no dungeon, and UpdateQueueTimers cannot
+        // describe one (it would read the first dungeon of an empty set). "Just joined" is what the removed entry
+        // meant, so the wait time stays as short as it was.
+        LfgQueueDataContainer::const_iterator it = QueueDataStore.find(guid);
+        return it != QueueDataStore.end() ? it->second.joinTime : GameTime::GetGameTime().count();
     }
 
     uint32 LFGQueue::FindBestCompatibleInQueue(LfgQueueDataContainer::iterator itrQueue)

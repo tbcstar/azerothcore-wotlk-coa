@@ -2002,7 +2002,14 @@ namespace lfg
         {
             ObjectGuid pguid = it->first;
             ObjectGuid gguid = it->second.group;
-            uint32 dungeonId = (*GetSelectedDungeons(pguid).begin());
+            // A player whose selected set is empty has no dungeon to time: a member who left during the proposal,
+            // or one whose queue row was already erased, would otherwise be read through the first element of an
+            // empty set. This is the same shape LFGQueue::UpdateQueueTimers guards against for an entry that holds
+            // no dungeon.
+            LfgDungeonSet const& selected = GetSelectedDungeons(pguid);
+            uint32 dungeonId = 0;
+            if (!selected.empty())
+                dungeonId = (*selected.begin());
             int32 waitTime = -1;
             if (sendUpdate)
                 SendLfgUpdateProposal(pguid, proposal);
@@ -2021,23 +2028,27 @@ namespace lfg
             SendLfgUpdatePlayer(pguid, updateData);
             SendLfgUpdateParty(pguid, updateData);
 
-            // Update timers
+            // Update timers. A zero id means the player had no dungeon, so the averages are left alone rather
+            // than keyed on an id no queue row will ever read back.
             uint8 role = GetRoles(pguid);
             role &= ~PLAYER_ROLE_LEADER;
-            switch (role)
+            if (dungeonId)
             {
-                case PLAYER_ROLE_DAMAGE:
-                    queue.UpdateWaitTimeDps(waitTime, dungeonId);
-                    break;
-                case PLAYER_ROLE_HEALER:
-                    queue.UpdateWaitTimeHealer(waitTime, dungeonId);
-                    break;
-                case PLAYER_ROLE_TANK:
-                    queue.UpdateWaitTimeTank(waitTime, dungeonId);
-                    break;
-                default:
-                    queue.UpdateWaitTimeAvg(waitTime, dungeonId);
-                    break;
+                switch (role)
+                {
+                    case PLAYER_ROLE_DAMAGE:
+                        queue.UpdateWaitTimeDps(waitTime, dungeonId);
+                        break;
+                    case PLAYER_ROLE_HEALER:
+                        queue.UpdateWaitTimeHealer(waitTime, dungeonId);
+                        break;
+                    case PLAYER_ROLE_TANK:
+                        queue.UpdateWaitTimeTank(waitTime, dungeonId);
+                        break;
+                    default:
+                        queue.UpdateWaitTimeAvg(waitTime, dungeonId);
+                        break;
+                }
             }
 
             SetState(pguid, LFG_STATE_DUNGEON);

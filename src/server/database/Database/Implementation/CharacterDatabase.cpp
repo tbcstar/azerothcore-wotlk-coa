@@ -1018,36 +1018,38 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_DEL_APPEARANCE_OUTFIT,
         "DELETE FROM character_appearance_outfit WHERE guid = ? AND name = ?", CONNECTION_ASYNC);
 
+    // Queried synchronously by the login appearance load, so these statements must exist on both connections.
     PrepareStatement(CHAR_SEL_BODY_SHAPE,
-        "SELECT data FROM character_body_shape WHERE guid = ?", CONNECTION_ASYNC);
+        "SELECT data FROM character_body_shape WHERE guid = ?", CONNECTION_BOTH);
     PrepareStatement(CHAR_REP_BODY_SHAPE,
         "REPLACE INTO character_body_shape (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_BODY_SHAPE,
         "DELETE FROM character_body_shape WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_RETAIL_LOOK,
-        "SELECT data FROM character_retail_look WHERE guid = ?", CONNECTION_ASYNC);
+        "SELECT data FROM character_retail_look WHERE guid = ?", CONNECTION_BOTH);
     PrepareStatement(CHAR_REP_RETAIL_LOOK,
         "REPLACE INTO character_retail_look (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_RETAIL_LOOK,
         "DELETE FROM character_retail_look WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_FORM_LOOK,
-        "SELECT data FROM character_form_look WHERE guid = ?", CONNECTION_ASYNC);
+        "SELECT data FROM character_form_look WHERE guid = ?", CONNECTION_BOTH);
     PrepareStatement(CHAR_REP_FORM_LOOK,
         "REPLACE INTO character_form_look (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_FORM_LOOK,
         "DELETE FROM character_form_look WHERE guid = ?", CONNECTION_ASYNC);
+    // Queried synchronously by the character list (HandleCharEnum), so both connections must prepare them.
     PrepareStatement(CHAR_SEL_ENUM_BODY_SHAPE,
         "SELECT b.guid, b.data FROM character_body_shape AS b JOIN characters AS c ON c.guid = b.guid "
-        "WHERE c.account = ?", CONNECTION_ASYNC);
+        "WHERE c.account = ?", CONNECTION_BOTH);
     PrepareStatement(CHAR_SEL_ENUM_RETAIL_LOOK,
         "SELECT l.guid, l.data, 0 FROM character_retail_look AS l JOIN characters AS c ON c.guid = l.guid "
         "WHERE c.account = ? "
         "UNION ALL SELECT f.guid, f.data, 1 FROM character_form_look AS f JOIN characters AS c ON c.guid = f.guid "
-        "WHERE c.account = ?", CONNECTION_ASYNC);
+        "WHERE c.account = ?", CONNECTION_BOTH);
     PrepareStatement(CHAR_UPD_EXTENDED_APPEARANCE,
         "UPDATE characters SET extraAppearance = ? WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_EXTENDED_APPEARANCE,
-        "SELECT extraAppearance FROM characters WHERE guid = ?", CONNECTION_ASYNC);
+        "SELECT extraAppearance FROM characters WHERE guid = ?", CONNECTION_BOTH);
 
     PrepareStatement(CHAR_SEL_ACCOUNT_FRIENDS,
         "SELECT friend_account, original_guid, original_name, note FROM account_friend WHERE account = ? "

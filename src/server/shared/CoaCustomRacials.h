@@ -14,7 +14,7 @@ struct CoaCustomRacial
     std::array<uint32, 12> Spells;
 };
 
-inline constexpr std::array<CoaCustomRacial, 66> CoaCustomRacials =
+inline constexpr std::array<CoaCustomRacial, 67> CoaCustomRacials =
 {{
     {12, {110560, 110561, 110562, 110563}},
     {13, {14000131, 14000132, 14000133, 14000134, 110690}},

@@ -158,6 +158,38 @@ namespace
     constexpr uint32 ThornBloomPulses       = 3;
     constexpr uint32 ThornBloomPulseDelayMs = 2000;
     constexpr uint32 SecondMs               = 1000;
+    constexpr int32  BrineMendingPct        = 1;
+    constexpr uint32 BrinebornChainHops     = 5;
+    constexpr float  BrinebornChainRadius   = 20.0f;
+    constexpr int32  BrinebornHealPct       = 15;
+    constexpr int32  BrinebornDamagePct     = 15;
+
+    Unit* NearestBrinebornTarget(Unit* caster, Unit* from, std::vector<ObjectGuid> const& used)
+    {
+        Acore::AnyUnitInObjectRangeCheck check(from, BrinebornChainRadius);
+        std::list<Unit*> units = Collect(from, check, BrinebornChainRadius);
+
+        Unit* best = nullptr;
+        float bestDistance = 1.0e10f;
+        for (Unit* unit : units)
+        {
+            if (!unit || unit == from || unit == caster)
+                continue;
+            if (std::find(used.begin(), used.end(), unit->GetGUID()) != used.end())
+                continue;
+            if (!caster->IsFriendlyTo(unit) && !caster->IsValidAttackTarget(unit))
+                continue;
+
+            float distance = from->GetDistance(unit);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = unit;
+            }
+        }
+
+        return best;
+    }
 
     enum RacialMenu : uint32
     {
@@ -1563,6 +1595,110 @@ public:
     }
 };
 
+class spell_gilgoblin_current_rider : public AuraScript
+{
+    PrepareAuraScript(spell_gilgoblin_current_rider);
+
+    void HandlePeriodic(AuraEffect const* )
+    {
+        Unit* owner = GetUnitOwner();
+        if (!owner)
+            return;
+
+        if (owner->IsInCombat())
+        {
+            owner->RemoveAurasDueToSpell(SPELL_GILGOBLIN_CURRENT_RIDER_SPEED);
+            return;
+        }
+
+        if (!owner->HasAura(SPELL_GILGOBLIN_CURRENT_RIDER_SPEED))
+            owner->CastSpell(owner, SPELL_GILGOBLIN_CURRENT_RIDER_SPEED, true);
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_gilgoblin_current_rider::HandlePeriodic,
+                                                 EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
+
+class spell_gilgoblin_brine_mending : public AuraScript
+{
+    PrepareAuraScript(spell_gilgoblin_brine_mending);
+
+    void HandlePeriodic(AuraEffect const* )
+    {
+        Unit* owner = GetUnitOwner();
+        if (!owner || !owner->IsAlive() || !owner->IsInWater())
+            return;
+
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(SPELL_GILGOBLIN_BRINE_MENDING);
+        if (!spellInfo)
+            return;
+
+        HealInfo heal(owner, owner, CalculatePct(owner->GetMaxHealth(), BrineMendingPct), spellInfo,
+                      SPELL_SCHOOL_MASK_NORMAL);
+        owner->HealBySpell(heal);
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_gilgoblin_brine_mending::HandlePeriodic,
+                                                 EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
+
+class spell_gilgoblin_brineborn_cascade : public SpellScript
+{
+    PrepareSpellScript(spell_gilgoblin_brineborn_cascade);
+
+    void HandleDummy(SpellEffIndex )
+    {
+        Unit* caster = GetCaster();
+        Unit* first = GetExplTargetUnit();
+        if (!caster || !first || !first->IsAlive())
+            return;
+
+        std::vector<Unit*> chain{ first };
+        std::vector<ObjectGuid> used{ first->GetGUID() };
+
+        while (chain.size() < BrinebornChainHops)
+        {
+            Unit* next = NearestBrinebornTarget(caster, chain.back(), used);
+            if (!next)
+                break;
+
+            chain.push_back(next);
+            used.push_back(next->GetGUID());
+        }
+
+        for (Unit* target : chain)
+        {
+            if (!target->IsAlive())
+                continue;
+
+            if (caster->IsFriendlyTo(target))
+            {
+                int32 percent = BrinebornHealPct;
+                caster->CastCustomSpell(target, SPELL_GILGOBLIN_BRINEBORN_CASCADE_HEAL, &percent,
+                                        nullptr, nullptr, true);
+            }
+            else
+            {
+                int32 damage = int32(CalculatePct(caster->GetMaxHealth(), BrinebornDamagePct));
+                caster->CastCustomSpell(target, SPELL_GILGOBLIN_BRINEBORN_CASCADE_HIT, &damage,
+                                        nullptr, nullptr, true);
+            }
+        }
+    }
+
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_gilgoblin_brineborn_cascade::HandleDummy,
+                                           EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
 void AddSC_race_racials()
 {
     RegisterSpellScript(spell_race_scaled_damage);
@@ -1597,6 +1733,9 @@ void AddSC_race_racials()
     RegisterSpellScript(spell_race_ingest_minerals);
     RegisterSpellScript(spell_race_quiet_contemplation);
     RegisterSpellScript(spell_race_rootwalking);
+    RegisterSpellScript(spell_gilgoblin_current_rider);
+    RegisterSpellScript(spell_gilgoblin_brine_mending);
+    RegisterSpellScript(spell_gilgoblin_brineborn_cascade);
     new race_racials_player();
     new race_racials_unit();
 }

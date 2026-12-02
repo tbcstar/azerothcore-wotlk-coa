@@ -177,11 +177,47 @@ def test_deterministic_output(root: Path):
           "two hash seeds produce byte-identical SQL")
 
 
+def test_racial_companions(root: Path):
+    """A racial that casts another spell, or is bound to a script, needs both rows.
+
+    CoaCustomRacials.h lists only the learned racial: the spell that carries the numbers (Bull
+    Rush's knockdown, Thorn Bloom's damage/heal) and the spell_script_names binding that gives the
+    spell its behaviour are separate rows. Exporting the racial alone left such a racial learned
+    but inert.
+    """
+    print("== racial companions and script bindings ==")
+    package = root / "companion_package"
+    write(package / "10_racials.sql", "\n".join([
+        "INSERT INTO `spell_dbc` VALUES",
+        "(110600,0,0,0),",
+        "(110601,0,0,0);",
+        "INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES",
+        "(110600,'spell_race_bull_rush'),",
+        "(110601,'spell_race_bull_rush_knockdown'),",
+        "(110999,'spell_race_not_exported');",
+        "",
+    ]))
+    out = root / "p_companion.sql"
+    status = export_racial_sql.main(["--package-sql", str(package), "--races", "66",
+                                     "--out", str(out)])
+    text = out.read_text(encoding="utf-8")
+    check(status == 0, "export_racial_sql returns 0 with a companion spell")
+    check_common("p_companion.sql", text)
+    check("(110601,0,0,0)" in text, "the companion spell of a racial is exported with it")
+    check("INSERT INTO `spell_script_names`" in text,
+          "the racial's script bindings are exported")
+    check("(110600, 'spell_race_bull_rush')" in text
+          and "(110601, 'spell_race_bull_rush_knockdown')" in text,
+          "bindings cover the racial and its companion")
+    check("110999" not in text, "a binding outside the exported spells is not pulled in")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         test_export_race_sql(root)
         test_export_racial_sql(root)
+        test_racial_companions(root)
         test_export_race_batch(root)
         test_deterministic_output(root)
     print()

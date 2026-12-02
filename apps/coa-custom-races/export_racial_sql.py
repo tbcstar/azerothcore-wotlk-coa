@@ -38,6 +38,22 @@ RACE_SKILLS = {
     29: [(109, "Language: Orcish")],
 }
 
+# Spells a ported racial casts alongside the racial itself (src/server/coa/EsteriaRacials/
+# race_racials.cpp). CoaCustomRacials.h lists only the learned racial, and the racial is not the
+# spell that carries the numbers, so the companion rows have to be pulled in with it:
+#   SPELL_BULL_RUSH_KNOCKDOWN            (110601) race 66 Bull Rush       (race_racials.cpp:616)
+#   SPELL_COMBAT_ANALYSIS_STACK          (110621) race 67 Combat Analysis (race_racials.cpp:1461)
+#   SPELL_AZERITE_SURGE_HEAL/STRIKE/DMG  (110701-110703) race 68 Azerite Surge
+#   SPELL_INGEST_AMBER..SAPPHIRE         (110709-110713) race 68 Ingest Minerals
+#   SPELL_THORN_BLOOM_DAMAGE/HEAL        (110721/110722) race 70 Thorn Bloom
+COMPANION_SPELLS = {
+    110600: (110601,),
+    110620: (110621,),
+    110700: (110701, 110702, 110703),
+    110707: (110709, 110710, 110711, 110712, 110713),
+    110720: (110721, 110722),
+}
+
 WEAPON_SKILL_SQL = [
     (0, 4, 45, "Bows - hunters, every race (1.7.1)"),
     (0, 4, 46, "Guns - hunters, every race (1.7.1)"),
@@ -116,6 +132,39 @@ def read_spell_rows(package_sql_dir, spell_ids):
     return rows, missing
 
 
+SCRIPT_ROW_RE = re.compile(r"^\((\d+)\s*,\s*'([^']+)'\)")
+
+
+def read_script_rows(package_sql_dir, spell_ids):
+    """Return {spell id: ScriptName} from the package's spell_script_names inserts.
+
+    ObjectMgr::LoadSpellScriptNames binds a script only when its spell is in that table, so a
+    ported spell script without a row is a learned racial with no behaviour. The rows are the
+    author's own bindings, one per line inside an INSERT ... VALUES block.
+    """
+    rows = {}
+    for path in sorted(package_sql_dir.glob("*.sql")):
+        in_block = False
+        with path.open(encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                stripped = line.strip()
+                if not in_block and "spell_script_names" in stripped.lower() and "insert into" in stripped.lower():
+                    in_block = True
+                    lowered = stripped.lower()
+                    stripped = stripped[lowered.index("values") + len("values"):].strip() \
+                        if "values" in lowered else ""
+                if not in_block:
+                    continue
+                match = SCRIPT_ROW_RE.match(stripped)
+                if match:
+                    spell_id = int(match.group(1))
+                    if spell_id in spell_ids and spell_id not in rows:
+                        rows[spell_id] = match.group(2)
+                if stripped.endswith(";"):
+                    in_block = False
+    return rows
+
+
 def race_mask(race):
     return 1 << ((race - 1) % 32)
 
@@ -136,7 +185,10 @@ def main(argv=None):
         raise SystemExit(f"races without a racial entry in {RACIAL_HEADER.name}: {missing_races}")
     races = [race for race in races if race in racals]
     spell_ids = {spell for ids in racals.values() for spell in ids if spell}
+    companion_ids = {companion for spell in spell_ids for companion in COMPANION_SPELLS.get(spell, ())}
+    spell_ids |= companion_ids
     spell_rows, missing = read_spell_rows(args.package_sql, spell_ids)
+    script_rows = read_script_rows(args.package_sql, set(spell_rows))
 
     header = [
         "-- CoA Custom Races: racial spells and starting skills for selected races.",
@@ -169,6 +221,15 @@ def main(argv=None):
         lines.append("-- no spell_dbc row in the package for: " + ", ".join(str(i) for i in missing))
         lines.append("")
 
+    if script_rows:
+        lines.append("-- racial spell scripts of the exported spells (race_racials.cpp)")
+        lines.append("DELETE FROM `spell_script_names` WHERE `spell_id` IN ("
+                     + ", ".join(str(spell_id) for spell_id in sorted(script_rows)) + ");")
+        lines.append("INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES")
+        lines.append(",\n".join(f" ({spell_id}, '{script_rows[spell_id]}')"
+                               for spell_id in sorted(script_rows)) + ";")
+        lines.append("")
+
     skill_lines = []
     for race in races:
         for skill, comment in RACE_SKILLS.get(race, []):
@@ -198,6 +259,7 @@ def main(argv=None):
     for race in races:
         print(f"  race {race}: {', '.join(str(i) for i in racals[race])}")
     print(f"  spell_dbc rows: {len(spell_rows)}" + (f", missing {missing}" if missing else ""))
+    print(f"  spell_script_names rows: {len(script_rows)}")
     print(f"  skill rows: {len(skill_lines)}")
     if missing_races:
         print(f"  skipped races without a racial entry: {missing_races}")

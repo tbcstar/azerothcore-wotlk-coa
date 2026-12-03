@@ -59,7 +59,6 @@ namespace
     constexpr float KnockSpeedZ             = 6.0f;
     constexpr float BullRushDistance        = 12.0f;
     constexpr float BullRushSpeed           = 12.0f;
-    // Rocket Jump: ~10 yards forward with a ~2 yard apex, enough to clear a small ledge.
     constexpr float RocketJumpSpeedXY       = 12.0f;
     constexpr float RocketJumpSpeedZ        = 8.0f;
     constexpr float RocketJumpBackOffset    = 3.0f;
@@ -1703,11 +1702,6 @@ class spell_gilgoblin_brineborn_cascade : public SpellScript
     }
 };
 
-// Rocket Jump (14000571) is a SCRIPT_EFFECT in the client data, which the core does not
-// handle for this spell, so the leap itself never happened. Push the caster forward with the
-// standard knockback mechanic - the same primitive the client uses for its own jumps - so the
-// caster keeps control, the snare dispel and immunity from the spell's other effects still run,
-// and no casting state is touched server side.
 class spell_race_rocket_jump : public SpellScript
 {
     PrepareSpellScript(spell_race_rocket_jump);
@@ -1718,19 +1712,15 @@ class spell_race_rocket_jump : public SpellScript
         if (!caster || !caster->IsAlive() || !caster->IsInWorld())
             return;
 
-        // Rooted, feared or confused casters stay in place: the client discards the knockback
-        // and the movement generators must not fight each other.
         if (caster->HasUnitState(UNIT_STATE_ROOT) || caster->HasUnitState(UNIT_STATE_CONFUSED) ||
             caster->HasUnitState(UNIT_STATE_FLEEING))
             return;
 
-        // Knockback pushes away from the given point, so start it slightly behind the caster.
         float const angle = caster->GetOrientation();
         float const fromX = caster->GetPositionX() - std::cos(angle) * RocketJumpBackOffset;
         float const fromY = caster->GetPositionY() - std::sin(angle) * RocketJumpBackOffset;
         caster->KnockbackFrom(fromX, fromY, RocketJumpSpeedXY, RocketJumpSpeedZ);
 
-        // The launch is a real fall: reset the fall origin so it does not read as fall damage.
         if (Player* player = caster->ToPlayer())
             player->SetFallInformation(GameTime::GetGameTime().count(), player->GetPositionZ());
     }

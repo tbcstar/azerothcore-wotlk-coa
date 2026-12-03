@@ -26,6 +26,9 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 
+// SMSG_INITIALIZE_FACTIONS carries exactly this many 5 byte slots; the client cannot hold more.
+constexpr RepListID MAX_REPUTATION_LIST_ID = 128;
+
 const int32 ReputationMgr::PointsInRank[MAX_REPUTATION_RANK] = {36000, 3000, 3000, 3000, 6000, 12000, 21000, 1000};
 const int32 ReputationMgr::Reputation_Cap    =  42999;
 const int32 ReputationMgr::Reputation_Bottom = -42000;
@@ -215,34 +218,23 @@ void ReputationMgr::SendState(FactionState const* faction)
 
 void ReputationMgr::SendInitialReputations()
 {
-    WorldPacket data(SMSG_INITIALIZE_FACTIONS, (4 + 128 * 5));
-    data << uint32 (0x00000080);
+    WorldPacket data(SMSG_INITIALIZE_FACTIONS, (4 + MAX_REPUTATION_LIST_ID * 5));
+    data << uint32(MAX_REPUTATION_LIST_ID);
 
-    RepListID a = 0;
-
-    for (FactionStateList::iterator itr = _factions.begin(); itr != _factions.end(); ++itr)
+    for (RepListID repListID = 0; repListID < MAX_REPUTATION_LIST_ID; ++repListID)
     {
-        // fill in absent fields
-        for (; a != itr->first; a++)
+        FactionStateList::iterator itr = _factions.find(repListID);
+
+        if (itr == _factions.end())
         {
-            data << uint8  (0x00);
+            data << uint8 (0x00);
             data << uint32 (0x00000000);
+            continue;
         }
 
-        // fill in encountered data
         data << uint8  (itr->second.Flags);
         data << uint32 (itr->second.Standing);
-
         itr->second.needSend = false;
-
-        ++a;
-    }
-
-    // fill in absent fields
-    for (; a != 128; a++)
-    {
-        data << uint8  (0x00);
-        data << uint32 (0x00000000);
     }
 
     _player->SendDirectMessage(&data);
@@ -277,6 +269,18 @@ void ReputationMgr::Initialize()
     for (unsigned int i = 1; i < sFactionStore.GetNumRows(); i++)
     {
         FactionEntry const* factionEntry = sFactionStore.LookupEntry(i);
+
+        if (factionEntry && factionEntry->reputationListID >= int32(MAX_REPUTATION_LIST_ID))
+        {
+            static bool warned = false;
+            if (!warned)
+            {
+                warned = true;
+                LOG_ERROR("dbc", "Faction {} asks for reputation list {} but the client holds only {}; ignored",
+                    factionEntry->ID, factionEntry->reputationListID, MAX_REPUTATION_LIST_ID);
+            }
+            continue;
+        }
 
         if (factionEntry && (factionEntry->reputationListID >= 0))
         {
@@ -594,7 +598,8 @@ void ReputationMgr::LoadFromDB(PreparedQueryResult result)
             Field* fields = result->Fetch();
 
             FactionEntry const* factionEntry = sFactionStore.LookupEntry(fields[0].Get<uint16>());
-            if (factionEntry && (factionEntry->reputationListID >= 0))
+            if (factionEntry && factionEntry->reputationListID >= 0 &&
+                factionEntry->reputationListID < int32(MAX_REPUTATION_LIST_ID))
             {
                 FactionState* faction = &_factions[factionEntry->reputationListID];
 

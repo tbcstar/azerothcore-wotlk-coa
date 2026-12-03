@@ -195,8 +195,8 @@ M5 收尾回归。
    转发、不做类型转换（`REPLACE INTO spell_dbc VALUES`），生成后需按列类型把 float 列的位
    模式改回语义值（`struct.unpack('<f', struct.pack('<I', v))`）。已知残留：`p2_racial.sql`
    4 行、`p7_105_goblin_racial.sql` 7 行（gitignored 包数据，未修）；
-   `updates/pending_db_world/rev_20261015_05_sun_cleric_bless_mana.sql` 同样有 4 处（他人提交，
-   未动）。
+   `updates/pending_db_world/rev_20261015_05_sun_cleric_bless_mana.sql` 同样有 3 处（同行，
+   他人提交，未动）。
 
 批次清单 `batches/p1.json`…`p4.json` 增加 `expected_race_rows`（每族行数），`--manifest`
 在行数或每族行数不符时返回非零；`apps/coa-custom-races/test_export_sql.py` 用合成 dump 回归

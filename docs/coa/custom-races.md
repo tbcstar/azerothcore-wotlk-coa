@@ -189,6 +189,14 @@ M5 收尾回归。
 5. 所有 `*_races.sql` 的 DELETE 覆盖实际插入的种族，重复导入幂等。
 6. 导出器内部用到的表名容器改成有序元组：跳过行的注释块原来按 `set` 迭代顺序输出，同输入
    重生成会得到不同字节（不同 `PYTHONHASHSEED`），现在 8 个文件跨哈希种子逐字节一致。
+7. `spell_dbc` 的 float 列必须写**语义值**，不能写 IEEE-754 位模式：包内部分行把 `1.0f` 写成
+   `1065353216`（`0x3F800000`），`EffectChainAmplitude_1..3`、`EffectBonusMultiplier_1..3`
+   落库会被 MySQL 截断成 `1065350000`（≈1.065e9）。导出器目前把包内 `spell_dbc` tuple 逐字节
+   转发、不做类型转换（`REPLACE INTO spell_dbc VALUES`），生成后需按列类型把 float 列的位
+   模式改回语义值（`struct.unpack('<f', struct.pack('<I', v))`）。已知残留：`p2_racial.sql`
+   4 行、`p7_105_goblin_racial.sql` 7 行（gitignored 包数据，未修）；
+   `updates/pending_db_world/rev_20261015_05_sun_cleric_bless_mana.sql` 同样有 4 处（他人提交，
+   未动）。
 
 批次清单 `batches/p1.json`…`p4.json` 增加 `expected_race_rows`（每族行数），`--manifest`
 在行数或每族行数不符时返回非零；`apps/coa-custom-races/test_export_sql.py` 用合成 dump 回归

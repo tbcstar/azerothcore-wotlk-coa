@@ -8,7 +8,9 @@ A `procs` entry of the class file describes one proc aura:
 | `tooltip` | its `Description[enUS]`, copied verbatim from the client DBC |
 | `chance_token` | the `$h` or `$<id>h` token of the tooltip that shows the chance |
 | `trigger` | `{"action": "attack", "spell": 0}` for auto attacks, `{"action": "cast", "spell": <rank>}` for a cast at |
-| | `dummy`, with `"target": "ally"` for a cast at a second player, or `{"action": "taken_hit", "spell": <id>, |
+| | `dummy`, with `"target": "ally"` for a cast at a second player, with `"target": "self"` for a self cast (no explicit |
+| | target; the spell must name no enemy or ally target, and the trials are its completed casts `trial_casts` or the |
+| | landed hits of `trigger_lands_no_hit`, ADR 1425), or `{"action": "taken_hit", "spell": <id>, |
 | | "striker_entry": <entry>}`: a stationary striker casts `spell` at the caster (full health before every strike) and |
 | | each damage event of it on the caster is a trial; `baseline` runs the strikes before the learn (ADR 0710) |
 | | or `{"action": "avoided", "striker_entry", "swing_ms", "dodge", "parry", "strikers", "striker_auras"}`: dodged and |
@@ -20,6 +22,8 @@ A `procs` entry of the class file describes one proc aura:
 | | refreshes a charge of the trigger rank (`proc_spell`) instead of casting a spell |
 | `extra_event_terms` | further `{"metric", "spell"}` counts added to the events |
 | `events_exclude_trigger_casts` | the events count the trigger's own casts, so the completed player casts are removed |
+| | (the part's attempts less the trigger's refused casts); this holds when `proc_spell` is another spell that every |
+| | completed trigger cast casts once, and refused casts of `proc_spell` change nothing (ADR 1420) |
 | `events_per_proc` | the events in one proc |
 | `trial_readings` | readings of the trials, `{"name", "meaning", "adds", "minus_events", "trials_metric"}`, if the |
 | | text allows several; `"trials_metric": "spell_cast_count"` counts the completed trigger casts as the trials |
@@ -48,6 +52,12 @@ A `procs` entry of the class file describes one proc aura:
 | | set wields a two-handed one: part 1 first swings that main hand with the aura learned, then re-equips the own |
 | | weapon; any event in the control hits alerts, fewer landed hits than the baseline attempts are not judged (ADR 0751) |
 | `dummy_distance` | yd, 0 < d <= 100: the dummy's placement, for a ranged trigger that the melee default refuses as too close (ADR 0700); absent, the default |
+| `target_state_before_trials` | `{"wait_ms": 1000-5000}` for a `cast` trigger at the dummy in one stream |
+| | whose rank has a health `TargetAuraState` (2 below 20%, 13 below 35%): each part sets the dummy once to |
+| | `values.TARGET_HEALTH_FIXTURES` (15% or 30%) before its first trigger cast, baseline included, waits |
+| | `wait_ms` for `Unit::Update` to set the state (Unit.cpp:843-844), and reads `has_aura_state` on the dummy |
+| | then and after the last attempt; absent or unread at either read, the rate is `unmeasured`. The chance is |
+| | not forced. Refused for another trigger, a stream count above 1 or another state (ADR 1415, provisional) |
 | `status`, `reason` | `ambiguous_tooltip` or `unmodelled` for an entry without a scenario, and why |
 | `attempt_auras` | `{"spell", "stacks", "source"}` set before every cast of a `cast` trigger, for a fixture that keeps another |
 | | roll out of the trials (Blade Sermon 572548: Oath Chain at its cap, so Vindication grants no Oath: Vindication) |
@@ -55,8 +65,9 @@ A `procs` entry of the class file describes one proc aura:
 | | Frost stun without interrupt flags, keeps the dummy Frozen through the damage, ADR 0491) |
 | | or, for an `avoided` trigger (ADR 1261, provisional), set on the caster before every swing interval and every |
 | | engage, for a condition the handler needs while strikers swing (Demonic Fortitude 805245: Demonic Will 800209) |
-| | or, for a `taken_hit` trigger with `aura_stacks` events only (ADR 1279, provisional), set on the caster before |
-| | every strike (Demonic Fortitude 805245 damage taken: Felfury 800058 at 0, Demonic Will 800209 held) |
+| | or, for a `taken_hit` trigger (ADR 1279, provisional), set on the caster before every strike (Demonic Fortitude |
+| | 805245 damage taken with `aura_stacks`: Felfury 800058 at 0, Demonic Will 800209 held; Regenerative Properties |
+| | 803210 with `spell_cast_count`: shattered state 803211 cleared to 0 so every strike rolls independently) |
 | `applied_by` | `{"spell", "source"}`: the aura is not learned but granted by a cast of `spell` (an Oath), so the |
 | | scenario sets it (`set_aura`, 1 stack) instead of learning it, and the chance is the aura's own `$<aura>s1` |
 | | percent token in the tooltip of `spell`, which `tooltip` then copies (ADR 0151) |
@@ -424,7 +435,8 @@ damage taken leg (0, 0, cap 6, 1 per proc, Light of the Naaru 41394 from creatur
 A proc whose event is a creature the code spawns directly (no spell event; Unrelenting Army 705747/707880, Muck
 Summoner 806086) counts it with `event_metric: "owned_creature_summon_count"` and `event_entry`, the creature entry:
 the harness's running count of creatures of that entry that entered the world with the player as owner, summoner or
-creator. It needs a cast trigger; `events_per_proc` is the creatures per proc (2 Rotlings). `baseline: true` on a cast
+creator. It takes a `cast` or `attack` trigger (with no `event_actor` or `extra_event_terms`); `events_per_proc` is
+the creatures per proc (2 Rotlings, 1 Scarab on Spider Lord 704264 melee auto attacks). `baseline: true` on a cast
 trigger casts the trigger `max(20, ceil(log 0.01 / log(1 - p)))` times before the passive is learned (part 1 only):
 any summon there is an alert. `trials_per_attempt` divides the scheduled casts when each cast yields several trials
 (Harvest Plague's leech ticks: two per attempt, since aura 53 now counts in the tick spacing like aura 3).
@@ -454,6 +466,34 @@ modifier spell (still a flat `SPELLMOD_CHANCE_OF_SUCCESS`), and the model's `cha
 modifier to the aura, so `compare` reads the token again from the aura's tooltip. A modifier that is an aura held
 while active (not a learned passive) also needs `attempt_auras`. Witch Hunter: Flames of the Sinned 560207 with
 Flames of Sin 803422 (`$803422s3` = 10, judged at 35%, claim 97.0; 803422 set before every Smite Evil cast).
+
+### A chance modifier cast for real (ADR 1486, provisional)
+
+`modifier_casts` (`{"spell", "power", "source"}`, a `cast` trigger without `critical_trials`) names one of the
+entry's `chance_modifiers` that is an active spell with a duration, held while active: harness `set_aura` of it would
+set the subject itself (guide 3.4). The modifier is still learned with the aura (never in the baseline); before the
+first attempt of every part and again before each block of attempts its duration covers (duration less 1500 ms less
+its cast wait, divided by the attempt spacing) it is cast for real at the caster: cooldown reset, `power` of its own
+power type, its CasterAuraSpell set as for any cast. After every block an assert reads its aura on the caster
+(`aura_stacks` at least 1), so a modifier that drops before the block ends fails the run. The plan budgets the casts.
+Venomancer: Blight Venom 805776 with Noxious Empowerment 804964 (`$s1` = 50, flat SPELLMOD_CHANCE_OF_SUCCESS on
+SpellFamilyFlags[2] of the Venoms, judged at 30 + 50 = 80%; claim 436.0).
+
+### A held cast and crit-free swings of an attack proc (ADR 1485, provisional)
+
+`held_casts` (a list of `{"spell", "power", "source"}`, `attack` trigger only, never the proc aura) learns each spell
+and casts it for real at the caster before the swings of every part, before the baseline swings in part 1, so the
+baseline (the proc aura unlearned) and the treatment both hold the condition the tooltip names ("While Blight Venom is
+active"). With it an attack trigger may run the attack baseline without `cast_self_buff`. After every swing block an
+assert reads each held aura on the caster (`aura_stacks` at least 1).
+
+`uncritical_swings` (`{"source"}`, `attack` trigger without `most_procs_per_trigger`) sets 34640 with effects 0 and 1
+at -100000 (the `critical_trials` suppression) before the swings and again every 6000 ms of swinging (34640 lasts
+8000 ms), and asserts after every swing block that no landed swing was critical (`melee_damage_count`, `critical`
+true, at most 0), for a handler whose critical branch skips the roll. The source cites that branch.
+
+Venomancer: Vulnerability 574354 (`$h` = 10, both daggers, Blight Venom 805776 held, crits removed: a critical
+auto attack applies 805896 without the roll, AscensionVenomancerEvents.cpp:85-86, 195-196; claim 132.0).
 
 ### Off-hand trials of an attack proc (ADR 0718)
 

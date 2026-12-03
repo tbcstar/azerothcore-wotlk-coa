@@ -20,7 +20,7 @@ from compare import (ALERT_COLUMNS, CONFORMANT, DATA_ONLY, EFFECT_VALUE_SCOPE, E
                      observation_lines, owner_fallback, question_detail, read_verdicts, resolve_linked_statuses,
                      apply_value_links, resolve_base_roll_links, SUPERSEDED_BY, judge_expectation, resolve_superseded,
                      write_outputs)
-from behaviours import BEHAVIOUR_METRIC_DELTA
+from behaviours import BEHAVIOUR_HIT_RATIO, BEHAVIOUR_METRIC_DELTA
 from bonus_data import BonusRow, BonusTable
 from hits import HitModel, Modifier
 from profile import DBC_DIR, FIXTURE_CLASSES_DIR, load_class_file, load_fixture_class_file
@@ -247,6 +247,21 @@ class CompareTest(unittest.TestCase):
         self.assertEqual((verdict.measured, verdict.expected), (568.0, 568.9))
         self.assertAlmostEqual(verdict.low, 568.9 - 0.005 * 568.9)
 
+    def test_results_holding_other_classes_cases_give_the_same_verdicts(self):
+        label = '1001 effect_value e0 #0'
+        reader = constant_reader(Displayed('$s1', 50.0, 0, 'flat'))
+        self.workspace.scenario(VALUE_KEY, 'value', [expectation(label, 'effect_value', '$s1', 'read flat', 0)],
+                                ['$s1'], [assert_step(label, '50')])
+        manifest, results = self.workspace.manifest()
+        alone = compare(manifest, results, tooltips=reader, hit_model=reference_hit)
+        stranger = results / 'gameplay' / 'exploratory' / 'conformance-necromancer-value-1001'
+        stranger.mkdir(parents=True)
+        (stranger / 'result.json').write_text(json.dumps({'status': 'failed', 'steps': []}), encoding='utf-8')
+        (stranger / 'summary.json').write_text(json.dumps({'scenario_sha256': '1' * 64, 'binary_sha256': 'f' * 64}),
+                                               encoding='utf-8')
+        self.assertIn(label, [verdict.label for verdict in alone])
+        self.assertEqual(compare(manifest, results, tooltips=reader, hit_model=reference_hit), alone)
+
     def test_deterministic_effect_outside_the_tolerance_is_an_alert(self):
         self.assertEqual(self.effect_verdict('600').status, 'alert')
 
@@ -462,6 +477,38 @@ class CompareTest(unittest.TestCase):
             verdict = self.value_run([item], [text], steps, reader)[label]
         self.assertEqual(verdict.status, NOT_MEASURED)
         self.assertIn('rev_x.sql: REPLACE', verdict.explanation)
+
+    def fixed_bonus_verdict(self, row, read=600.0, effect=2):
+        text = '${$m1+0+$AP*.25}'
+        label = '1001 effect_value e0 #0'
+        reader = BonusTooltips(lambda caster, forced: [Displayed(text, 600 + caster.ap * 0.25, 0, 'flat')],
+                               {(RANK, 0): (599, 1)},
+                               {(RANK, 'Effect[0]'): effect, (RANK, 'SchoolMask'): 1, (RANK, 'SpellLevel'): 0,
+                                (RANK, 'MaxLevel'): 80, (RANK, 'DmgClass'): 2})
+        item = expectation(label, 'effect_value', text, 'read flat', 0)
+        with mock.patch('compare.bonus_table', return_value=BonusTable({RANK: row} if row else {})):
+            verdict = self.value_run([item], [text], [assert_step(label, str(read))], reader)[label]
+        self.fresh()
+        return verdict
+
+    def test_a_fixed_read_plus_the_bonus_data_terms_is_ok(self):
+        verdict = self.fixed_bonus_verdict(BonusRow(RANK, 0.0, 0.0, 0.25, 0.0, 'rev_fixed.sql'))
+        self.assertEqual(verdict.status, 'ok')
+        self.assertEqual(verdict.measured, 600.0)
+        self.assertIn('spell_bonus_data 1001 (rev_fixed.sql)', verdict.explanation)
+        self.assertEqual(verdict.detail['bonus_data']['ap_term'], 78.0)
+
+    def test_a_fixed_read_without_a_row_or_with_a_lowered_read_alerts(self):
+        row = BonusRow(RANK, 0.0, 0.0, 0.25, 0.0, 'rev_fixed.sql')
+        self.assertEqual(self.fixed_bonus_verdict(None).status, 'alert')
+        self.assertEqual(self.fixed_bonus_verdict(BonusRow(RANK, 0.0, 0.0, 0.0, 0.0, 'mutant.sql')).status, 'alert')
+        self.assertEqual(self.fixed_bonus_verdict(row, read=590.0).status, 'tolerated')
+        self.assertEqual(self.fixed_bonus_verdict(row, read=520.0).status, 'alert')
+
+    def test_a_fixed_read_with_a_row_on_a_heal_effect_is_not_measured(self):
+        verdict = self.fixed_bonus_verdict(BonusRow(RANK, 0.0, 0.0, 0.25, 0.0, 'rev_fixed.sql'), effect=10)
+        self.assertEqual(verdict.status, NOT_MEASURED)
+        self.assertIn('not a direct damage effect', verdict.explanation)
 
     def test_reads_of_a_rolled_effect_follow_the_hit_mean_rule(self):
         values, needed = rolled_reads_needed()
@@ -849,6 +896,37 @@ class CompareTest(unittest.TestCase):
         for verdict in self.carrier_verdicts(aura=226):
             self.assertEqual(verdict.status, 'alert')
             self.assertNotIn('trigger_with_value', verdict.detail or {})
+
+    DOT_TEXT = '${$m1+0+$RAP*.25}'
+
+    def dot_amount(self, measured, aura=3, school=1, tuning='1'):
+        label = '1001 aura_amount e0 #0'
+        reader = FakeTooltips([Displayed(self.DOT_TEXT, 196.0, 0, 'flat')],
+                              fields={(RANK, 'EffectApplyAuraName[0]'): aura, (RANK, 'SchoolMask'): school})
+        self.workspace.scenario(VALUE_KEY, 'value', [expectation(label, 'aura_amount', self.DOT_TEXT, 'read flat', 0)],
+                                [self.DOT_TEXT], [assert_step(label, measured)])
+        verdicts = {verdict.label: verdict for verdict in self.verdicts(reader, **{'known_aura 887007': tuning})}
+        return verdicts[label]
+
+    def test_a_periodic_damage_amount_carries_the_known_damage_modifiers(self):
+        verdict = self.dot_amount('156')
+        self.assertEqual(verdict.status, 'ok', verdict.explanation)
+        self.assertAlmostEqual(verdict.expected, 196 * 0.8)
+        self.assertEqual(verdict.detail['done_damage_fold'],
+                         {'factor': 0.8, 'modifiers': ['known aura 887007 effect 0 aura 341']})
+        self.assertIn('SpellAuraEffects.cpp:613-616', verdict.explanation)
+        self.fresh()
+        self.assertEqual(self.dot_amount('196').status, 'alert')
+        self.fresh()
+        self.assertEqual(self.dot_amount('156', aura=53).status, 'ok')
+
+    def test_an_absent_tuning_aura_another_aura_or_school_keeps_the_plain_token(self):
+        for changes in ({'tuning': '0'}, {'aura': 4}, {'school': 0}):
+            with self.subTest(changes=changes):
+                self.fresh()
+                verdict = self.dot_amount('196', **changes)
+                self.assertEqual((verdict.status, verdict.expected), ('ok', 196.0))
+                self.assertNotIn('done_damage_fold', verdict.detail or {})
 
     def test_an_aura_227_carrier_without_a_power_term_keeps_its_plain_judgement(self):
         for verdict in self.carrier_verdicts(term=0.0):
@@ -2159,13 +2237,17 @@ class PassiveDeltaTest(unittest.TestCase):
             self.assertIn('passive aura 706431 absent after learn', verdicts[entry.label].explanation)
             self.assertIn('EquippedItemClass -1', verdicts[entry.label].explanation)
 
-    def test_crit_damage_direct_aura_gives_only_the_whole_reading(self):
+    def test_crit_damage_direct_aura_gives_only_the_bonus_reading(self):
         entry = passive_expectation(CHIVALRIC, 0, 'spell_critical_damage', 'crit_damage', '$s1', 15.0, RECKONING,
                                     fields={'target': 'dummy'}, aura=163)
-        verdict = self.single(entry, '2000', '2300', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
-        self.assertEqual((verdict.status, verdict.expected), ('ok', 300.0))
-        alert = self.single(entry, '2000', '2150', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
+        verdict = self.single(entry, '2000', '2150', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
+        self.assertEqual((verdict.status, verdict.expected), ('ok', 150.0))
+        alert = self.single(entry, '2000', '2300', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
         self.assertEqual(alert.status, 'alert')
+        magic = self.single(entry, '1500', '1575', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
+        self.assertEqual((magic.status, magic.expected), ('ok', 75.0))
+        magic_alert = self.single(entry, '1500', '1725', [Displayed('$s1', 15.0, 0, 'percent')], name='Chivalric')
+        self.assertEqual(magic_alert.status, 'alert')
 
     def test_crit_damage_spell_modifier_consumer_gives_only_the_bonus_reading(self):
         entry = passive_expectation(UPHEAVE, 0, 'spell_critical_damage', 'crit_damage', '$s1', 20.0, RECKONING,
@@ -2753,6 +2835,16 @@ class ApplyValueLinksTest(unittest.TestCase):
         self.assertEqual(self.linked('ok', 'ambiguous_tooltip').status, 'closed')
         self.assertEqual(self.linked('alert', 'ambiguous_tooltip').status, 'alert')
 
+    def test_an_unreadable_value_label_follows_its_link(self):
+        self.assertEqual(self.linked('ok', 'unreadable').status, 'closed')
+        self.assertEqual(self.linked('alert', 'unreadable').status, 'alert')
+        self.assertEqual(self.linked('unmeasured', 'unreadable').status, 'unreadable')
+
+    def test_an_unlinked_unreadable_value_label_keeps_its_status(self):
+        verdicts = [replace(value_verdict('unreadable'), label='2 effect_value #1'),
+                    verdict('1 behaviour_metric_delta rate', 'ok')]
+        self.assertEqual(resolve_linked_statuses(apply_value_links(verdicts, VALUE_LINKS))[0].status, 'unreadable')
+
     def test_an_unlinked_ambiguous_value_label_keeps_its_status(self):
         verdicts = [replace(value_verdict('ambiguous_tooltip'), label='2 effect_value #1'),
                     verdict('1 behaviour_metric_delta rate', 'ok')]
@@ -2974,6 +3066,38 @@ class BetweenPartHitRatioTests(unittest.TestCase):
         verdict = behaviour_hit_ratio_verdict(base, spread, model)
         self.assertNotIn('between-part variance', verdict.explanation)
         self.assertIn('per-cast interval', verdict.explanation)
+
+    def short_verdict(self, parts_run: int) -> Verdict:
+        from short import SHORT_KEY
+        workspace = Workspace()
+        self.addCleanup(workspace.close)
+        model = {**self.model(), 'parts': 4}
+        label = 'x critical rate'
+        keys = [f'conformance-test-behaviour-x-part-{part}' for part in range(1, 5)]
+        values = self.part(model, {'control': 0.05, 'treatment': 0.25}).values
+        for index, key in enumerate(keys):
+            steps = [assert_step(name, f'{value:g}') for name, value in values.items()] if index < parts_run else None
+            workspace.scenario(key, 'behaviour', [expectation(label, BEHAVIOUR_HIT_RATIO, '', 'rule', model=model)],
+                               steps=steps)
+        manifest, results = workspace.manifest()
+        document = json.loads(manifest.read_text(encoding='utf-8'))
+        document['scenarios'] = document['scenarios'][:2]
+        document[SHORT_KEY] = {'budget': 40, 'families': {label: {'check': BEHAVIOUR_HIT_RATIO, 'parts': 4, 'kept': 2,
+                                                                  'part_trials': self.CASTS, 'keys': keys[:2]}},
+                               'unchanged': {}}
+        manifest.write_text(json.dumps(document), encoding='utf-8')
+        return next(verdict for verdict in compare(manifest, results, tooltips=constant_reader())
+                    if verdict.label == label)
+
+    def test_a_short_pooled_family_is_judged_on_its_kept_parts(self):
+        verdict = self.short_verdict(2)
+        self.assertNotEqual(verdict.status, 'unmeasured')
+        self.assertIn('2 parts pooled', verdict.explanation)
+
+    def test_a_short_pooled_family_missing_a_kept_part_stays_unmeasured(self):
+        verdict = self.short_verdict(1)
+        self.assertEqual(verdict.status, 'unmeasured')
+        self.assertIn('1 of 2 pooled parts ran', verdict.explanation)
 
 
 class PerLevelTokenQuestionTests(unittest.TestCase):

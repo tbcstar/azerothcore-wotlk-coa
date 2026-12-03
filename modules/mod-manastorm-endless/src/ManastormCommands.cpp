@@ -93,7 +93,8 @@ namespace
             return true;
 
         handler->SendErrorMessage(
-            "法力风暴：数据库修改已成功，但数据存储重载失败。请查看 worldserver 日志。");
+            "Manastorm: database change succeeded, "
+            "but datastore reload failed. Check worldserver logs.");
 
         return false;
     }
@@ -112,7 +113,7 @@ namespace
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -124,7 +125,7 @@ namespace
         if (!creature)
         {
             handler->SendErrorMessage(
-                "法力风暴：请先选择一个生物。");
+                "Manastorm: select a creature first.");
 
             return false;
         }
@@ -135,7 +136,9 @@ namespace
         if (!spawnId)
         {
             handler->SendErrorMessage(
-                "法力风暴：所选生物没有稳定的数据库刷新 ID。临时或召唤出来的生物无法获得作者定义的分段刷新角色。");
+                "Manastorm: selected creature has no stable DB spawn ID. "
+                "Temporary/summoned creatures cannot receive authored "
+                "segment-spawn roles.");
 
             return false;
         }
@@ -144,7 +147,7 @@ namespace
             segment.MapId)
         {
             handler->PSendSysMessage(
-                "法力风暴：刷新 {} 位于地图 {}，但分段 {} 使用的是地图 {}。",
+                "Manastorm: spawn {} is on map {}, but segment {} uses map {}.",
                 spawnId,
                 creature->GetMapId(),
                 segmentId,
@@ -157,7 +160,9 @@ namespace
             segment.ObjectiveCreatureEntry)
         {
             handler->PSendSysMessage(
-                "法力风暴：生物 entry {} 是分段 {} 的固定目标，不能同时作为小怪随机化或来源池刷新点。",
+                "Manastorm: creature entry {} is the fixed objective for "
+                "segment {} and cannot be a trash randomization/pool-source "
+                "spawn.",
                 creature->GetEntry(),
                 segmentId);
 
@@ -197,9 +202,9 @@ namespace
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：{} {} | 分段={} 刷新={} entry={} 名称='{}'。",
+            "Manastorm: {} {} for segment={} spawn={} entry={} name='{}'.",
             roleName,
-            enable ? "启用": "停用",
+            enable ? "enabled" : "disabled",
             segmentId,
             spawnId,
             creature->GetEntry(),
@@ -214,7 +219,8 @@ namespace
         ManastormScalingPoint const& scaling = run.GetScaling();
 
         handler->PSendSysMessage(
-            "法力风暴进程 {} | 状态={} | 模式={} | 成员={} | 深度={} | 生物等级={} | 种子={}",
+            "Manastorm run {} | state={} | mode={} | members={} | "
+            "depth={} | creatureLevel={} | seed={}",
             run.GetRunId(),
             ManastormRunStateName(run.GetState()),
             ManastormModeName(run.GetMode()),
@@ -224,7 +230,8 @@ namespace
             run.GetSeed());
 
         handler->PSendSysMessage(
-            "阶段：分段={} 地图={} 实例={} 难度={} 遭遇={} 目标={} 传送={} 权重={} 奖励={:.3f}倍",
+            "Stage: segment={} map={} instance={} difficulty={} encounter={} objective={} tele={} "
+            "weight={} reward={:.3f}x",
             segment.SegmentId,
             segment.MapId,
             run.GetInstanceId(),
@@ -236,7 +243,8 @@ namespace
             segment.RewardMultiplier);
 
         handler->PSendSysMessage(
-            "实际缩放（深度 × {} 名成员）：生命={:.3f}倍 全局伤害={:.3f}倍 近战={:.3f}倍 法术={:.3f}倍",
+            "Effective scaling (depth x {} members): "
+            "HP={:.3f}x GlobalDamage={:.3f}x Melee={:.3f}x Spell={:.3f}x",
             run.GetMembers().size(),
             scaling.HealthMultiplier,
             scaling.GlobalDamageMultiplier,
@@ -246,7 +254,9 @@ namespace
         ObjectGuid const objectiveGuid = run.GetObjectiveCreatureGuid();
 
         handler->PSendSysMessage(
-            "运行时：阶段生物={} 目标GUID={} 计数={} 混沌链接={} 未使用的链接刷新点={} 复活={}/{} 已完成={}", run.GetStageCreatureCount(),
+            "Runtime: stageCreatures={} objectiveGuid={} counter={} "
+            "chaoticLinks={} unusedLinkSpawns={} "
+            "resurrections={}/{} complete={}", run.GetStageCreatureCount(),
             objectiveGuid.GetRawValue(),
             objectiveGuid.GetCounter(),
             uint32(run.GetChaoticLinkStacks()),
@@ -254,7 +264,8 @@ namespace
             uint32(run.GetResurrectionCharges()),
             uint32(ManastormResurrection::MaxCharges),
             run.GetState() == ManastormRunState::StageComplete
-            ? "是": "no");
+            ? "yes"
+            : "no");
     }
 }
 
@@ -349,7 +360,7 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires an in-game player.");
 
             return false;
         }
@@ -368,7 +379,7 @@ public:
 
         if (!player)
         {
-            handler->SendErrorMessage("法力风暴：此命令需要在游戏内由玩家执行。");
+            handler->SendErrorMessage("Manastorm: this command requires an in-game player.");
             return false;
         }
 
@@ -378,12 +389,12 @@ public:
 
         if (!run)
         {
-            handler->PSendSysMessage("法力风暴：{}", error);
+            handler->PSendSysMessage("Manastorm: {}", error);
             return true;
         }
 
         handler->PSendSysMessage(
-            "法力风暴：已准备第二阶段 A 的进程，正在将你传送到实例 {} 中的分段 {}。",
+            "Manastorm: Phase-2A run prepared. Teleporting to segment {} in instance {}.",
             run->GetSegment().SegmentId,
             run->GetInstanceId());
 
@@ -403,7 +414,8 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires "
+                "an in-game player.");
 
             return false;
         }
@@ -420,14 +432,15 @@ public:
         if (!run)
         {
             handler->PSendSysMessage(
-                "法力风暴：{}",
+                "Manastorm: {}",
                 error);
 
             return true;
         }
 
         handler->PSendSysMessage(
-            "法力风暴：为制作/调试强制启动深度 {}。分段={} 实例={}。",
+            "Manastorm: FORCE-started depth {} "
+            "for authoring/debug. Segment={} instance={}.",
             depth,
             run->GetSegment().SegmentId,
             run->GetInstanceId());
@@ -450,7 +463,8 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires "
+                "an in-game player.");
 
             return false;
         }
@@ -491,7 +505,7 @@ public:
             error))
         {
             handler->PSendSysMessage(
-                "法力风暴：{}",
+                "Manastorm: {}",
                 error);
 
             return true;
@@ -504,7 +518,9 @@ public:
             depths);
 
         handler->PSendSysMessage(
-            "法力风暴检查点 | 模式={} | 最高已完成={} | 待解锁={} | 待进入深度={} | 待进入分段={}",
+            "Manastorm checkpoints | mode={} | "
+            "bestCompleted={} | pendingUnlock={} | "
+            "pendingIntroDepth={} | pendingSegment={}",
             ManastormModeName(mode),
             snapshot.BestCompletedDepth,
             snapshot.PendingUnlockId,
@@ -514,7 +530,7 @@ public:
         if (depths.empty())
         {
             handler->SendSysMessage(
-                "可进入的深度：无。");
+                "Enterable depths: none.");
 
             return true;
         }
@@ -534,7 +550,7 @@ public:
         }
 
         handler->PSendSysMessage(
-            "可进入的深度（由高到低）：{}",
+            "Enterable depths (highest first): {}",
             list);
 
         return true;
@@ -548,7 +564,7 @@ public:
 
         if (!player)
         {
-            handler->SendErrorMessage("法力风暴：此命令需要在游戏内由玩家执行。");
+            handler->SendErrorMessage("Manastorm: this command requires an in-game player.");
             return false;
         }
 
@@ -558,7 +574,7 @@ public:
         if (!run)
         {
             handler->SendSysMessage(
-                "法力风暴：你不在任何进行中的进程内。");
+                "Manastorm: you are not part of an active run.");
             return true;
         }
 
@@ -574,18 +590,18 @@ public:
 
         if (!player)
         {
-            handler->SendErrorMessage("法力风暴：此命令需要在游戏内由玩家执行。");
+            handler->SendErrorMessage("Manastorm: this command requires an in-game player.");
             return false;
         }
 
         std::string error;
         if (!ManastormMgr::Instance().StopRun(player, error))
         {
-            handler->PSendSysMessage("法力风暴：{}", error);
+            handler->PSendSysMessage("Manastorm: {}", error);
             return true;
         }
 
-        handler->SendSysMessage("法力风暴：进程已停止。");
+        handler->SendSysMessage("Manastorm: run stopped.");
         return true;
     }
 
@@ -597,7 +613,7 @@ public:
         if (enabled > 1)
         {
             handler->SendErrorMessage(
-                "法力风暴：randomslot 的取值必须是 0 或 1。");
+                "Manastorm: randomslot value must be 0 or 1.");
 
             return false;
         }
@@ -618,7 +634,7 @@ public:
         if (enabled > 1)
         {
             handler->SendErrorMessage(
-                "法力风暴：poolsource 的取值必须是 0 或 1。");
+                "Manastorm: poolsource value must be 0 or 1.");
 
             return false;
         }
@@ -639,7 +655,7 @@ public:
         if (enabled > 1)
         {
             handler->SendErrorMessage(
-                "法力风暴：affix 的取值必须是 0 或 1。");
+                "Manastorm: affix value must be 0 or 1.");
 
             return false;
         }
@@ -662,7 +678,7 @@ public:
         if (!creature)
         {
             handler->SendErrorMessage(
-                "法力风暴：请先选择一个生物。");
+                "Manastorm: select a creature first.");
 
             return false;
         }
@@ -673,7 +689,7 @@ public:
         if (!spawnId)
         {
             handler->SendErrorMessage(
-                "法力风暴：所选生物没有稳定的数据库刷新 ID。");
+                "Manastorm: selected creature has no stable DB spawn ID.");
 
             return false;
         }
@@ -690,7 +706,7 @@ public:
         if (!result)
         {
             handler->PSendSysMessage(
-                "法力风暴：刷新 {} 在分段 {} 中没有任何作者定义的角色。",
+                "Manastorm: spawn {} has no authored roles for segment {}.",
                 spawnId,
                 segmentId);
 
@@ -707,17 +723,18 @@ public:
             fields[1].Get<uint8>() != 0;
 
         handler->PSendSysMessage(
-            "法力风暴刷新角色 | 分段={} 刷新={} entry={} 标志=0x{:X} 已启用={} 路线={} 链接={} 随机槽位={} 来源池={} 词缀={}",
+            "Manastorm spawn roles | segment={} spawn={} entry={} "
+            "flags=0x{:X} enabled={} route={} link={} randomslot={} poolsource={} affix={}",
             segmentId,
             spawnId,
             creature->GetEntry(),
             flags,
-            enabled ? "是": "no",
-            (flags & ManastormSegmentSpawnFlags::RouteCreature) ? "是": "no",
-            (flags & ManastormSegmentSpawnFlags::ChaoticLinkEligible) ? "是": "no",
-            (flags & ManastormSegmentSpawnFlags::RandomizationSlot) ? "是": "no",
-            (flags & ManastormSegmentSpawnFlags::CreaturePoolSource) ? "是": "no",
-            (flags & ManastormSegmentSpawnFlags::AffixEligible) ? "是": "no");
+            enabled ? "yes" : "no",
+            (flags & ManastormSegmentSpawnFlags::RouteCreature) ? "yes" : "no",
+            (flags & ManastormSegmentSpawnFlags::ChaoticLinkEligible) ? "yes" : "no",
+            (flags & ManastormSegmentSpawnFlags::RandomizationSlot) ? "yes" : "no",
+            (flags & ManastormSegmentSpawnFlags::CreaturePoolSource) ? "yes" : "no",
+            (flags & ManastormSegmentSpawnFlags::AffixEligible) ? "yes" : "no");
 
         return true;
     }
@@ -742,14 +759,14 @@ public:
         if (!result)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 没有任何作者定义的刷新角色。",
+                "Manastorm: segment {} has no authored spawn roles.",
                 segmentId);
 
             return true;
         }
 
         handler->PSendSysMessage(
-            "分段 {} 的作者定义刷新点：",
+            "Manastorm authored spawns for segment {}:",
             segmentId);
 
         do
@@ -758,11 +775,11 @@ public:
                 result->Fetch();
 
             handler->PSendSysMessage(
-                "  刷新={} entry={} 标志=0x{:X} 已启用={}",
+                "  spawn={} entry={} flags=0x{:X} enabled={}",
                 fields[0].Get<uint32>(),
                 fields[1].Get<uint32>(),
                 fields[2].Get<uint32>(),
-                fields[3].Get<uint8>() ? "是": "no");
+                fields[3].Get<uint8>() ? "yes" : "no");
         } while (result->NextRow());
 
         return true;
@@ -779,14 +796,15 @@ public:
         if (!pool)
         {
             handler->PSendSysMessage(
-                "法力风暴：生物池 {} 未加载或未启用。",
+                "Manastorm: creature pool {} is not loaded/enabled.",
                 poolId);
 
             return true;
         }
 
         handler->PSendSysMessage(
-            "法力风暴生物池 {} '{}' | 来源分段={} 派生生物 entry={} | 运行时替换=未启用",
+            "Manastorm creature pool {} '{}' | sourceSegments={} "
+            "derivedCreatureEntries={} | replacementRuntime=disabled",
             pool->PoolId,
             pool->Name,
             pool->SourceSegmentIds.size(),
@@ -796,7 +814,7 @@ public:
             pool->SourceSegmentIds)
         {
             handler->PSendSysMessage(
-                "  来源分段={}",
+                "  sourceSegment={}",
                 segmentId);
         }
 
@@ -808,11 +826,11 @@ public:
                     creatureEntry);
 
             handler->PSendSysMessage(
-                "  生物 entry={} 名称='{}'",
+                "  creatureEntry={} name='{}'",
                 creatureEntry,
                 creatureTemplate
                     ? creatureTemplate->Name
-                    : "<缺少模板>");
+                    : "<missing template>");
         }
 
         return true;
@@ -825,7 +843,7 @@ public:
         if (!segmentId)
         {
             handler->SendErrorMessage(
-                "法力风暴：分段 ID 必须大于 0。");
+                "Manastorm: segment ID must be greater than 0.");
 
             return false;
         }
@@ -837,7 +855,7 @@ public:
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -849,7 +867,7 @@ public:
         if (!creature)
         {
             handler->SendErrorMessage(
-                "法力风暴：请先选择一个生物。");
+                "Manastorm: select a creature first.");
 
             return false;
         }
@@ -860,7 +878,9 @@ public:
         if (!spawnId)
         {
             handler->SendErrorMessage(
-                "法力风暴：所选生物没有稳定的数据库刷新 ID。临时、召唤或动态创建的生物不能作为混沌链接。");
+                "Manastorm: selected creature has no stable DB spawn ID. "
+                "Temporary, summoned, or dynamically-created creatures "
+                "cannot be Chaotic Links.");
 
             return false;
         }
@@ -869,7 +889,8 @@ public:
             segment.MapId)
         {
             handler->PSendSysMessage(
-                "法力风暴：刷新 {} 位于地图 {}，但分段 {} 使用的是地图 {}。",
+                "Manastorm: spawn {} is on map {}, "
+                "but segment {} uses map {}.",
                 spawnId,
                 creature->GetMapId(),
                 segmentId,
@@ -882,7 +903,9 @@ public:
             segment.ObjectiveCreatureEntry)
         {
             handler->PSendSysMessage(
-                "法力风暴：生物 entry {} 是分段 {} 的目标首领，不能同时作为混沌链接路线的刷新点。",
+                "Manastorm: creature entry {} is the "
+                "objective boss for segment {} and cannot "
+                "also be a Chaotic Link route spawn.",
                 creature->GetEntry(),
                 segmentId);
 
@@ -917,7 +940,8 @@ public:
             if (enabled && (flags & requiredFlags) == requiredFlags)
             {
                 handler->PSendSysMessage(
-                    "法力风暴：刷新 {} 已经是分段 {} 的混沌链接。",
+                    "Manastorm: spawn {} is already a Chaotic Link "
+                    "for segment {}.",
                     spawnId,
                     segmentId);
 
@@ -948,7 +972,9 @@ public:
             GetChaoticLinkCount(segmentId);
 
         handler->PSendSysMessage(
-            "法力风暴：已添加混沌链接候选 | 分段={} 刷新={} entry={} 名称='{}' | 候选数={} 所需首领链接数={}。",
+            "Manastorm: added Chaotic Link candidate | "
+            "segment={} spawn={} entry={} name='{}' | "
+            "candidates={} requiredBossLinks={}.",
             segmentId,
             spawnId,
             creature->GetEntry(),
@@ -966,7 +992,7 @@ public:
         if (!segmentId)
         {
             handler->SendErrorMessage(
-                "法力风暴：分段 ID 必须大于 0。");
+                "Manastorm: segment ID must be greater than 0.");
 
             return false;
         }
@@ -978,7 +1004,7 @@ public:
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -990,7 +1016,7 @@ public:
         if (!creature)
         {
             handler->SendErrorMessage(
-                "法力风暴：请先选择一个生物。");
+                "Manastorm: select a creature first.");
 
             return false;
         }
@@ -1001,7 +1027,7 @@ public:
         if (!spawnId)
         {
             handler->SendErrorMessage(
-                "法力风暴：所选生物没有稳定的数据库刷新 ID。");
+                "Manastorm: selected creature has no stable DB spawn ID.");
 
             return false;
         }
@@ -1018,7 +1044,8 @@ public:
         if (!existing)
         {
             handler->PSendSysMessage(
-                "法力风暴：刷新 {} 未注册到分段 {}。",
+                "Manastorm: spawn {} is not registered "
+                "to segment {}.",
                 spawnId,
                 segmentId);
 
@@ -1039,7 +1066,8 @@ public:
                 ManastormSegmentSpawnFlags::ChaoticLinkEligible))
         {
             handler->PSendSysMessage(
-                "法力风暴：刷新 {} 不是分段 {} 的已启用混沌链接候选。",
+                "Manastorm: spawn {} is not an enabled Chaotic Link "
+                "candidate for segment {}.",
                 spawnId,
                 segmentId);
 
@@ -1058,7 +1086,11 @@ public:
             uint32(segment.ChaoticLinkStacks))
         {
             handler->PSendSysMessage(
-                "法力风暴：无法移除此候选。分段 {} 需要打破 {} 个首领链接，但移除后只会剩下 {} 个候选。请先用 `.manastorm link stacks {} <数量>` 降低所需的链接数。",
+                "Manastorm: cannot remove this candidate. "
+                "Segment {} requires {} boss Link break(s), "
+                "but removal would leave only {} candidate(s). "
+                "Lower the required Link count first with "
+                "`.manastorm link stacks {} <count>`.",
                 segmentId,
                 uint32(segment.ChaoticLinkStacks),
                 remainingCandidateCount,
@@ -1102,7 +1134,9 @@ public:
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：已移除混沌链接候选 | 分段={} 刷新={} entry={} | 候选数={} 所需首领链接数={}。",
+            "Manastorm: removed Chaotic Link candidate | "
+            "segment={} spawn={} entry={} | "
+            "candidates={} requiredBossLinks={}.",
             segmentId,
             spawnId,
             creature->GetEntry(),
@@ -1123,7 +1157,7 @@ public:
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -1145,7 +1179,8 @@ public:
             ManastormSegmentSpawnFlags::ChaoticLinkEligible);
 
         handler->PSendSysMessage(
-            "分段 {} 的混沌链接路线（地图={}，候选数={}，所需首领链接数={}）：",
+            "Manastorm: Chaotic Link route for segment {} "
+            "(map={}, candidates={}, requiredBossLinks={}):",
             segmentId,
             segment.MapId,
             GetChaoticLinkCount(segmentId),
@@ -1154,7 +1189,7 @@ public:
         if (!result)
         {
             handler->SendSysMessage(
-                "  尚未配置任何混沌链接刷新点。");
+                "  No Chaotic Link spawns configured.");
 
             return true;
         }
@@ -1177,11 +1212,11 @@ public:
                 fields[3].Get<uint8>() != 0;
 
             handler->PSendSysMessage(
-                "  刷新={} entry={} 标志=0x{:X} 已启用={}",
+                "  spawn={} entry={} flags=0x{:X} enabled={}",
                 spawnId,
                 entry,
                 flags,
-                enabled ? "是": "no");
+                enabled ? "yes" : "no");
         } while (result->NextRow());
 
         return true;
@@ -1198,7 +1233,7 @@ public:
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -1207,7 +1242,10 @@ public:
         if (segment.ChaoticLinkStacks)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 仍需要打破 {} 个首领链接。请先用 `.manastorm link stacks {} 0` 将其链接层数设为 0，然后再清除所有路线候选。",
+                "Manastorm: segment {} still requires {} boss "
+                "Link break(s). Set its Link stacks to 0 first with "
+                "`.manastorm link stacks {} 0` before clearing "
+                "all route candidates.",
                 segmentId,
                 uint32(segment.ChaoticLinkStacks),
                 segmentId);
@@ -1244,7 +1282,8 @@ public:
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：已从分段 {} 清除 {} 个混沌链接候选刷新点。所需首领链接数=0。",
+            "Manastorm: cleared {} Chaotic Link candidate spawn(s) "
+            "from segment {}. requiredBossLinks=0.",
             oldCount,
             segmentId);
 
@@ -1259,7 +1298,7 @@ public:
         if (!segmentId)
         {
             handler->SendErrorMessage(
-                "法力风暴：分段 ID 必须大于 0。");
+                "Manastorm: segment ID must be greater than 0.");
 
             return false;
         }
@@ -1271,7 +1310,7 @@ public:
             segment))
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -1280,7 +1319,7 @@ public:
         if (stacks > 254)
         {
             handler->SendErrorMessage(
-                "法力风暴：混沌链接层数不能超过 254。");
+                "Manastorm: Chaotic Link stacks cannot exceed 254.");
 
             return false;
         }
@@ -1291,7 +1330,9 @@ public:
         if (stacks > candidateCount)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 只配置了 {} 个混沌链接候选，因此所需首领链接数不能设为 {}。",
+                "Manastorm: segment {} has only {} configured "
+                "Chaotic Link candidate(s), so required boss Links "
+                "cannot be set to {}.",
                 segmentId,
                 candidateCount,
                 stacks);
@@ -1310,7 +1351,9 @@ public:
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：分段 {} 现在配置了 {} 个候选，需要杀死 {} 个候选才能移除所有首领身上的混沌链接。",
+            "Manastorm: segment {} now has {} configured "
+            "candidate(s) and requires {} candidate death(s) "
+            "to remove all boss Chaotic Links.",
             segmentId,
             candidateCount,
             stacks);
@@ -1326,7 +1369,7 @@ public:
         if (!segmentId || enabled > 1)
         {
             handler->SendErrorMessage(
-                "用法：.manastorm segment enable <分段ID> <0|1>");
+                "Usage: .manastorm segment enable <segmentId> <0|1>");
             return false;
         }
 
@@ -1341,7 +1384,7 @@ public:
         if (!result)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
             return true;
         }
@@ -1358,7 +1401,8 @@ public:
             if (!ReloadAfterAuthoring(handler))
             {
                 handler->PSendSysMessage(
-                    "法力风暴：分段 {} 已在 SQL 中启用，但数据存储校验拒绝了它。请查看 worldserver 日志。",
+                    "Manastorm: segment {} was enabled in SQL, "
+                    "but datastore validation rejected it. Check worldserver logs.",
                     segmentId);
                 return true;
             }
@@ -1371,9 +1415,9 @@ public:
         }
 
         handler->PSendSysMessage(
-            "法力风暴：分段 {} {}。",
+            "Manastorm: segment {} {}.",
             segmentId,
-            enabled ? "启用": "停用");
+            enabled ? "enabled" : "disabled");
 
         return true;
     }
@@ -1391,7 +1435,7 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires an in-game player.");
             return false;
         }
 
@@ -1402,7 +1446,9 @@ public:
         if (!segment)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 未启用或无效。请使用 `.manastorm segment enable {} 1`，若校验仍拒绝，请查看 worldserver 日志。",
+                "Manastorm: segment {} is not enabled/valid. "
+                "Use `.manastorm segment enable {} 1` and inspect the "
+                "worldserver log if validation rejects it.",
                 segmentId,
                 segmentId);
             return true;
@@ -1428,13 +1474,14 @@ public:
         if (!run)
         {
             handler->PSendSysMessage(
-                "法力风暴：精确分段测试失败：{}",
+                "Manastorm: exact-segment test failed: {}",
                 error);
             return true;
         }
 
         handler->PSendSysMessage(
-            "法力风暴：测试已启动精确分段 {}，深度 {} | 原生地图={} 运行时地图={} 实例={}。",
+            "Manastorm: TEST launched exact segment {} "
+            "at depth {} | nativeMap={} runtimeMap={} instance={}.",
             segmentId,
             depth,
             run->GetSegment().NativeMapId,
@@ -1451,7 +1498,8 @@ public:
     static bool HandleSegmentRuntimeMapCommand(
         ChatHandler* handler,
         uint32 segmentId,
-        uint32 mapId)
+        uint32 mapId,
+        Optional<uint32> startGameTeleId)
     {
         QueryResult segmentResult =
             WorldDatabase.Query(
@@ -1464,7 +1512,7 @@ public:
         if (!segmentResult)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
             return true;
         }
@@ -1480,7 +1528,7 @@ public:
             if (!mapEntry)
             {
                 handler->PSendSysMessage(
-                    "法力风暴：运行时地图 {} 不存在。",
+                    "Manastorm: runtime map {} does not exist.",
                     mapId);
                 return true;
             }
@@ -1488,28 +1536,69 @@ public:
             if (mapEntry->IsBattlegroundOrArena())
             {
                 handler->PSendSysMessage(
-                    "法力风暴：战场/竞技场地图 {} 不能用作运行时阶段地图。",
+                    "Manastorm: battleground/arena map {} cannot be used "
+                    "as a runtime stage map.",
                     mapId);
                 return true;
             }
         }
 
-        WorldDatabase.DirectExecute(
-            "UPDATE `manastorm_segment` "
-            "SET `runtime_map_id` = {} "
-            "WHERE `segment_id` = {}",
-            mapId,
-            segmentId);
+        uint32 const targetMapId =
+            mapId ? mapId : nativeMapId;
+
+        if (startGameTeleId && *startGameTeleId)
+        {
+            GameTele const* tele =
+                sObjectMgr->GetGameTele(*startGameTeleId);
+
+            if (!tele)
+            {
+                handler->PSendSysMessage(
+                    "Manastorm: game_tele {} does not exist.",
+                    *startGameTeleId);
+                return true;
+            }
+
+            if (tele->mapId != targetMapId)
+            {
+                handler->PSendSysMessage(
+                    "Manastorm: game_tele {} is on map {}, not target map {}.",
+                    *startGameTeleId,
+                    tele->mapId,
+                    targetMapId);
+                return true;
+            }
+        }
+
+        if (startGameTeleId)
+        {
+            WorldDatabase.DirectExecute(
+                "UPDATE `manastorm_segment` "
+                "SET `runtime_map_id` = {}, `start_game_tele_id` = {} "
+                "WHERE `segment_id` = {}",
+                mapId,
+                *startGameTeleId,
+                segmentId);
+        }
+        else
+        {
+            WorldDatabase.DirectExecute(
+                "UPDATE `manastorm_segment` "
+                "SET `runtime_map_id` = {} "
+                "WHERE `segment_id` = {}",
+                mapId,
+                segmentId);
+        }
 
         if (!ReloadAfterAuthoring(handler))
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：分段 {} 原生地图={} 运行时地图={}{}。",
+            "Manastorm: segment {} nativeMap={} runtimeMap={}{}.",
             segmentId,
             nativeMapId,
-            mapId ? mapId : nativeMapId,
-            mapId ? "（覆盖）": "（原生）");
+            targetMapId,
+            mapId ? " (override)" : " (native)");
 
         return true;
     }
@@ -1530,7 +1619,7 @@ public:
         if (!segmentResult)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
             return true;
         }
@@ -1542,7 +1631,8 @@ public:
             !sObjectMgr->GetCreatureTemplate(creatureEntry))
         {
             handler->PSendSysMessage(
-                "法力风暴：运行时目标生物 entry {} 在 creature_template 中不存在。",
+                "Manastorm: runtime objective creature entry {} "
+                "does not exist in creature_template.",
                 creatureEntry);
             return true;
         }
@@ -1558,14 +1648,15 @@ public:
             return false;
 
         handler->PSendSysMessage(
-            "法力风暴：分段 {} 原生目标={} 运行时目标={}{}。",
+            "Manastorm: segment {} nativeObjective={} runtimeObjective={}{}.",
             segmentId,
             nativeObjectiveEntry,
             creatureEntry
                 ? creatureEntry
                 : nativeObjectiveEntry,
             creatureEntry
-                ? "（覆盖）": "（原生）");
+                ? " (override)"
+                : " (native)");
 
         return true;
     }
@@ -1597,7 +1688,7 @@ public:
         if (!result)
         {
             handler->PSendSysMessage(
-                "法力风暴：分段 {} 不存在。",
+                "Manastorm: segment {} does not exist.",
                 segmentId);
 
             return true;
@@ -1659,36 +1750,36 @@ public:
             GetChaoticLinkCount(segmentId);
 
         handler->PSendSysMessage(
-            "法力风暴分段 {}：",
+            "Manastorm segment {}:",
             segmentId);
 
         handler->PSendSysMessage(
-            "  原生地图={} 运行时地图={}{} 难度={} 遭遇={}",
+            "  nativeMap={} runtimeMap={}{} difficulty={} encounter={}",
             nativeMapId,
             runtimeMapId,
-            runtimeMapOverride ? "（覆盖）": "",
+            runtimeMapOverride ? " (override)" : "",
             uint32(difficulty),
             encounterId);
 
         handler->PSendSysMessage(
-            "  目标原生={} 目标运行时={}{} 起始传送={}",
+            "  objectiveNative={} objectiveRuntime={}{} startTele={}",
             nativeObjectiveEntry,
             runtimeObjectiveEntry,
-            runtimeObjectiveOverride ? "（覆盖）": "",
+            runtimeObjectiveOverride ? " (override)" : "",
             teleId);
 
         handler->PSendSysMessage(
-            "  深度={}..{} 权重={} 奖励={:.3f}倍",
+            "  depth={}..{} weight={} reward={:.3f}x",
             minDepth,
             maxDepth,
             weight,
             rewardMultiplier);
 
         handler->PSendSysMessage(
-            "  混沌链接={} 路线刷新点={} 已启用={}",
+            "  chaoticLinks={} routeSpawns={} enabled={}",
             uint32(configuredStacks),
             routeSpawnCount,
-            enabled ? "是": "no");
+            enabled ? "yes" : "no");
 
         return true;
     }
@@ -1702,12 +1793,13 @@ public:
         if (!ok)
         {
             handler->SendErrorMessage(
-                "法力风暴：数据存储重载失败。请查看 worldserver 日志。");
+                "Manastorm: datastore reload failed. Check worldserver logs.");
             return false;
         }
 
         handler->PSendSysMessage(
-            "法力风暴：数据存储已重载。分段={} 缩放点={} 活动进程={}。已有的进程会保留其阶段与缩放快照。",
+            "Manastorm: datastore reloaded. segments={} scalingPoints={} activeRuns={}. "
+            "Existing runs keep their stage/scaling snapshots.",
             store.GetSegmentCount(),
             store.GetScalingPointCount(),
             ManastormMgr::Instance().GetActiveRunCount());
@@ -1726,7 +1818,8 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires "
+                "an in-game player.");
 
             return false;
         }
@@ -1739,14 +1832,14 @@ public:
                 error))
         {
             handler->PSendSysMessage(
-                "法力风暴：{}",
+                "Manastorm: {}",
                 error);
 
             return true;
         }
 
         handler->SendSysMessage(
-            "法力风暴：已强制触发贪婪恶魔遭遇。");
+            "Manastorm: forced Greedy Demon encounter.");
 
         return true;
     }
@@ -1763,7 +1856,8 @@ public:
         if (!player)
         {
             handler->SendErrorMessage(
-                "法力风暴：此命令需要在游戏内由玩家执行。");
+                "Manastorm: this command requires "
+                "an in-game player.");
 
             return false;
         }
@@ -1777,14 +1871,15 @@ public:
                 error))
         {
             handler->PSendSysMessage(
-                "法力风暴：{}",
+                "Manastorm: {}",
                 error);
 
             return true;
         }
 
         handler->PSendSysMessage(
-            "法力风暴：已为当前阶段强制附加词缀 {}。",
+            "Manastorm: forced affix {} onto "
+            "the current stage.",
             affixId);
 
         ManastormRun const* run =

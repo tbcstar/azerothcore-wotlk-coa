@@ -12,7 +12,8 @@ from stack import class_mask, family_flags
 from tooltip import COLOR_CODE, Displayed, Records, Unreadable, read_tooltip
 from triggers import (COOLDOWN_DELTA_KIND, DURATION_DELTA_KIND, cooldown_label, duration_label,
                       shares_cooldown_aura, trigger_label)
-from values import EFFECT_KINDS, EFFECTS, TARGET, Expectation, armed_for, dataset, facts_of, structure_stats
+from values import (EFFECT_KINDS, EFFECTS, TARGET, Expectation, armed_for, dataset, disabled_foreign_effects,
+                    facts_of, structure_stats)
 
 UNMODELLED = 'unmodelled: '
 CLOSED = 'closed: '
@@ -35,6 +36,7 @@ SCHOOL_DAMAGE_EFFECT = 2
 HEAL_EFFECT = 10
 VERSUS_AURA_STATE = 303
 DAMAGE_DONE_PERCENT = 79
+CRIT_DAMAGE_BONUS_AURA = 163
 PARRY_CHANCE = 'parry_chance'
 STAT_METRIC = 'stat'
 STAT_EXACT_METRIC = 'stat_exact'
@@ -84,12 +86,15 @@ BEHAVIOUR_LABELS = {
     'hit_ratio': lambda entry: [f"{entry['spell']} behaviour_hit_ratio"
                                 + (f" {entry['label_suffix']}" if entry.get('label_suffix') else '')],
     'cast_stat_ratio': lambda entry: [f"{entry['spell']} behaviour_ratio"],
+    'cast_leech_ratio': lambda entry: [f"{entry['spell']} {entry['heal_spell']} behaviour_ratio"
+                                       + (f" {entry['label_suffix']}" if entry.get('label_suffix') else '')],
     'duration_refresh': lambda entry: [f"{entry['spell']} behaviour_duration_refresh"],
     'amount_delta': lambda entry: [f"{entry['spell']} behaviour_amount_delta"],
     'duration': lambda entry: [f"{entry['spell']} behaviour_duration"],
     'health_ratio': lambda entry: [f"{entry['spell']} {pct} behaviour_ratio" for pct, _ in entry['levels']],
     'crit_guarantee': lambda entry: [f"{entry['spell']} behaviour_crit_guarantee {entry['trial_spell']}"],
     'aura_grant': lambda entry: [f"{entry['spell']} behaviour_aura_grant"],
+    'group_stack_cap': lambda entry: [f"{entry['spell']} behaviour_group_stack_cap"],
     'oath_consumption': lambda entry: [f"{entry['spell']} behaviour_oath_consumption"],
     'oath_consumption_removal': lambda entry: [f"{entry['spell']} behaviour_oath_consumption_removal"],
     'internal_cooldown_gate': lambda entry: [f"{entry['spell']} behaviour_internal_cooldown_gate"],
@@ -137,6 +142,10 @@ BEHAVIOUR_LABELS = {
     'mount_block': lambda entry: [f"{entry['spell']} mount_block {entry.get('mount_spell', 458)} {moment}"
                                   for moment in ('blocked', 'unmounted', 'allowed', 'mounted', 'held',
                                                  'dismounted')],
+    'crit_rate': lambda entry: [f"{entry['spell']} behaviour_crit_rate"
+                                + (f" {entry['label_suffix']}" if entry.get('label_suffix') else '')],
+    'stat_gain': lambda entry: [f"{entry['spell']} behaviour_metric_delta"
+                                + (f" {entry['label_suffix']}" if entry.get('label_suffix') else '')],
     'immunity': lambda entry: [f"{entry['spell']} immunity {subject} {moment}"
                                for subject, moments in ((entry['spell'], ('cast', 'applied')),
                                                         *((effect['spell'], ('without', 'with'))
@@ -833,17 +842,32 @@ def reference_school_mask(effect: PassiveEffect) -> int:
     return effect.misc or ALL_SCHOOLS_MASK
 
 
-def reference_spell(class_file: dict, records: Records, metric: str, school_mask: int) -> int:
+def reference_dmg_class_mask(effect: PassiveEffect) -> int:
+    return effect.misc_b if effect.aura == CRIT_DAMAGE_BONUS_AURA else 0
+
+
+def reference_spell(class_file: dict, records: Records, metric: str, school_mask: int,
+                    dmg_class_mask: int = 0) -> int:
     kind = REFERENCE_KINDS[metric]
     dbc_dir = Path(class_file.get('dbc_dir', DBC_DIR))
+
+    def matches_dmg_class(rank_id: int) -> bool:
+        if not dmg_class_mask:
+            return True
+        dmg_class = records.field('Spell', rank_id, 'DmgClass')
+        return 0 <= dmg_class < 32 and bool((1 << dmg_class) & dmg_class_mask)
+
     for rank_id in active_class_ranks(dbc_dir, class_file['class_id'], class_file['level']):
-        if records.field('Spell', rank_id, 'SchoolMask') & school_mask and serves(records, rank_id, kind):
+        if (records.field('Spell', rank_id, 'SchoolMask') & school_mask and matches_dmg_class(rank_id)
+                and serves(records, rank_id, kind)):
             return rank_id
     extra_spells = tuple(entry['spell'] for entry in class_file.get('extra_spells', []))
     for rank_id in active_class_ranks(dbc_dir, class_file['class_id'], class_file['level'], extra_spells):
-        if records.field('Spell', rank_id, 'SchoolMask') & school_mask and serves(records, rank_id, kind):
+        if (records.field('Spell', rank_id, 'SchoolMask') & school_mask and matches_dmg_class(rank_id)
+                and serves(records, rank_id, kind)):
             return rank_id
-    raise NotModelled(f'no active class spell with {kind} in school mask {school_mask}')
+    raise NotModelled(f'no active class spell with {kind} in school mask {school_mask}'
+                      + (f' and dmg class mask {dmg_class_mask}' if dmg_class_mask else ''))
 
 
 def probe_label(rank_id: int, effect: int, metric: str, qualifiers) -> str:
@@ -863,9 +887,13 @@ def plan_probes(class_file: dict, records: Records, effect: PassiveEffect, plan:
         return [probe(None)]
     if effect.targets:
         probes = []
+        disabled = disabled_foreign_effects(class_file)
         for target in effect.targets:
             reason = ''
-            if plan.metric == 'spell_effect_value' and not records.field(
+            if plan.metric == 'spell_effect_value' and (target.spell_id, plan.fields['effect']) in disabled:
+                reason = UNMODELLED + (f'effect {plan.fields["effect"]} of target {target.spell_id} is disabled by a '
+                                       'server correction (class file disabled_foreign_effects)')
+            elif plan.metric == 'spell_effect_value' and not records.field(
                     'Spell', target.spell_id, f'Effect[{plan.fields["effect"]}]'):
                 reason = UNMODELLED + f'target {target.spell_id} has no effect {plan.fields["effect"]}'
             elif plan.metric == 'spell_power_cost':
@@ -875,7 +903,8 @@ def plan_probes(class_file: dict, records: Records, effect: PassiveEffect, plan:
             probes.append(probe(target.spell_id, target.named, target.in_mask, reason))
         return probes
     try:
-        return [probe(reference_spell(class_file, records, plan.metric, reference_school_mask(effect)))]
+        return [probe(reference_spell(class_file, records, plan.metric, reference_school_mask(effect),
+                                      reference_dmg_class_mask(effect)))]
     except NotModelled as error:
         return [probe(None, reason=UNMODELLED + str(error))]
 

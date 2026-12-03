@@ -6707,7 +6707,7 @@ void AuraEffect::HandlePeriodicDamageAurasTick(Unit* target, Unit* caster) const
 
     int32 dmg = damage;
     int32 mitigatedDamage = cleanDamage.mitigated_damage;
-    if (CanApplyResilience())
+    if (CanApplyResilience() && (target->GetGUID() != GetCasterGUID() || GetBase()->IsReflected()))
     {
         int32 resilienceReduction = dmg;
         Unit::ApplyResilience(target, nullptr, &resilienceReduction, crit, CR_CRIT_TAKEN_SPELL);
@@ -6808,7 +6808,7 @@ void AuraEffect::HandlePeriodicHealthLeechAuraTick(Unit* target, Unit* caster) c
 
     int32 dmg = damage;
     int32 cleanDamageAmount = cleanDamage.mitigated_damage;
-    if (CanApplyResilience())
+    if (CanApplyResilience() && (target->GetGUID() != GetCasterGUID() || GetBase()->IsReflected()))
     {
         int32 resilienceReduction = dmg;
         Unit::ApplyResilience(target, nullptr, &resilienceReduction, crit, CR_CRIT_TAKEN_SPELL);
@@ -7104,7 +7104,8 @@ void AuraEffect::HandlePeriodicManaLeechAuraTick(Unit* target, Unit* caster) con
     }
 
     // remove CC auras
-    target->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_TAKE_DAMAGE);
+    if (!GetSpellInfo()->HasAttribute(SPELL_ATTR4_DAMAGE_DOESNT_BREAK_AURAS))
+        target->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_TAKE_DAMAGE, GetId());
 
     // Drain Mana
     if (m_spellInfo->SpellFamilyName == SPELLFAMILY_WARLOCK

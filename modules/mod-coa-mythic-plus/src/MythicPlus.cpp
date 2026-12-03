@@ -72,6 +72,7 @@
 #include "AscensionDungeonRelease.h"
 #include "AscensionSpecLoot.h"
 #include "CoADungeonCompletion.h"
+#include "CoADungeonTuning.h"
 #include "CoAEconomyLog.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -351,7 +352,7 @@ namespace
         if (Data::Instance().IsKeystone(item))
             DestroyKeystones(player);
         if (!player->AddItem(item, count))
-            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+：你的背包已满，{} 件物品 {} 已丢失。", count, item);
+            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+: your bags are full, {} x item {} was lost.", count, item);
     }
 
     // LFG dungeons new keys never point at (MythicPlus.ExcludedDungeons), e.g.
@@ -702,28 +703,28 @@ namespace
         key = Data::Instance().GetKeystone(item);
         dungeon = key ? Data::Instance().GetDungeon(key->lfgId) : nullptr;
         if (!key || !dungeon)
-            return "这不是一把史诗钥匙。";
+            return "This is not a keystone.";
         if (!map || !map->IsDungeon() || map->IsRaid())
-            return "请在对应的地下城中使用你的史诗钥匙。";
+            return "Use your keystone inside its dungeon.";
         if (dungeon->mapId != map->GetId())
         {
             detail = DungeonName(key->lfgId);
-            return "这把史诗钥匙属于另一个地下城：";
+            return "This keystone is for another dungeon:";
         }
         if (RequiredDifficulty() >= 0 && int32(map->GetDifficulty()) != RequiredDifficulty())
-            return "史诗钥匙只能在史诗难度下使用。";
+            return "Keystones only work on Mythic difficulty.";
         if (Group* group = player->GetGroup())
         {
             if (!group->IsLeader(player->GetGUID()))
-                return "只有队长才能开启史诗钥匙。";
+                return "Only the group leader can start the keystone.";
             if (group->isLFGGroup() && !sConfigMgr->GetOption<bool>("MythicPlus.AllowInDungeonFinder", true))
-                return "在地下城查找器队伍中无法使用史诗钥匙。";
+                return "Keystones cannot be used in a Dungeon Finder group.";
         }
         if (Run* existing = RunFor(map); existing && existing->state != STATE_INACTIVE)
-            return "这个副本中已经使用过一把史诗钥匙。";
+            return "A keystone was already used in this instance.";
         if (InstanceScript* script = map->ToInstanceMap()->GetInstanceScript())
             if (script->GetCompletedEncounterMask())
-                return "这个副本中已有首领被击杀，请先重置副本。";
+                return "A boss in this instance is already dead. Reset the instance first.";
         return nullptr;
     }
 
@@ -751,16 +752,63 @@ namespace
     {
         uint32 coins = 0;
         uint32 caches = 0;
+        uint32 coinCap = 0;
+        uint32 cacheCap = 0;
     };
+
+    int64 DaysFromCivil(int32 year, uint32 month, uint32 day)
+    {
+        year -= month <= 2;
+        int32 const era = (year >= 0 ? year : year - 399) / 400;
+        uint32 const yoe = uint32(year - era * 400);
+        uint32 const doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+        uint32 const doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        return int64(era) * 146097 + int64(doe) - 719468;
+    }
+
+    uint32 CalendarWeekToCapWeek(uint32 calendarWeek)
+    {
+        uint32 const week = calendarWeek / 100;
+        int32 const year = 2000 + int32(calendarWeek % 100);
+        if (!week || week > 53)
+            return 0;
+        auto firstMonday = [](int32 isoYear)
+        {
+            int64 const january4 = DaysFromCivil(isoYear, 1, 4);
+            return january4 - (january4 + 3) % 7;
+        };
+        int64 const tuesday = firstMonday(year) + int64(week - 1) * 7 + 1;
+        if (tuesday >= firstMonday(year + 1))
+            return 0;
+        return uint32((tuesday - 5) / 7);
+    }
+
+    uint32 CapStartWeek()
+    {
+        if (uint32 const configured = sConfigMgr->GetOption<uint32>("MythicPlus.Caps.StartWeek", 0))
+            if (uint32 const week = CalendarWeekToCapWeek(configured))
+                return std::min(week, CurrentWeek());
+        if (QueryResult result = CharacterDatabase.Query("SELECT MIN(week) FROM coa_mythic_weekly"))
+            if (!(*result)[0].IsNull())
+                return std::min((*result)[0].Get<uint32>(), CurrentWeek());
+        return CurrentWeek();
+    }
+
+    uint32 WeeklyCoinCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Coins.WeeklyCap", 5500); }
+    uint32 WeeklyCacheCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Caches.WeeklyCap", 80); }
 
     Weekly GetWeekly(ObjectGuid guid)
     {
         Weekly weekly;
-        if (QueryResult result = CharacterDatabase.Query("SELECT coins, caches FROM coa_mythic_weekly WHERE guid = {} AND week = {}",
-            guid.GetCounter(), CurrentWeek()))
+        uint32 const startWeek = CapStartWeek();
+        uint32 const weeks = CurrentWeek() - startWeek + 1;
+        weekly.coinCap = WeeklyCoinCap() * weeks;
+        weekly.cacheCap = WeeklyCacheCap() * weeks;
+        if (QueryResult result = CharacterDatabase.Query("SELECT COALESCE(SUM(coins), 0), COALESCE(SUM(caches), 0) "
+            "FROM coa_mythic_weekly WHERE guid = {} AND week >= {}", guid.GetCounter(), startWeek))
         {
-            weekly.coins = (*result)[0].Get<uint32>();
-            weekly.caches = (*result)[1].Get<uint32>();
+            weekly.coins = uint32((*result)[0].Get<uint64>());
+            weekly.caches = uint32((*result)[1].Get<uint64>());
         }
         return weekly;
     }
@@ -771,9 +819,6 @@ namespace
             "ON DUPLICATE KEY UPDATE coins = coins + VALUES(coins), caches = caches + VALUES(caches)",
             guid.GetCounter(), CurrentWeek(), coins, caches);
     }
-
-    uint32 WeeklyCoinCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Coins.WeeklyCap", 5500); }
-    uint32 WeeklyCacheCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Caches.WeeklyCap", 80); }
 
     // Highest keystone level a character finished in time.
     uint32 GetBestLevel(ObjectGuid guid)
@@ -810,19 +855,19 @@ namespace
             : sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem", 1414500);
         uint32 const perLevel = sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerLevel", 50);
         Weekly const weekly = GetWeekly(player->GetGUID());
-        uint32 const cap = WeeklyCoinCap();
+        uint32 const cap = weekly.coinCap;
         uint32 const base = perLevel * level;
         uint32 const bonus = base * bonusPercent / 100;
         if (bonus)
-            ChatHandler(player->GetSession()).PSendSysMessage(
-                "你获得了 {} 枚额外史诗币，因为这是钥匙持有者首次解锁新的最高史诗等级的通关奖励。", bonus);
+            ChatHandler(player->GetSession()).PSendSysMessage("You have received {} Bonus Mythic Coins for first time "
+                "completion, because the Keystone holder has unlocked a new highest Mythic Level for the first time.", bonus);
         uint32 const amount = std::min(base + bonus, cap > weekly.coins ? cap - weekly.coins : 0);
         if (amount)
         {
             Give(player, coinItem, amount);
             AddWeekly(player->GetGUID(), amount, 0);
         }
-        ChatHandler(player->GetSession()).PSendSysMessage("你已获得 {} / {} 枚史诗币。",
+        ChatHandler(player->GetSession()).PSendSysMessage("You've obtained {} out of {} mythic coins.",
             weekly.coins + amount, cap);
     }
 
@@ -1093,16 +1138,16 @@ namespace
                 ownerHere = true;
                 if (!nextKey)
                     ChatHandler(player->GetSession()).PSendSysMessage(
-                        "Mythic+：没有任何地下城设有 {} 层钥匙，你的钥匙保持不变。", newLevel);
+                        "Mythic+: no dungeon has a level {} keystone, your keystone stays as it is.", newLevel);
                 else
                 {
                     ReplaceKeystone(player, run.keystoneItem, nextKey);
                     if (timed)
                         ChatHandler(player->GetSession()).PSendSysMessage(
-                            "Mythic+：钥匙提升 +{}，现在为 {} 层。", upgrade, newLevel);
+                            "Mythic+: keystone upgraded +{}, now level {}.", upgrade, newLevel);
                     else
                         ChatHandler(player->GetSession()).PSendSysMessage(
-                            "Mythic+：超时，钥匙降到 {} 层。", newLevel);
+                            "Mythic+: out of time, keystone drops to level {}.", newLevel);
                 }
             }
         });
@@ -1148,8 +1193,8 @@ namespace
     {
         bool const countdown = run.state == STATE_COUNTDOWN;
         char const* const message = run.brick == BrickCause::MEMBER_LEFT_GROUP
-            ? "秘境+：一名队伍成员离开了队伍，钥石已枯竭。"
-            : "秘境+：钥石持有者离开了队伍，钥石已枯竭。";
+            ? "Mythic+: a group member left, the keystone is depleted."
+            : "Mythic+: the keystone's owner left, the keystone is depleted.";
         run.state = STATE_INACTIVE;
         ClearRunSpawns(map);
         Deplete(run);
@@ -1184,7 +1229,7 @@ namespace
         Map* map = player->GetMap();
         auto socketed = g_socketed.find(player->GetGUID());
         if (socketed == g_socketed.end() || !player->HasItemCount(socketed->second, 1, true))
-            return "请先使用你的钥匙。";
+            return "Use your keystone first.";
         uint32 item = socketed->second;
 
         Keystone const* key = nullptr;
@@ -1196,7 +1241,7 @@ namespace
         map->DoForAllPlayers([&error](Player* p)
         {
             if (p->IsInCombat())
-                error = "有人正在战斗中。";
+                error = "Somebody is in combat.";
         });
         if (error)
             return error;
@@ -1217,6 +1262,7 @@ namespace
         run.state = STATE_COUNTDOWN;
         run.countdownMs = COUNTDOWN_MS;
         Ascension::BattleResurrection::StartMythicPlusRun(map);
+        DungeonTuning::OnMythicPlusStart(map);
         ScaleForces(map->GetId(), uint32(map->GetDifficulty()), run);
 
 
@@ -1260,7 +1306,7 @@ namespace
             SendState(p, run, STATE_COUNTDOWN);
             SendProgress(p, run);
             SendTimer(p, run);
-            ChatHandler(p->GetSession()).PSendSysMessage("Mythic+ {} +{}：词缀 {}。", DungeonName(run.lfgId), run.level, affixText);
+            ChatHandler(p->GetSession()).PSendSysMessage("Mythic+ {} +{}: affixes {}.", DungeonName(run.lfgId), run.level, affixText);
         });
 
         LOG_INFO("module", "Mythic+: {} started +{} (lfg {}) in instance {} map {}, week {}, affixes {}",
@@ -1278,7 +1324,7 @@ namespace
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         std::string detail;
         if (char const* error = TryStart(player, detail))
-            ChatHandler(session).PSendSysMessage("Mythic+：{}{}{}", error, detail.empty() ? "" : " ", detail);
+            ChatHandler(session).PSendSysMessage("Mythic+: {}{}{}", error, detail.empty() ? "" : " ", detail);
         return true;
     }
 
@@ -1304,7 +1350,7 @@ namespace
                 g_rewards.push_back({ f[0].Get<uint32>(), f[1].Get<uint32>(), f[2].Get<uint32>(), f[3].Get<uint32>() });
             } while (result->NextRow());
 
-        LOG_INFO("server.loading", ">> Mythic+: {} enemy forces values, {} cache rows",
+        LOG_INFO("server.loading", ">> Mythic+: {} enemy forces values, {} wing credits, {} cache rows",
             uint32(g_forces.size()), uint32(g_wingCredit.size()), uint32(g_rewards.size()));
     }
 }
@@ -1849,7 +1895,7 @@ private:
             }
             Give(p, item, 1);
             LOG_INFO("module", "Mythic+ first key: map {}: {} received keystone {}", mapId, p->GetName(), item);
-            ChatHandler(p->GetSession()).SendSysMessage("Mythic+：你获得了一枚史诗钥匙。");
+            ChatHandler(p->GetSession()).SendSysMessage("Mythic+: you received a Mythic Keystone.");
         });
     }
 };
@@ -1957,7 +2003,7 @@ public:
         if (char const* error = CheckKeystone(player, item, key, dungeon, detail))
         {
             g_socketed.erase(player->GetGUID());
-            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+：{}{}{}", error, detail.empty() ? "" : " ", detail);
+            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+: {}{}{}", error, detail.empty() ? "" : " ", detail);
             LOG_INFO("module", "Mythic+: {} used keystone {} on map {}: {} {}", player->GetName(), item,
                 player->GetMapId(), error, detail);
             return;
@@ -2010,10 +2056,10 @@ public:
             if (itr == MYTHICAL_CACHES.end())
                 return false;
             Weekly const weekly = GetWeekly(player->GetGUID());
-            if (weekly.caches >= WeeklyCacheCap())
+            if (weekly.caches >= weekly.cacheCap)
             {
-                ChatHandler(player->GetSession()).PSendSysMessage("你本周已开启 {} / {} 个神话宝箱。",
-                    weekly.caches, WeeklyCacheCap());
+                ChatHandler(player->GetSession()).PSendSysMessage("You have opened {} of {} Mythical Caches so far.",
+                    weekly.caches, weekly.cacheCap);
                 return true;
             }
             rewards.push_back(RandomForSpecialization(player, g_mythicItems[uint32(itr - MYTHICAL_CACHES.begin()) + 1]));
@@ -2022,7 +2068,7 @@ public:
         std::erase(rewards, 0u);
         if (rewards.empty())
         {
-            ChatHandler(player->GetSession()).SendSysMessage("宝箱是空的。");
+            ChatHandler(player->GetSession()).SendSysMessage("The cache is empty.");
             return true;
         }
         for (uint32 reward : rewards)
@@ -2045,8 +2091,9 @@ public:
         if (!spoils)
         {
             AddWeekly(player->GetGUID(), 0, 1);
-            ChatHandler(player->GetSession()).PSendSysMessage("本周已开启的神话宝箱：{} / {}。",
-                GetWeekly(player->GetGUID()).caches, WeeklyCacheCap());
+            Weekly const weekly = GetWeekly(player->GetGUID());
+            ChatHandler(player->GetSession()).PSendSysMessage("Mythical Caches opened: {} / {}.",
+                weekly.caches, weekly.cacheCap);
         }
         return true;
     }
@@ -2099,8 +2146,8 @@ namespace
     constexpr uint32 MARKUS_ICON_RISE = 3;
     constexpr uint32 RANDOMIZE_COST = 10 * GOLD;
 
-    char const* const SLOT_NAMES[17] = { "", "头部", "颈部", "肩部", "背部", "胸部", "手腕", "主手",
-        "双手", "副手", "远程", "手套", "腰带", "腿部", "脚部", "戒指", "饰品" };
+    char const* const SLOT_NAMES[17] = { "", "Head", "Neck", "Shoulders", "Back", "Chest", "Wrists", "Main Hand",
+        "Two-Hand", "Off Hand", "Ranged", "Gloves", "Belt", "Pants", "Boots", "Rings", "Trinkets" };
     char const* const SLOT_ICONS[17] = { "", "INV_Helmet_03", "INV_Jewelry_Necklace_07", "INV_Shoulder_02", "INV_Misc_Cape_02",
         "INV_Chest_Chain_05", "INV_Bracer_07", "INV_Sword_04", "INV_Axe_09", "INV_Shield_06", "INV_Weapon_Bow_07",
         "INV_Gauntlets_04", "INV_Belt_03", "INV_Pants_03", "INV_Boots_05", "INV_Jewelry_Ring_03", "INV_Jewelry_Talisman_07" };
@@ -2173,7 +2220,7 @@ namespace
 
     std::string LevelName(uint32 level)
     {
-        return level ? Acore::StringFormat("史诗 {}", level) : "史诗地下城";
+        return level ? Acore::StringFormat("Mythic {}", level) : "Mythic Dungeon";
     }
 
     uint32 NextLevelItem(uint32 entry, uint32& nextLevel)
@@ -2246,7 +2293,7 @@ namespace
         uint32 const coinItem = sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem", 1414500);
         if (!player->HasItemCount(coinItem, coins))
         {
-            ChatHandler(player->GetSession()).PSendSysMessage("你需要 {} 枚史诗币。", coins);
+            ChatHandler(player->GetSession()).PSendSysMessage("You need {} Mythic Coins.", coins);
             return false;
         }
         player->DestroyItemCount(coinItem, coins, true);
@@ -2265,14 +2312,14 @@ namespace
             return false;
         if (!itr->second.second)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("只有史诗 1 级及以上的物品才能回收。");
+            ChatHandler(player->GetSession()).SendSysMessage("Only Mythic 1 and higher items can be recycled.");
             return false;
         }
         uint32 const value = RecycleValue(itr->second.second);
         Weekly const weekly = GetWeekly(player->GetGUID());
-        if (weekly.coins + value > WeeklyCoinCap())
+        if (weekly.coins + value > weekly.coinCap)
         {
-            ChatHandler(player->GetSession()).PSendSysMessage("你已达到每周 {} 枚史诗币的上限。", WeeklyCoinCap());
+            ChatHandler(player->GetSession()).PSendSysMessage("You have reached the cap of {} Mythic Coins.", weekly.coinCap);
             return false;
         }
         CoAEconomyLog::GainScope scope(player, CoAEconomyLog::Tag(CoAEconomyEvent::Reward, CoAGrantSource::MythicPlus,
@@ -2361,11 +2408,11 @@ private:
     static void AddInfo(Player* player)
     {
         Weekly const weekly = GetWeekly(player->GetGUID());
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("inv_legion_chest_legionfall", Acore::StringFormat("已开启神话宝箱：{} / {}", weekly.caches,
-            WeeklyCacheCap()), 30), MENU_MAIN, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("timelesscoin", Acore::StringFormat("已获得史诗币：{} / {}", weekly.coins,
-            WeeklyCoinCap()), 30), MENU_MAIN, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_BATTLE, Opt("inv_relics_hourglass", Acore::StringFormat("已完成的最高史诗等级：{}\n",
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("inv_legion_chest_legionfall", Acore::StringFormat("Mythical Caches Opened: {} / {}", weekly.caches,
+            weekly.cacheCap), 30), MENU_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("timelesscoin", Acore::StringFormat("Mythic Coins Obtained: {} / {}", weekly.coins,
+            weekly.coinCap), 30), MENU_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_BATTLE, Opt("inv_relics_hourglass", Acore::StringFormat("Highest Mythic Level Completed: {}\n",
             GetBestLevel(player->GetGUID())), 30), MENU_MAIN, 0);
     }
 
@@ -2373,19 +2420,19 @@ private:
     {
         ClearGossipMenuFor(player);
         AddInfo(player);
-        AddGossipItemFor(player, GOSSIP_ICON_VENDOR, Opt("inv__faction_championsofazeroth", "购买物品"), MENU_PURCHASE, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, Opt("garrison_greenarmorupgrade", "升级物品"), MENU_UPGRADE, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_VENDOR, Opt("inv__faction_championsofazeroth", "Purchase Items"), MENU_PURCHASE, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, Opt("garrison_greenarmorupgrade", "Upgrade Items"), MENU_UPGRADE, 0);
         uint32 const highest = std::min(HighestOwnedLevel(player), GetBestLevel(player->GetGUID()));
         uint32 count = 0, cost = 0;
         UpgradeAllPlan(player, highest, count, cost);
         if (count)
-            AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, Opt("garrison_purplearmorupgrade", Acore::StringFormat("将物品升级至最高等级（{}）", highest)),
-                DO_UPGRADE_ALL, 0, Acore::StringFormat("将 {} 件物品升级到史诗 {}，花费 {} 枚史诗币？", count, highest, cost), 0, false);
-        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_2, Opt("INV_Misc_Dice_01", "随机化你的史诗钥匙"), DO_RANDOMIZE, 0,
-            "随机化你的史诗钥匙所对应的地下城？", RANDOMIZE_COST, false);
-        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_2, Opt("misc_arrowdown", "降低钥匙等级"), DO_DOWNGRADE, 0,
-            "将你的史诗钥匙降低一级？", 0, false);
-        AddGossipItemFor(player, GOSSIP_ICON_TRAINER, Opt("inv_enchant_alchemistcauldron", "回收物品"), MENU_RECYCLE, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, Opt("garrison_purplearmorupgrade", Acore::StringFormat("Upgrade Items to Highest Level ({})", highest)),
+                DO_UPGRADE_ALL, 0, Acore::StringFormat("Upgrade {} items to Mythic {} for {} Mythic Coins?", count, highest, cost), 0, false);
+        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_2, Opt("INV_Misc_Dice_01", "Randomize your Mythic Keystone"), DO_RANDOMIZE, 0,
+            "Randomize the dungeon of your Mythic Keystone?", RANDOMIZE_COST, false);
+        AddGossipItemFor(player, GOSSIP_ICON_INTERACT_2, Opt("misc_arrowdown", "Downgrade Keystone"), DO_DOWNGRADE, 0,
+            "Lower your Mythic Keystone by one level?", 0, false);
+        AddGossipItemFor(player, GOSSIP_ICON_TRAINER, Opt("inv_enchant_alchemistcauldron", "Recycle Items"), MENU_RECYCLE, 0);
         SendGossipMenuFor(player, TEXT_EDRIM, creature->GetGUID());
     }
 
@@ -2395,7 +2442,7 @@ private:
         for (uint32 slot = 1; slot <= 16; ++slot)
             if (VendorItemData const* items = sObjectMgr->GetNpcVendorItemList(EDRIM_VENDOR_BASE + slot); items && !items->Empty())
                 AddGossipItemFor(player, GOSSIP_ICON_VENDOR, Opt(SLOT_ICONS[slot], SLOT_NAMES[slot]), DO_BUY, slot);
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "返回"), MENU_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "Back"), MENU_MAIN, 0);
         SendGossipMenuFor(player, TEXT_EDRIM, creature->GetGUID());
     }
 
@@ -2412,10 +2459,10 @@ private:
                 return;
             std::string const name = item->GetTemplate()->Name1;
             AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, ItemOpt(item->GetTemplate(), Acore::StringFormat("{} ({})", name, LevelName(nextLevel - 1))),
-                DO_UPGRADE, item->GetGUID().GetCounter(), Acore::StringFormat("将 {} 升级为 {}，需要 {} 枚神话硬币？", name,
+                DO_UPGRADE, item->GetGUID().GetCounter(), Acore::StringFormat("Upgrade {} to {} for {} Mythic Coins?", name,
                 LevelName(nextLevel), UpgradeCost(nextLevel)), 0, false);
         });
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "返回"), MENU_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "Back"), MENU_MAIN, 0);
         SendGossipMenuFor(player, TEXT_EDRIM, creature->GetGUID());
     }
 
@@ -2427,7 +2474,7 @@ private:
         for (; sellList < 16; ++sellList)
             if (VendorItemData const* items = sObjectMgr->GetNpcVendorItemList(EDRIM_VENDOR_BASE + sellList); items && !items->Empty())
                 break;
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("INV_Misc_Bag_07", "你可以把物品卖给我来批量回收。", 24), DO_BUY, sellList);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, Opt("INV_Misc_Bag_07", "You can MASS recycle items by selling them to me.", 24), DO_BUY, sellList);
         ForEachOwnedItem(player, false, [&](Item* item)
         {
             auto itr = g_chainOf.find(item->GetEntry());
@@ -2437,10 +2484,11 @@ private:
             std::string const name = item->GetTemplate()->Name1;
             std::string const level = LevelName(itr->second.second);
             AddGossipItemFor(player, GOSSIP_ICON_TRAINER, ItemOpt(item->GetTemplate(), Acore::StringFormat("{} ({})", name, level)), DO_RECYCLE,
-                item->GetGUID().GetCounter(), Acore::StringFormat("确定要回收你的 {}（{}）吗？此操作不可撤销，但会奖励你 {} 枚神话硬币。", name, level,
+                item->GetGUID().GetCounter(), Acore::StringFormat("Are you sure you would like to recycle your {} ({})? This "
+                "process is irreversible, but it will reward you with {} Mythic Coin.", name, level,
                 RecycleValue(itr->second.second)), 0, false);
         });
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "返回"), MENU_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "Back"), MENU_MAIN, 0);
         SendGossipMenuFor(player, TEXT_EDRIM, creature->GetGUID());
     }
 
@@ -2494,7 +2542,7 @@ private:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("你没有史诗钥匙。");
+            ChatHandler(player->GetSession()).SendSysMessage("You have no Mythic Keystone.");
             return;
         }
         if (!player->HasEnoughMoney(RANDOMIZE_COST))
@@ -2515,7 +2563,7 @@ private:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info || info->level <= 1)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("你没有 1 级以上的史诗钥匙。");
+            ChatHandler(player->GetSession()).SendSysMessage("You have no Mythic Keystone above level 1.");
             return;
         }
         if (uint32 lower = Data::Instance().GetKeystoneItem(info->lfgId, info->level - 1))
@@ -2533,9 +2581,9 @@ public:
     {
         ClearGossipMenuFor(player);
         AddGossipItemFor(player, GOSSIP_ICON_VENDOR,
-            Opt("pvecurrency-valor", "|cffa335ee胜利印记|r", MARKUS_ICON_SIZE, MARKUS_ICON_RISE), 2, 0);
+            Opt("pvecurrency-valor", "|cffa335eeMark of Triumph|r", MARKUS_ICON_SIZE, MARKUS_ICON_RISE), 2, 0);
         AddGossipItemFor(player, GOSSIP_ICON_VENDOR,
-            Opt("pvecurrency-valor", "|cffa335ee英雄地下城物品|r", MARKUS_ICON_SIZE, MARKUS_ICON_RISE), 1, 0);
+            Opt("pvecurrency-valor", "|cffa335eeHeroic Dungeon Items|r", MARKUS_ICON_SIZE, MARKUS_ICON_RISE), 1, 0);
         SendGossipMenuFor(player, TEXT_MARKUS, creature->GetGUID());
         return true;
     }
@@ -2549,7 +2597,7 @@ public:
                 if (VendorItemData const* items = sObjectMgr->GetNpcVendorItemList(MARK_VENDOR + slot); items && !items->Empty())
                     AddGossipItemFor(player, GOSSIP_ICON_VENDOR,
                         Opt(SLOT_ICONS[slot], SLOT_NAMES[slot], MARKUS_ICON_SIZE, MARKUS_ICON_RISE), 2, slot);
-            AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "返回"), 3, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_CHAT, Opt("Spell_Shadow_Teleport", "Back"), 3, 0);
             SendGossipMenuFor(player, TEXT_MARKUS, creature->GetGUID());
             return true;
         }
@@ -2660,7 +2708,7 @@ public:
         if (!InRunningKey(player->GetMap()))
         {
             player->SendEquipError(EQUIP_ERR_CANT_DO_RIGHT_NOW, item, nullptr);
-            ChatHandler(player->GetSession()).SendSysMessage("神话恩赐只能在史诗钥匙中使用。");
+            ChatHandler(player->GetSession()).SendSysMessage("Mythical Boons work only inside a Mythic Keystone.");
             return true;
         }
         uint32 const spellId = item->GetTemplate()->Spells[0].SpellId;
@@ -3056,7 +3104,7 @@ public:
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         if (!g_socketed.count(player->GetGUID()))
         {
-            handler->SendSysMessage("请先使用你的钥匙。");
+            handler->SendSysMessage("Use your keystone first.");
             return true;
         }
         SendWindow(player, true);
@@ -3070,15 +3118,15 @@ public:
         Run* run = RunFor(player->GetMap());
         if (!run)
         {
-            handler->SendSysMessage("此副本中没有正在进行的钥匙进程。");
+            handler->SendSysMessage("No keystone run in this instance.");
             return true;
         }
-        handler->PSendSysMessage("史诗+ +{} lfg {} 状态 {}：{} / {} 秒，敌军兵力 {} / {}，遭遇 {} / {}（最终 {}）",
+        handler->PSendSysMessage("Mythic+ +{} lfg {} state {}: {} / {} s, forces {} / {}, encounters {} / {} (final {})",
             run->level, run->lfgId, uint32(run->state), run->elapsedMs / 1000, run->dungeon.timeLimitMs / 1000,
             run->forces, run->dungeon.forcesTotal, uint32(run->encounters.size()), run->dungeon.encountersRequired,
             run->finalKilled ? "down" : "alive");
-        handler->PSendSysMessage("第 {} 周，词缀：{}", run->rotation, AffixNames(run->affixes));
-        handler->PSendSysMessage("敌军兵力：本区域 {} 点，每次击杀 x{:.2f}", run->forcesAvailable, run->forcesScale);
+        handler->PSendSysMessage("Week {}, affixes: {}", run->rotation, AffixNames(run->affixes));
+        handler->PSendSysMessage("Forces: {} in this wing, each kill x{:.2f}", run->forcesAvailable, run->forcesScale);
         return true;
     }
 
@@ -3087,7 +3135,7 @@ public:
     {
         uint32 const week = CurrentRotation();
         for (uint32 l : level ? std::vector<uint32> { *level } : std::vector<uint32> { 2, 4, 7, 10, 15, 20 })
-            handler->PSendSysMessage("第 {} 周 +{}：{}", week, l, AffixNames(Data::Instance().GetAffixes(week, l)));
+            handler->PSendSysMessage("Week {} +{}: {}", week, l, AffixNames(Data::Instance().GetAffixes(week, l)));
         return true;
     }
 
@@ -3097,7 +3145,7 @@ public:
     {
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         g_weekOverride = week ? std::clamp<int32>(*week, -1, 52) : -1;
-        handler->PSendSysMessage("史诗+ 词缀周：{}{}", CurrentRotation(), g_weekOverride < 0 ? "（日历）" : "（强制）");
+        handler->PSendSysMessage("Mythic+ affix week: {}{}", CurrentRotation(), g_weekOverride < 0 ? " (calendar)" : " (forced)");
         return true;
     }
 
@@ -3107,7 +3155,7 @@ public:
         Player* player = handler->GetSession()->GetPlayer();
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         g_socketed.erase(player->GetGUID());
-        handler->PSendSysMessage("史诗+：已销毁 {} 把钥匙。", DestroyKeystones(player));
+        handler->PSendSysMessage("Mythic+: {} keystone(s) destroyed.", DestroyKeystones(player));
         return true;
     }
 
@@ -3118,11 +3166,11 @@ public:
         uint32 item = lfgId ? Data::Instance().GetKeystoneItem(*lfgId, level) : RandomKeystone(level);
         if (!item)
         {
-            handler->SendSysMessage("该地下城与等级没有对应的钥匙。");
+            handler->SendSysMessage("No keystone for that dungeon and level.");
             return true;
         }
         Give(player, item, 1);
-        handler->PSendSysMessage("已发放钥匙 {}。", item);
+        handler->PSendSysMessage("Gave keystone {}.", item);
         return true;
     }
 
@@ -3132,12 +3180,12 @@ public:
         Creature* creature = handler->getSelectedCreature();
         if (!creature)
         {
-            handler->SendSysMessage("请选择一个生物。");
+            handler->SendSysMessage("Select a creature.");
             return true;
         }
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         bool fromTable = g_forces.count(creature->GetEntry()) || g_forces.count(BaseEntry(creature->GetEntry()));
-        handler->PSendSysMessage("{}（{}）：{} 点敌军兵力（{}）", creature->GetName(), creature->GetEntry(),
+        handler->PSendSysMessage("{} ({}): {} enemy forces ({})", creature->GetName(), creature->GetEntry(),
             ForcesFor(creature), fromTable ? "coa_mythic_forces" : "default");
         return true;
     }
@@ -3179,7 +3227,7 @@ public:
         if (!target)
             return false;
         CharacterDatabase.DirectExecute("REPLACE INTO coa_mythic_best (guid, level) VALUES ({}, {})", target->GetGUID().GetCounter(), level);
-        handler->PSendSysMessage("{} 的最高完成史诗等级：{}", target->GetName(), level);
+        handler->PSendSysMessage("Highest Mythic Level Completed of {}: {}", target->GetName(), level);
         return true;
     }
 
@@ -3194,11 +3242,11 @@ public:
         Run* run = RunFor(target->GetMap());
         if (!run || run->state != STATE_RUNNING)
         {
-            handler->SendSysMessage("那里没有正在进行的史诗+进程。");
+            handler->SendSysMessage("No Mythic+ run is under way there.");
             return true;
         }
         run->elapsedMs = seconds * IN_MILLISECONDS;
-        handler->PSendSysMessage("史诗+：已进行 {} 秒 / 共 {} 秒。", seconds, run->dungeon.timeLimitMs / IN_MILLISECONDS);
+        handler->PSendSysMessage("Mythic+: {} s of {} s elapsed.", seconds, run->dungeon.timeLimitMs / IN_MILLISECONDS);
         return true;
     }
 
@@ -3211,7 +3259,7 @@ public:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info)
         {
-            handler->SendSysMessage("你没有史诗钥匙。");
+            handler->SendSysMessage("You have no Mythic Keystone.");
             return true;
         }
         uint32 next = 0;
@@ -3220,12 +3268,12 @@ public:
         Keystone const* nextInfo = next ? Data::Instance().GetKeystone(next) : nullptr;
         if (!nextInfo || next == key)
         {
-            handler->SendSysMessage("没有其他地下城在此等级有钥匙。");
+            handler->SendSysMessage("No other dungeon has a keystone at this level.");
             return true;
         }
         g_socketed.erase(player->GetGUID());
         Give(player, next, 1);
-        handler->PSendSysMessage("史诗+：你的钥匙现在是 {} +{}。", DungeonName(nextInfo->lfgId), nextInfo->level);
+        handler->PSendSysMessage("Mythic+: your keystone is now {} +{}.", DungeonName(nextInfo->lfgId), nextInfo->level);
         return true;
     }
 
@@ -3238,7 +3286,7 @@ public:
         if (point == 1)
         {
             pending[player->GetGUID()] = { player->GetMapId(), player->GetPosition() };
-            handler->PSendSysMessage("勇气点 A 已设为 {:.1f} {:.1f} {:.1f}。走到 B 点后使用 .mythic setchampionpos 2。",
+            handler->PSendSysMessage("Champion point A set at {:.1f} {:.1f} {:.1f}. Walk to point B and use .mythic setchampionpos 2.",
                 player->GetPositionX(), player->GetPositionY(), player->GetPositionZ());
             return true;
         }
@@ -3247,7 +3295,7 @@ public:
         auto itr = pending.find(player->GetGUID());
         if (itr == pending.end() || itr->second.first != player->GetMapId())
         {
-            handler->SendSysMessage("请先在此地图上设置 A 点：.mythic setchampionpos 1");
+            handler->SendSysMessage("Set point A on this map first: .mythic setchampionpos 1");
             return true;
         }
         Position const& a = itr->second.second;
@@ -3263,7 +3311,7 @@ public:
             id = result->Fetch()[0].Get<uint32>();
             count = uint32(result->Fetch()[1].Get<uint64>());
         }
-        handler->PSendSysMessage("勇气路径 {} 已保存（{:.0f} 码）。地图 {} 现在有 {} 条勇气路径。", id,
+        handler->PSendSysMessage("Champion path {} saved ({:.0f} yd). Map {} now has {} champion path(s).", id,
             a.GetExactDist(player), player->GetMapId(), count);
         return true;
     }
@@ -3276,7 +3324,7 @@ public:
             player->GetMapId());
         if (!result)
         {
-            handler->SendSysMessage("此地图上没有勇气路径。");
+            handler->SendSysMessage("No champion paths on this map.");
             return true;
         }
         std::vector<std::tuple<float, uint32, float>> paths;
@@ -3289,7 +3337,7 @@ public:
         } while (result->NextRow());
         std::sort(paths.begin(), paths.end());
         for (auto const& [distance, id, length] : paths)
-            handler->PSendSysMessage("勇气路径 {}：长 {:.0f} 码，相距 {:.0f} 码", id, length, distance);
+            handler->PSendSysMessage("Champion path {}: {:.0f} yd long, {:.0f} yd away", id, length, distance);
         return true;
     }
 
@@ -3303,7 +3351,7 @@ public:
             if (dungeon.mapId == map->GetId())
                 expansion = dungeon.expansion;
         std::lock_guard<std::recursive_mutex> guard(g_lock);
-        handler->PSendSysMessage("史诗+：已放置 {} 个勇气生物。", SpawnChampions(map, expansion, 0));
+        handler->PSendSysMessage("Mythic+: {} champion(s) placed.", SpawnChampions(map, expansion, 0));
         return true;
     }
 
@@ -3311,7 +3359,7 @@ public:
     static bool HandleDelChampion(ChatHandler* handler, uint32 id)
     {
         WorldDatabase.DirectExecute("DELETE FROM coa_mythic_champion_path WHERE id = {}", id);
-        handler->PSendSysMessage("勇气路径 {} 已删除。", id);
+        handler->PSendSysMessage("Champion path {} deleted.", id);
         return true;
     }
 
@@ -3320,7 +3368,7 @@ public:
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         Data::Instance().Load();
         LoadTables();
-        handler->SendSysMessage("史诗+ 数据已重新加载。");
+        handler->SendSysMessage("Mythic+ data reloaded.");
         return true;
     }
 };

@@ -36,6 +36,7 @@
 #include "LocalLevelScaling.h"
 #include "Log.h"
 #include "LootMgr.h"
+#include "Map.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Pet.h"
@@ -346,6 +347,8 @@ void Creature::AddToWorld()
         Motion_Initialize();
 
         GetMap()->GetObjectsStore().Insert<Creature>(GetGUID(), this);
+        if (GetMap()->IsScriptedPrivateInstance())
+            m_LootMode = 0;
         if (m_spawnId)
         {
             GetMap()->GetCreatureBySpawnIdStore().insert(std::make_pair(m_spawnId, this));
@@ -1360,6 +1363,36 @@ Group* Creature::GetLootRecipientGroup() const
     return sGroupMgr->GetGroupByGUID(m_lootRecipientGroup);
 }
 
+void Creature::SetLootMode(uint16 lootMode)
+{
+    if (Map const* map = FindMap(); map && map->IsScriptedPrivateInstance())
+    {
+        m_LootMode = 0;
+        return;
+    }
+    m_LootMode = lootMode;
+}
+
+void Creature::AddLootMode(uint16 lootMode)
+{
+    if (Map const* map = FindMap(); map && map->IsScriptedPrivateInstance())
+    {
+        m_LootMode = 0;
+        return;
+    }
+    m_LootMode |= lootMode;
+}
+
+void Creature::ResetLootMode()
+{
+    if (Map const* map = FindMap(); map && map->IsScriptedPrivateInstance())
+    {
+        m_LootMode = 0;
+        return;
+    }
+    m_LootMode = LOOT_MODE_DEFAULT;
+}
+
 void Creature::SetLootRecipient(Unit* unit, bool withGroup)
 {
     // set the player whose group should receive the right
@@ -1643,7 +1676,7 @@ void Creature::SaveToDB(uint32 mapid, uint8 spawnMask, uint32 phaseMask)
     sScriptMgr->OnCreatureSaveToDB(this);
 }
 
-void Creature::SelectLevel(bool changelevel)
+void Creature::SelectLevel(bool changelevel, bool resetPlayerDamageReq)
 {
     CreatureTemplate const* cInfo = GetCreatureTemplate();
 
@@ -1691,7 +1724,8 @@ void Creature::SelectLevel(bool changelevel)
     SetCreateHealth(health);
     SetMaxHealth(health);
     SetHealth(health);
-    ResetPlayerDamageReq();
+    if (resetPlayerDamageReq)
+        ResetPlayerDamageReq();
 
     // mana
     uint32 mana = stats->GenerateMana(cInfo);
@@ -4215,6 +4249,13 @@ void Creature::ResetPlayerDamageReq()
     _damagedByPlayer = false;
     _highestPlayerAttackerLevel = 0;
     _directPlayerAttackers.clear();
+}
+
+void Creature::RescalePlayerDamageReq(uint32 previousMaxHealth)
+{
+    if (previousMaxHealth)
+        _playerDamageReq = uint32(std::min<uint64>(uint64(_playerDamageReq) * GetMaxHealth() / previousMaxHealth,
+            std::numeric_limits<uint32>::max()));
 }
 
 uint32 Creature::GetPlayerDamageReq() const

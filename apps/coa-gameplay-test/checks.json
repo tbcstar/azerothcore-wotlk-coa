@@ -509,6 +509,107 @@
       "args": []
     },
     {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-requiem-power-arms"
+      ],
+      "args": [
+        "806844"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-siphon-essence-power-arms"
+      ],
+      "args": [
+        "807740"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-deathchaser-power-arms"
+      ],
+      "args": [
+        "573053"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-spectre-stride-power-arms"
+      ],
+      "args": [
+        "803742"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-masochistic-rage-power-arms"
+      ],
+      "args": [
+        "570097"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-bloodshatter-power-arms"
+      ],
+      "args": [
+        "505326"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-ghastly-screech-power-arms"
+      ],
+      "args": [
+        "806147"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-jailers-call-power-arms"
+      ],
+      "args": [
+        "704299"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-gravesite-power-arms"
+      ],
+      "args": [
+        "300979"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-wraithblade-power-arms"
+      ],
+      "args": [
+        "806823"
+      ]
+    },
+    {
+      "script": "check_reaper_power_coefficients.py",
+      "scenarios": [
+        "reaper-wraithblade-spell-power-arms"
+      ],
+      "args": [
+        "806823",
+        "--power",
+        "spell_power"
+      ]
+    },
+    {
       "script": "check_witch_hunter_shadow_rage.py",
       "scenarios": [
         "witch-hunter-shadow-rage-damage-stacks-3939"
@@ -588,6 +689,14 @@
       "args": []
     },
     {
+      "script": "check_lane_leftover_cleanup.py",
+      "scenarios": [
+        "lane-leftover-summon-cleanup-producer",
+        "lane-leftover-summon-cleanup-consumer"
+      ],
+      "args": []
+    },
+    {
       "script": "check_wildcard_spell_payoffs.py",
       "scenarios": [
         "wildcard-elemental-blast-secondary-6782"
@@ -612,6 +721,112 @@
       "script": "check_wildcard_spell_payoffs.py",
       "scenarios": [
         "wildcard-solar-strike-five-points-6806"
+      ],
+      "args": []
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-neurotoxin-arrow-power-arms"
+      ],
+      "args": [
+        "500071"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-serrated-shot-power-arms"
+      ],
+      "args": [
+        "500073"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-incendiary-shot-power-arms"
+      ],
+      "args": [
+        "524870"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-queldorei-poison-power-arms"
+      ],
+      "args": [
+        "586212"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-hookshot-power-arms"
+      ],
+      "args": [
+        "800360"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-ravage-power-arms"
+      ],
+      "args": [
+        "803851"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-emerald-arrow-power-arms"
+      ],
+      "args": [
+        "804712"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-whipvine-arrow-power-arms"
+      ],
+      "args": [
+        "806342"
+      ]
+    },
+    {
+      "script": "check_ranger_power_coefficients.py",
+      "scenarios": [
+        "ranger-woodland-arrow-power-arms"
+      ],
+      "args": [
+        "806368"
+      ]
+    },
+    {
+      "script": "check_ranger_dagger_factor.py",
+      "scenarios": [
+        "ranger-assault-dagger-either-hand"
+      ],
+      "args": [
+        "assault"
+      ]
+    },
+    {
+      "script": "check_ranger_dagger_factor.py",
+      "scenarios": [
+        "ranger-flank-dagger-either-hand"
+      ],
+      "args": [
+        "flank"
+      ]
+    },
+    {
+      "script": "check_ranger_falconstrike_ranged_weapon.py",
+      "scenarios": [
+        "ranger-falconstrike-ranged-weapon-arms"
       ],
       "args": []
     },

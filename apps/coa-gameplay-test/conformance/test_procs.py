@@ -150,6 +150,17 @@ class TrialsTest(unittest.TestCase):
         self.assertLess(high, 0.20)
         self.assertGreater(low, 0.0)
 
+    def test_attempt_trials_count_strikers_of_an_avoided_proc_and_trials_per_attempt_otherwise(self):
+        from proc_avoided import AVOIDED
+        from procs import attempt_trials
+        self.assertEqual(attempt_trials({'aura': 1, 'trigger': {'action': 'cast', 'spell': 2}}), 1)
+        self.assertEqual(
+            attempt_trials({'aura': 1, 'trigger': {'action': 'cast', 'spell': 2}, 'trials_per_attempt': 2}), 2)
+        self.assertEqual(attempt_trials({'aura': 1, 'trigger': {'action': AVOIDED, 'strikers': 3}}), 3)
+        for invalid in (0, True, False, 2.0):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                attempt_trials({'aura': 1, 'trigger': {'action': 'cast', 'spell': 2}, 'trials_per_attempt': invalid})
+
 
 def first_step(steps, action):
     return next(index for index, step in enumerate(steps) if step['action'] == action)
@@ -196,6 +207,21 @@ class ProcCompareTest(unittest.TestCase):
         verdict = self.verdict()
         self.assertEqual(verdict.status, 'insufficient_trials')
         self.assertIn('1 of 2 parts', verdict.explanation)
+
+    def test_a_short_manifest_judges_its_kept_parts_against_the_scaled_minimum(self):
+        from compare import compare
+        from short import SHORT_KEY
+        self.workspace.scenario(PROC_KEY, 'proc', [proc_expectation(parts=2)], steps=proc_steps(850, 170))
+        manifest, results = self.workspace.manifest()
+        document = json.loads(manifest.read_text(encoding='utf-8'))
+        document[SHORT_KEY] = {'budget': 850, 'families': {PROC_LABEL: {'check': PROC_CHECK, 'parts': 2, 'kept': 1,
+                                                                        'part_trials': 850, 'keys': [PROC_KEY]}},
+                               'unchanged': {}}
+        manifest.write_text(json.dumps(document), encoding='utf-8')
+        verdict = next(verdict for verdict in compare(manifest, results, tooltips=chance_reader())
+                       if verdict.check == PROC_CHECK)
+        self.assertEqual(verdict.status, 'ok')
+        self.assertIn('1 of 1 parts', verdict.explanation)
 
     def test_several_events_per_proc_count_one_proc(self):
         self.workspace.scenario(PROC_KEY, 'proc', [proc_expectation(events_per_proc=2)],
@@ -1167,6 +1193,109 @@ class ExcludedTriggerCastBaselineTest(unittest.TestCase):
         self.assertEqual(verdict.status, 'alert')
         self.assertIn('1 events beyond its 19 completed player casts', verdict.explanation)
 
+RELIQUARY_OF_THE_LOST, RELIQUARY_FIRST_BOLT = 500631, 500618
+
+
+class ExcludedTriggerCastOtherEventSpellTest(unittest.TestCase):
+    PROCS = 340
+    TRIALS = 1699
+
+    def setUp(self):
+        self.workspace = Workspace()
+
+    def tearDown(self):
+        self.workspace.close()
+
+    def verdict(self, excluded: bool = True, trigger_failures: int = 0, event_failures: int = 0):
+        self.workspace.close()
+        self.workspace = Workspace()
+        model = proc_model(trigger={'action': 'cast', 'spell': RELIQUARY_OF_THE_LOST})
+        model.update({'proc_spell': RELIQUARY_FIRST_BOLT, 'part_attempts': self.TRIALS,
+                      'exclude_trigger_casts': excluded})
+        expectation = Expectation(PROC_LABEL, PROC_CHECK, SCOURGEBANE, SCOURGEBANE, None, CHANCE_TOKEN, 'rule', model)
+        completed = self.TRIALS - trigger_failures
+        self.workspace.scenario(PROC_KEY, 'proc', [expectation],
+                                steps=proc_steps(self.TRIALS, completed + self.PROCS))
+        self.workspace.cast_failures[PROC_KEY] = (
+            [{'spell': str(RELIQUARY_OF_THE_LOST), 'reason': '22'}] * trigger_failures
+            + [{'spell': str(RELIQUARY_FIRST_BOLT), 'reason': '22'}] * event_failures)
+        manifest, results = self.workspace.manifest()
+        from compare import compare
+        [verdict] = [verdict for verdict in compare(manifest, results, tooltips=chance_reader())
+                     if verdict.check == PROC_CHECK]
+        return verdict
+
+    def test_the_completed_trigger_casts_are_taken_from_the_events_of_another_spell(self):
+        verdict = self.verdict()
+        self.assertEqual(verdict.status, 'ok', verdict.explanation)
+        self.assertAlmostEqual(verdict.measured, self.PROCS / self.TRIALS)
+        self.assertIn(f'minus the completed player casts of {RELIQUARY_OF_THE_LOST}', verdict.explanation)
+
+    def test_only_refused_trigger_casts_lower_the_subtraction(self):
+        for trigger_failures, event_failures in ((7, 0), (0, 5), (7, 5)):
+            with self.subTest(trigger=trigger_failures, event=event_failures):
+                verdict = self.verdict(trigger_failures=trigger_failures, event_failures=event_failures)
+                self.assertEqual(verdict.status, 'ok', verdict.explanation)
+                self.assertAlmostEqual(verdict.measured, self.PROCS / self.TRIALS)
+
+    def test_without_the_exclusion_every_trigger_cast_counts_as_a_proc(self):
+        verdict = self.verdict(excluded=False)
+        self.assertEqual(verdict.status, 'alert', verdict.explanation)
+        self.assertNotIn('minus the completed player casts', verdict.explanation)
+
+
+
+BEYOND_DEATH, REAPED_SOUL = 301193, 500363
+
+
+def self_trigger_entry(**changes) -> dict:
+    entry = {'aura': BEYOND_DEATH, 'name': 'Beyond Death', 'chance_token': '$h', 'band': True, 'baseline': True,
+             'trigger': {'action': 'cast', 'spell': RELIQUARY_OF_THE_LOST, 'target': 'self'},
+             'trigger_text': 'Reliquary of the Lost', 'event_metric': 'spell_cast_count',
+             'proc_spell': RELIQUARY_FIRST_BOLT, 'events_per_proc': 1, 'events_exclude_trigger_casts': True,
+             'trial_casts': True,
+             'attempt_auras': [{'spell': REAPED_SOUL, 'stacks': 1, 'source': 'one bolt per cast'}],
+             'dbc': {str(BEYOND_DEATH): {'ProcChance': 8, 'ProcFlags': 0, 'ProcCharges': 0}},
+             'internal_cooldown_ms': 0}
+    entry.update(changes)
+    return entry
+
+
+@unittest.skipUnless(Path('/srv/coa/server-data/dbc').is_dir(), 'client DBC set not found')
+class SelfCastTriggerTest(unittest.TestCase):
+    def scenario(self, entry: dict) -> tuple[dict, list]:
+        from profile import load_class_file
+        return proc_scenario(load_class_file(30), entry)
+
+    def trigger_casts(self, scenario: dict) -> list[dict]:
+        return [step for step in scenario['steps']
+                if step.get('action') == 'cast' and step.get('spell') == RELIQUARY_OF_THE_LOST]
+
+    def test_without_the_option_a_self_cast_trigger_is_refused(self):
+        entry = self_trigger_entry(trigger={'action': 'cast', 'spell': RELIQUARY_OF_THE_LOST})
+        with self.assertRaisesRegex(Unmodelled, 'is not cast at an enemy'):
+            self.scenario(entry)
+
+    def test_a_self_trigger_is_cast_with_no_explicit_target_and_counts_completed_casts(self):
+        scenario, expectations = self.scenario(self_trigger_entry())
+        casts = self.trigger_casts(scenario)
+        self.assertTrue(casts)
+        self.assertTrue(all('target' not in step for step in casts))
+        trials = next(step for step in scenario['steps'] if step.get('label') == f'{BEYOND_DEATH} proc trials')
+        self.assertEqual(trials['metric'], 'spell_cast_count')
+        self.assertIn('baseline', expectations[0].model)
+        self.assertIn(f'completed casts of {RELIQUARY_OF_THE_LOST} on the caster', expectations[0].rule)
+
+    def test_a_self_trigger_needs_completed_casts_or_added_landed_hits_as_trials(self):
+        with self.assertRaisesRegex(ValueError, 'whose trials are its completed casts'):
+            self.scenario(self_trigger_entry(trial_casts=False))
+
+    def test_a_hostile_spell_is_not_a_self_trigger(self):
+        entry = self_trigger_entry(trigger={'action': 'cast', 'spell': 500627, 'target': 'self'})
+        with self.assertRaisesRegex(Unmodelled, 'is not a self cast'):
+            self.scenario(entry)
+
+
 DUSK_BLADE, DUSK_BLADE_OFF_HAND = 802258, 803502
 OFF_HAND_TRIALS = '92111 proc trials spell_damage_count 803502'
 OFF_HAND_BASELINE = '92111 proc baseline trials 803502'
@@ -1368,6 +1497,7 @@ class SpearsOfGloryScenarioTest(unittest.TestCase):
 
 from test_proc_avoided import (AvoidedProcJudgeTest, AvoidedProcLabelTest, AvoidedProcMissesTest,  # noqa: E402,F401
                                AvoidedProcPreconditionTest, AvoidedProcScenarioTest, AvoidedProcStackEventsTest)
+from test_proc_target_state import ProcTargetStateJudgeTests, ProcTargetStateScenarioTests  # noqa: E402,F401
 
 
 @unittest.skipUnless(DBC_DIR.is_dir(), f'server DBC set not found at {DBC_DIR}')
@@ -2187,11 +2317,23 @@ class TakenHitStackEventsTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 proc_plan(load_fixture_class_file(23), self.entry(**change))
 
-    def test_attempt_auras_on_a_taken_hit_trigger_need_stack_events(self):
+    def test_attempt_auras_on_a_taken_hit_trigger_allow_cast_and_stack_events(self):
         from procs import attempt_auras
         self.assertEqual([step['spell'] for step in attempt_auras(self.entry())], [self.STACK, self.CONDITION])
+        self.assertEqual([step['spell'] for step in attempt_auras(self.entry(event_metric='spell_cast_count'))],
+                         [self.STACK, self.CONDITION])
         with self.assertRaises(ValueError):
-            attempt_auras(self.entry(event_metric='spell_cast_count'))
+            attempt_auras({**self.entry(), 'trigger': {'action': 'attack', 'spell': 0}})
+
+    @unittest.skipUnless(DBC_DIR.is_dir(), f'server DBC set not found at {DBC_DIR}')
+    def test_an_attack_trigger_can_count_summon_events(self):
+        entry = {**templar_proc(WARRIOR_OF_DAWN), 'event_metric': 'owned_creature_summon_count', 'event_entry': 999299}
+        scenario, [expectation] = proc_scenario(CLASS_FILE, entry)
+        run.validate(scenario, run.SIMULATED_CLOCK)
+        reads = [step for step in scenario['steps'] if step.get('metric') == 'owned_creature_summon_count']
+        self.assertEqual(len(reads), 1)
+        self.assertEqual(reads[0]['entry'], 999299)
+        self.assertEqual(expectation.model['event_metric'], 'owned_creature_summon_count')
 
 
 class TakenHitStackCompareTest(unittest.TestCase):
@@ -2247,6 +2389,76 @@ class TakenHitStackCompareTest(unittest.TestCase):
         self.assertEqual(capped(model, {STACK_READS[0]: 6.0}), [STACK_READS[0]])
         self.assertEqual(capped(model, {STACK_READS[0]: 5.0}), [])
         self.assertNotIn(self.verdict(400, peak='6').status, ('ok', 'alert'))
+
+
+PRIMALIST_FIXTURE = {
+    'class_id': 31, 'name': 'Primalist', 'race': 1, 'level': 60,
+    'weapon': {'item': 2533, 'slot': 15, 'subclass': 5, 'min_damage': 84.53, 'max_damage': 119.41,
+               'speed_ms': 3300, 'inventory_type': 17, 'normalized_speed': 3.3, 'skill_line': 160},
+    'skill_lines': [110, 112, 114, 160, 496],
+    'ratings': {'spell_hit_rating': 10000, 'melee_hit_rating': 10000, 'expertise_rating': 10000},
+    'reference_stats': {'attack_power': 126.0, 'ranged_attack_power': 47.0,
+                        'spell_power 1': 0.0, 'spell_power 2': 0.0, 'spell_power 3': 0.0,
+                        'spell_power 4': 0.0, 'spell_power 5': 0.0, 'spell_power 6': 0.0,
+                        'stat 0': 73.0, 'stat 1': 57.0, 'stat 2': 75.0, 'stat 3': 100.0, 'stat 4': 108.0,
+                        'skill 110': 300.0, 'skill 112': 300.0, 'skill 114': 300.0, 'skill 160': 300.0,
+                        'skill 496': 300.0},
+}
+BASH = 680964
+BASH_PROC = 680949
+TILLING_R1 = 680409
+
+
+@unittest.skipUnless(DBC_DIR.is_dir(), f'client DBC set not found at {DBC_DIR}')
+class ActiveSelfBuffAttackProcTests(unittest.TestCase):
+    def entry(self, **extra) -> dict:
+        return {'aura': BASH, 'name': 'Bash', 'proc_spell': BASH_PROC, 'chance_token': '$h',
+                'trigger': {'action': 'attack'}, 'cast_self_buff': True, 'cast_self_buff_power': 1000,
+                'event_metric': 'spell_cast_count', 'event_actor': 'caster', **extra}
+
+    def test_cast_self_buff_casts_active_aura_before_attack_trials_and_supports_chance_modifiers(self):
+        entry = self.entry(chance_modifiers=[[TILLING_R1, '$s1']])
+        plan = proc_plan(PRIMALIST_FIXTURE, entry)
+        self.assertAlmostEqual(plan.chance_pct, 33.0, places=4)
+        scenario, [expectation] = proc_scenario(PRIMALIST_FIXTURE, entry)
+        run.validate(scenario, run.SIMULATED_CLOCK)
+        steps = scenario['steps']
+        learns = [step['spell'] for step in steps if step['action'] == 'learn']
+        self.assertIn(BASH, learns)
+        self.assertIn(TILLING_R1, learns)
+        buff_cast = next(i for i, step in enumerate(steps) if step['action'] == 'cast' and step['spell'] == BASH)
+        aura_check = next(i for i, step in enumerate(steps)
+                          if step.get('metric') == 'aura' and step.get('spell') == BASH)
+        attack = next(i for i, step in enumerate(steps) if step['action'] == 'attack')
+        self.assertTrue(buff_cast < attack < aura_check)
+        self.assertEqual(expectation.model['chance_modifiers'], [[TILLING_R1, '$s1']])
+
+    def test_cast_self_buff_supports_baseline_and_attempt_auras_on_attack(self):
+        entry = self.entry(baseline=20, attempt_auras=[{'spell': 800180, 'stacks': 1,
+                                                        'source': 'precondition stance'}])
+        scenario, [expectation] = proc_scenario(PRIMALIST_FIXTURE, entry)
+        run.validate(scenario, run.SIMULATED_CLOCK)
+        steps = scenario['steps']
+        attacks = [i for i, step in enumerate(steps) if step['action'] == 'attack']
+        buff_cast = next(i for i, step in enumerate(steps) if step['action'] == 'cast' and step['spell'] == BASH)
+        self.assertEqual(len(attacks), 2)
+        self.assertTrue(attacks[0] < buff_cast < attacks[1])
+        self.assertEqual(steps[attacks[1] - 1], {'action': 'set_aura', 'actor': 'caster', 'spell': 800180, 'stacks': 1})
+        self.assertIn('baseline', expectation.model)
+
+    def test_cast_self_buff_refusals(self):
+        for bad in (
+            {'cast_self_buff': 'yes'},
+            {'cast_self_buff_power': -1},
+            {'cast_self_buff': False, 'cast_self_buff_power': 100},
+            {'aura': 680395, 'proc_spell': 301086, 'cast_self_buff': True},
+            {'cast_self_buff': False, 'attempt_auras': [{'spell': 800180, 'stacks': 1,
+                                                         'source': 'precondition stance'}]},
+            {'baseline': 20, 'extra_event_terms': [{'metric': 'spell_cast_count', 'actor': 'caster',
+                                                    'spell': BASH_PROC}]},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                proc_scenario(PRIMALIST_FIXTURE, {**self.entry(), **bad})
 
 
 if __name__ == '__main__':

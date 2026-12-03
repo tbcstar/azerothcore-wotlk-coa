@@ -1,0 +1,35 @@
+{
+  "batch": "p3",
+  "title": "P3: 机械侏儒 67、暗堕者 80/81、吉尔哥布林（挣脱者）105",
+  "races": [67, 80, 81, 105],
+  "race_names": {
+    "67": "Mechagnome / 机械侏儒",
+    "80": "Darkfallen (Alliance) / 暗堕者（联盟）",
+    "81": "Darkfallen (Horde) / 暗堕者（部落）",
+    "105": "Gilgoblin (Unshackled) / 吉尔哥布林（挣脱者）"
+  },
+  "start_templates": {
+    "67": 3,
+    "81": 10
+  },
+  "start_note": "67 shares the Dwarf start (Coldridge Valley); 81 comes from the Blood Elf start; 80 and 105 keep the start of the race the package cloned them from (Alliance 1 / Orc 2)",
+  "expected_rows": {
+    "playercreateinfo": 128,
+    "playercreateinfo_action": 465,
+    "playercreateinfo_item": 94,
+    "player_race_stats": 4,
+    "ascension_custom_class_race": 84
+  },
+  "expected_race_rows": {
+    "playercreateinfo": 32,
+    "ascension_custom_class_race": 21
+  },
+  "class_fill": "every class in the client CharBaseInfo (30) gets a start row; positions from the start template or the race's own cloned row",
+  "icons": {
+    "67": "Interface\\Icons\\CoA_Race_Mechagnome",
+    "80": "Interface\\Icons\\CoA_Race_Darkfallen",
+    "81": "Interface\\Icons\\CoA_Race_Darkfallen",
+    "105": "Interface\\Icons\\CoA_Race_Unshackled"
+  },
+  "notes": "105 has no entry in CoaCustomRacials.h: its racials ship as spell_dbc 15001051-15001058 in 40_gilgoblin_racials.sql and need three C++ spell scripts that the package does not ship"
+}

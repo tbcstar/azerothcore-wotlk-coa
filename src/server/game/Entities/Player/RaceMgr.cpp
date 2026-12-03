@@ -17,6 +17,7 @@
 
 #include "RaceMgr.h"
 #include "AccountMgr.h"
+#include "CoACustomRaces.h"
 #include "DatabaseEnv.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -51,6 +52,10 @@ void RaceMgr::LoadRaces()
     _hordeRaceMask    = 0;
     _allianceRaceMask = 0;
 
+    // CoA Custom: without the race module the server behaves like upstream and
+    // ignores the extra playable races added to ChrRaces.dbc.
+    bool const customRacesEnabled = CoACustomRaces::IsEnabled();
+
     for (auto const& raceEntry : sChrRacesStore)
     {
         if (!raceEntry)
@@ -62,10 +67,13 @@ void RaceMgr::LoadRaces()
         if (raceEntry->Flags & CHRRACES_FLAGS_NOT_PLAYABLE)
             continue;
 
+        if (!customRacesEnabled && raceId > RACE_DRAENEI)
+            continue;
+
         if (GetMaxRaces() <= raceId)
             SetMaxRaces(raceId + 1);
 
-        uint32 raceBit = (1 << (raceId - 1));
+        uint32 raceBit = (1u << ((raceId - 1) & 31));
 
         _playableRaceMask |= raceBit;
 

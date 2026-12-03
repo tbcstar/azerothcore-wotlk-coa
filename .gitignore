@@ -169,3 +169,5 @@ __pycache__/
 # Local localization scratch space (scripts and intermediate data)
 .tmp-l10n/
 .tmp-race-port/
+.tmp-racial-client/
+.tmp-racial-desc/

@@ -1,0 +1,39 @@
+[worldserver]
+
+###################################################################################################
+# CoA Custom Races
+###################################################################################################
+#
+#    CoACustomRaces.Enable
+#        Description: Master switch for the extra playable races of the CoA Custom package
+#                     (ChrRaces / CharBaseInfo rows above RACE_DRAENEI and their world SQL).
+#                     When 0, the race manager ignores the extra ChrRaces rows and no new
+#                     character of an added race can be created. Existing characters keep
+#                     their data and the stock races are never affected.
+#                     Only turn this on after the DBCs, world SQL and client patches of the
+#                     package are installed on the server and the clients.
+#        Default:     0 - Disabled (upstream behaviour)
+#                     1 - Enabled
+#
+
+CoACustomRaces.Enable = 0
+
+###################################################################################################
+# CoA Custom Classes
+###################################################################################################
+#
+#    CoACustomRaces.AllowVanillaClasses
+#        Description: With the extra races enabled, the client's character creation screen lists
+#                     the 21 CoA custom classes only (the "Classic Classes" toggle is gone).
+#                     This key decides whether the server also accepts the stock Wrath classes
+#                     (1-9, 11) and the hero class (6) that a modified client could still send:
+#                     0 refuses them with CHAR_CREATE_DISABLED, 1 keeps them creatable.
+#                     Only character creation is affected; existing characters of a stock class
+#                     keep working and are never touched.
+#                     Doing the same through the core (no script) is CharacterCreating.Disabled.
+#                     ClassMask = 0x5FF in worldserver.conf; that mask also blocks the RBAC skippers.
+#        Default:     0 - Only the CoA custom classes can be created
+#                     1 - Both class sets can be created
+#
+
+CoACustomRaces.AllowVanillaClasses = 0

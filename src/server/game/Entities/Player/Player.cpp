@@ -41,6 +41,7 @@
 #include "CharacterCache.h"
 #include "CharacterDatabaseCleaner.h"
 #include "Chat.h"
+#include "CoaCustomRacials.h"
 #include "ClassicPlusStats.h"
 #include "CombatLogPackets.h"
 #include "Common.h"
@@ -597,6 +598,14 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
                                     (0x00 << 16) |
                                     (((GetSession()->IsARecruiter() || GetSession()->GetRecruiterId() != 0) ? REST_STATE_RAF_LINKED : REST_STATE_NOT_RAF_LINKED) << 24)));
     SetByteValue(PLAYER_BYTES_3, 0, createInfo->Gender);
+    if (createInfo->HasRetailLook)
+    {
+        CharacterRetailLook::WritePayload(_retailLook.data(), createInfo->RetailLook);
+        _hasRetailLook = true;
+    }
+    if (createInfo->HasBodyShape)
+        _bodyShape = createInfo->BodyShape;
+    ApplyExtraAppearancePadding();
     SetByteValue(PLAYER_BYTES_3, 3, 0);                     // BattlefieldArenaFaction (0 or 1)
 
     SetUInt32Value(PLAYER_GUILDID, 0);
@@ -17942,4 +17951,145 @@ std::string Player::GetDebugInfo() const
 void Player::SendSystemMessage(std::string_view msg, bool escapeCharacters)
 {
     ChatHandler(GetSession()).SendSysMessage(msg, escapeCharacters);
+}
+
+void Player::LoadBodyShape(PreparedQueryResult result)
+{
+    _bodyShape = {};
+    if (!result)
+        return;
+
+    auto const payload = (*result)[0].Get<Binary, CharacterBodyShape::PayloadSize>();
+    CharacterBodyShape::Values values{};
+    if (CharacterBodyShape::ReadPayload(payload.data(), payload.size(), values))
+        _bodyShape = values;
+}
+
+void Player::LoadRetailLook(PreparedQueryResult result)
+{
+    _hasRetailLook = false;
+    _retailLook = {};
+    if (!result)
+        return;
+
+    auto const payload = (*result)[0].Get<Binary, CharacterRetailLook::PayloadSize>();
+    CharacterRetailLook::Look look;
+    if (CharacterRetailLook::ReadPayload(payload.data(), payload.size(), look))
+    {
+        _retailLook = payload;
+        _hasRetailLook = true;
+    }
+}
+
+void Player::LoadFormLook(PreparedQueryResult result)
+{
+    _hasParkedLook = false;
+    _parkedLook = {};
+    if (!result)
+        return;
+
+    auto const payload = (*result)[0].Get<Binary, CharacterRetailLook::PayloadSize>();
+    CharacterRetailLook::Look look;
+    if (CharacterRetailLook::ReadPayload(payload.data(), payload.size(), look))
+    {
+        _parkedLook = payload;
+        _hasParkedLook = true;
+    }
+}
+
+void Player::SendBodyShapeTo(Player* receiver) const
+{
+    if (!receiver || !receiver->GetSession())
+        return;
+
+    uint8 payload[CharacterBodyShape::PayloadSize];
+    CharacterBodyShape::WritePayload(payload, _bodyShape);
+
+    WorldPacket data(SMSG_ESTERIA_BODY_SHAPE, 8 + CharacterBodyShape::PayloadSize);
+    data << GetGUID().GetRawValue();
+    data.append(payload, sizeof(payload));
+    receiver->GetSession()->SendPacket(&data);
+}
+
+void Player::SendRetailLookTo(Player* receiver) const
+{
+    if (!_hasRetailLook || !receiver || !receiver->GetSession())
+        return;
+
+    WorldPacket data(SMSG_ESTERIA_RETAIL_LOOK, 8 + CharacterRetailLook::PayloadSize);
+    data << GetGUID().GetRawValue();
+    data.append(_retailLook.data(), _retailLook.size());
+    receiver->GetSession()->SendPacket(&data);
+}
+
+uint8 Player::GetActiveRetailForm() const
+{
+    CharacterRetailLook::Look look;
+    return _hasRetailLook && CharacterRetailLook::ReadPayload(_retailLook.data(), _retailLook.size(), look) ? look.form : 0;
+}
+
+bool Player::ToggleRetailForm()
+{
+    if (!_hasRetailLook || !_hasParkedLook)
+        return false;
+
+    CharacterRetailLook::Look active, parked;
+    if (!CharacterRetailLook::ReadPayload(_retailLook.data(), _retailLook.size(), active)
+        || !CharacterRetailLook::ReadPayload(_parkedLook.data(), _parkedLook.size(), parked))
+        return false;
+
+    uint8 const first = CharacterRetailLook::FirstFormForRace(getRace());
+    uint8 const second = static_cast<uint8>(first + 1);
+    bool const formsMatch = (active.form == first && parked.form == second)
+        || (active.form == second && parked.form == first);
+    if (!first || !formsMatch || active.race != getRace() || parked.race != getRace()
+        || active.sex != getGender() || parked.sex != getGender())
+        return false;
+
+    std::swap(_retailLook, _parkedLook);
+
+    SQLTransaction trans = CharacterDatabase.BeginTransaction();
+    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_RETAIL_LOOK);
+    stmt->SetData(0, GetGUID().GetCounter());
+    stmt->SetData(1, std::vector<uint8>(_retailLook.begin(), _retailLook.end()));
+    trans->Append(stmt);
+    stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_FORM_LOOK);
+    stmt->SetData(0, GetGUID().GetCounter());
+    stmt->SetData(1, std::vector<uint8>(_parkedLook.begin(), _parkedLook.end()));
+    trans->Append(stmt);
+    CharacterDatabase.CommitTransaction(trans);
+
+    SendRetailLookTo(this);
+    return true;
+}
+
+void Player::SetExtraAppearance(uint64 extraAppearance)
+{
+    _extraAppearance = extraAppearance;
+    ApplyExtraAppearancePadding();
+}
+
+void Player::ApplyExtraAppearancePadding()
+{
+    if (UsesExtendedAppearance(getRace(true)))
+        SetByteValue(UNIT_FIELD_PADDING, 0, uint8(_extraAppearance));
+    else if (UsesHaranirAppearance(getRace(true)))
+    {
+        SetUInt32Value(UNIT_FIELD_PADDING, uint32(_extraAppearance));
+        SetUInt32Value(OBJECT_FIELD_PADDING, uint32(_extraAppearance >> 32));
+    }
+}
+
+void Player::BroadcastAppearance()
+{
+    for (auto const& ref : GetMap()->GetPlayers())
+    {
+        Player* receiver = ref.GetSource();
+        if (!receiver || receiver == this || !receiver->GetSession())
+            continue;
+        if (!receiver->IsWithinDistInMap(this, 200.0f))
+            continue;
+        SendBodyShapeTo(receiver);
+        SendRetailLookTo(receiver);
+    }
 }

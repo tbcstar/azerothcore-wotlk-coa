@@ -302,7 +302,7 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_SEL_BANINFO_LIST, "SELECT bandate, unbandate, bannedby, banreason FROM character_banned WHERE guid = ? ORDER BY unbandate", CONNECTION_SYNCH);
     PrepareStatement(CHAR_SEL_BANNED_NAME, "SELECT characters.name FROM characters, character_banned WHERE character_banned.guid = ? AND character_banned.guid = characters.guid", CONNECTION_SYNCH);
     PrepareStatement(CHAR_SEL_ENUM, "SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle, c.hairColor, c.facialStyle, c.level, c.zone, c.map, c.position_x, c.position_y, c.position_z, "
-                     "gm.guildid, c.playerFlags, c.at_login, cp.entry, cp.modelid, cp.level, c.equipmentCache, cb.guid, c.extra_flags "
+                     "gm.guildid, c.playerFlags, c.at_login, cp.entry, cp.modelid, cp.level, c.equipmentCache, cb.guid, c.extra_flags, c.extraAppearance "
                      "FROM characters AS c LEFT JOIN character_pet AS cp ON c.guid = cp.owner AND cp.slot = ? LEFT JOIN guild_member AS gm ON c.guid = gm.guid "
                      "LEFT JOIN character_banned AS cb ON c.guid = cb.guid AND cb.active = 1 "
                      "LEFT JOIN character_ascension_state AS cas ON cas.guid = c.guid "
@@ -310,7 +310,7 @@ void CharacterDatabaseConnection::DoPrepareStatements()
                      "ORDER BY COALESCE(c.order, c.guid)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_ENUM_DECLINED_NAME, "SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle, c.hairColor, c.facialStyle, c.level, c.zone, c.map, "
                      "c.position_x, c.position_y, c.position_z, gm.guildid, c.playerFlags, c.at_login, cp.entry, cp.modelid, cp.level, c.equipmentCache, "
-                     "cb.guid, c.extra_flags, cd.genitive FROM characters AS c LEFT JOIN character_pet AS cp ON c.guid = cp.owner AND cp.slot = ? "
+                     "cb.guid, c.extra_flags, cd.genitive, c.extraAppearance FROM characters AS c LEFT JOIN character_pet AS cp ON c.guid = cp.owner AND cp.slot = ? "
                      "LEFT JOIN character_declinedname AS cd ON c.guid = cd.guid LEFT JOIN guild_member AS gm ON c.guid = gm.guid "
                      "LEFT JOIN character_banned AS cb ON c.guid = cb.guid AND cb.active = 1 "
                      "LEFT JOIN character_ascension_state AS cas ON cas.guid = c.guid "
@@ -1017,6 +1017,39 @@ void CharacterDatabaseConnection::DoPrepareStatements()
         "REPLACE INTO character_appearance_outfit (guid, name, appearances) VALUES (?, ?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_APPEARANCE_OUTFIT,
         "DELETE FROM character_appearance_outfit WHERE guid = ? AND name = ?", CONNECTION_ASYNC);
+
+    // Queried synchronously by the login appearance load, so these statements must exist on both connections.
+    PrepareStatement(CHAR_SEL_BODY_SHAPE,
+        "SELECT data FROM character_body_shape WHERE guid = ?", CONNECTION_BOTH);
+    PrepareStatement(CHAR_REP_BODY_SHAPE,
+        "REPLACE INTO character_body_shape (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_BODY_SHAPE,
+        "DELETE FROM character_body_shape WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_RETAIL_LOOK,
+        "SELECT data FROM character_retail_look WHERE guid = ?", CONNECTION_BOTH);
+    PrepareStatement(CHAR_REP_RETAIL_LOOK,
+        "REPLACE INTO character_retail_look (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_RETAIL_LOOK,
+        "DELETE FROM character_retail_look WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_FORM_LOOK,
+        "SELECT data FROM character_form_look WHERE guid = ?", CONNECTION_BOTH);
+    PrepareStatement(CHAR_REP_FORM_LOOK,
+        "REPLACE INTO character_form_look (guid, data) VALUES (?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_FORM_LOOK,
+        "DELETE FROM character_form_look WHERE guid = ?", CONNECTION_ASYNC);
+    // Queried synchronously by the character list (HandleCharEnum), so both connections must prepare them.
+    PrepareStatement(CHAR_SEL_ENUM_BODY_SHAPE,
+        "SELECT b.guid, b.data FROM character_body_shape AS b JOIN characters AS c ON c.guid = b.guid "
+        "WHERE c.account = ?", CONNECTION_BOTH);
+    PrepareStatement(CHAR_SEL_ENUM_RETAIL_LOOK,
+        "SELECT l.guid, l.data, 0 FROM character_retail_look AS l JOIN characters AS c ON c.guid = l.guid "
+        "WHERE c.account = ? "
+        "UNION ALL SELECT f.guid, f.data, 1 FROM character_form_look AS f JOIN characters AS c ON c.guid = f.guid "
+        "WHERE c.account = ?", CONNECTION_BOTH);
+    PrepareStatement(CHAR_UPD_EXTENDED_APPEARANCE,
+        "UPDATE characters SET extraAppearance = ? WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_EXTENDED_APPEARANCE,
+        "SELECT extraAppearance FROM characters WHERE guid = ?", CONNECTION_BOTH);
 
     PrepareStatement(CHAR_SEL_ACCOUNT_FRIENDS,
         "SELECT friend_account, original_guid, original_name, note FROM account_friend WHERE account = ? "

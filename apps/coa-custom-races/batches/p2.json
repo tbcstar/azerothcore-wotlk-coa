@@ -1,0 +1,48 @@
+{
+  "batch": "p2",
+  "title": "P2: 狼人 13、黑铁矮人 48、玛格汉兽人 49、虚空精灵 59、光铸德莱尼 62、夜之子 63",
+  "races": [
+    13,
+    48,
+    49,
+    59,
+    62,
+    63
+  ],
+  "race_names": {
+    "13": "Worgen / 狼人",
+    "48": "Dark Iron Dwarf / 黑铁矮人",
+    "49": "Mag'har Orc / 玛格汉兽人",
+    "59": "Void Elf / 虚空精灵",
+    "62": "Lightforged Draenei / 光铸德莱尼",
+    "63": "Nightborne / 夜之子"
+  },
+  "start_templates": {
+    "13": 1,
+    "48": 3,
+    "49": 2,
+    "59": 4,
+    "62": 11,
+    "63": 10
+  },
+  "start_note": "6_race_starts_1.4.sql then 12_race_starts_1.8.2.sql: 62 takes template 11 and 63 template 10. The package overlay already moved race 11 itself to Teldrassil, so Lightforged Draenei ends up in Shadowglen like the Night Elf start.",
+  "expected_rows": {
+    "playercreateinfo": 193,
+    "playercreateinfo_action": 693,
+    "playercreateinfo_item": 128,
+    "player_race_stats": 6,
+    "ascension_custom_class_race": 126
+  },
+  "expected_race_rows": {
+    "ascension_custom_class_race": 21
+  },
+  "class_fill": "every class in the client CharBaseInfo (30) gets a start row; positions from the start template",
+  "icons": {
+    "13": "Interface\\Icons\\CoA_Race_Worgen",
+    "48": "Interface\\Icons\\CoA_Race_DarkIronDwarf",
+    "49": "Interface\\Icons\\CoA_Race_MagHarOrc",
+    "59": "Interface\\Icons\\CoA_Race_VoidElf",
+    "62": "Interface\\Icons\\CoA_Race_LightforgedDraenei",
+    "63": "Interface\\Icons\\CoA_Race_Nightborne"
+  }
+}

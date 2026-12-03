@@ -147,8 +147,6 @@ namespace
     constexpr uint32 MailboxLifetimeSec     = 90;
     constexpr float SummonDistance          = 2.5f;
     constexpr uint32 ForgeLifetimeSec       = 120;
-    // 光铸熔炉: the anvil summoned by Forge of Light, named after the racial (entry 1744 is the shared WotLK anvil).
-    constexpr uint32 LightforgedAnvilEntry  = 9100105;
     constexpr uint32 CampLifetimeSec        = HOUR;
     constexpr uint32 MastercraftIntervalMs  = 4000;
     constexpr uint32 MastercraftLifetimeSec = 10;
@@ -874,7 +872,7 @@ class spell_race_forge_of_light : public SpellScript
     void HandleDummy(SpellEffIndex  )
     {
         Unit* caster = GetCaster();
-        SummonInFront(caster, LightforgedAnvilEntry, ForgeLifetimeSec);
+        SummonInFront(caster, RACIAL_GO_ANVIL, ForgeLifetimeSec);
         caster->CastSpell(caster, SPELL_FORGE_OF_LIGHT_SKILL, true);
     }
 

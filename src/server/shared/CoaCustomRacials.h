@@ -82,7 +82,7 @@ inline constexpr std::array<CoaCustomRacial, 67> CoaCustomRacials =
     {104, {110700, 110704, 14000261, 14000262, 14001045}},
     {75, {110600, 110602, 110940, 110942, 14001005, 14001006}},
     {102, {110600, 110602, 110940, 110942, 14001005, 14001006}},
-    {105, {15001051, 15001052, 15001053, 15001054, 15001055, 15001056}},   // Gilgoblin: the author's spell_gilgoblin_* scripts
+    {105, {14000571, 14000572, 100702, 14000573, 14000574, 536213}},   // Goblin: Rocket Jump, Rocket Barrage, personal bank, Time is Money, Best Deals Anywhere, Natural Alchemist
 }};
 
 // every racial this table has ever handed out (current and our older CoA set): a race keeps only its own

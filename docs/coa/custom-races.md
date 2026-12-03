@@ -250,7 +250,7 @@ M5 收尾回归。
 3. 105 登录后学 6 条天赋（15001051–15001056）：Current Rider（战斗外 +50% 游泳）、Deepwater Mind、
    Gillbreather、Brine Mending（水下每秒 1% 最大生命）、Brineborn Cascade（弹跳治疗/伤害，2 分钟 CD）、
    以及 Current Rider 的游泳速度光环。三条脚本天赋在 `race_racials.cpp` 里实现，绑定见
-   `p5_105_gilgoblin_racial.sql`。
+   `data/sql/updates/pending_db_world/rev_20261203_00_coa_custom_races_105_gilgoblin_racial.sql`。
 4. 暗堕者 80/81 的模型/贴图来自包内 patch-ZES，若种族预览是空白，说明该 patch 没进测试客户端。
 
 
@@ -282,11 +282,12 @@ M5 收尾回归。
 # 1) 编译 + 安装（build 目录与 prefix 以 CMakeCache 为准：grep -E "CMAKE_(INSTALL_PREFIX|BUILD_TYPE)" CMakeCache.txt）
 cd /home/wow/acore/build && cmake --build . -- -j"$(nproc)" && cmake --install .
 
-# 2) 导入 P5 的 SQL（三份都在 data/sql/custom/coa_custom_races/，先 scp 到 /tmp）
+# 2) 导入 P5 的 SQL：p5_racial_scripts / p5_110690_two_forms 仍在
+#    data/sql/custom/coa_custom_races/（gitignored），先 scp 到 /tmp 再导；
+#    105 的两份随仓库进了 pending_db_world，worldserver 启动时由 DB updater 自动应用
+#    （Updates.EnableDatabases=7 + Updates.AutoSetup=1；DELETE+INSERT，幂等，重复应用无副作用）
 mysql -u<admin> -p acore_test_world < /tmp/p5_racial_scripts.sql
 mysql -u<admin> -p acore_test_world < /tmp/p5_110690_two_forms.sql
-mysql -u<admin> -p acore_test_world < /tmp/p5_105_gilgoblin_racial.sql
-mysql -u<admin> -p acore_test_world < /tmp/p5_105_language.sql
 
 # 3) 重启 worldserver 后校验（日志与库两条线都要对）
 grep -E "Loaded [0-9]+ spell script names|is not registered|does not exist in Spell.dbc" Server.log | tail -5
@@ -298,9 +299,13 @@ mysql -u<admin> -p acore_test_world -e "SELECT COUNT(*) AS bindings FROM spell_s
 ### 已知缺口
 
 - 105 吉尔哥布林：已映射 `{105, {15001051–15001056}}`，三条脚本天赋由 `race_racials.cpp` 里的
-  `spell_gilgoblin_current_rider` / `_brine_mending` / `_brineborn_cascade` 实现；仍需导入
-  `data/sql/custom/coa_custom_races/p5_105_gilgoblin_racial.sql`（8 条 spell_dbc + 3 条绑定）。
-  语言已补：`p5_105_language.sql` 往 `playercreateinfo_skills` 写 mask 256（`1 << ((105-1) & 31)`） → Orcish 109；
+  `spell_gilgoblin_current_rider` / `_brine_mending` / `_brineborn_cascade` 实现；spell_dbc 8 条 +
+  3 条绑定已随仓库落地为
+  `data/sql/updates/pending_db_world/rev_20261203_00_coa_custom_races_105_gilgoblin_racial.sql`，
+  重启 worldserver 由 DB updater 应用（幂等）。
+  语言同样落地为
+  `data/sql/updates/pending_db_world/rev_20261203_01_coa_custom_races_105_gilgoblin_language.sql`，
+  往 `playercreateinfo_skills` 写 mask 256（`1 << ((105-1) & 31)`） → Orcish 109；
   种族技能页签刻意不加（`CoaRacialSync` 会剥掉原版种族技能线，天赋法术直接进法术书）。
 - 语言/武器技能行走 `playercreateinfo_skills` 的别名 mask，P1 起就是跳过状态，未变。
 - 72/77 天裔按包内说明默认隐藏，未移植。

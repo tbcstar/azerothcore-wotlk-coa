@@ -3,6 +3,7 @@
 #include "CoACustomRaces.h"
 #include "BodyShapeWire.h"
 #include "Log.h"
+#include "Player.h"
 #include "RetailLookWire.h"
 #include "ScriptMgr.h"
 
@@ -44,10 +45,29 @@ namespace
             return true;
         }
     };
+
+    class CoACustomRacesQuestScript final : public PlayerScript
+    {
+    public:
+        CoACustomRacesQuestScript() : PlayerScript("CoACustomRacesQuestScript",
+            { PLAYERHOOK_ON_GET_QUEST_RACE_MASK }) { }
+
+        bool OnPlayerGetQuestRaceMask(Player const* player, uint32& mask) override
+        {
+            if (!CoACustomRaces::UseQuestRaceMask())
+                return false;
+            std::optional<uint32> const borrowed = CoACustomRaces::QuestRaceMask(player->getRace(true));
+            if (!borrowed)
+                return false;
+            mask = *borrowed;
+            return true;
+        }
+    };
 }
 
 void AddSC_CoACustomRaces()
 {
     new CoACustomRacesWorldScript();
     new CoACustomRacesAccountScript();
+    new CoACustomRacesQuestScript();
 }

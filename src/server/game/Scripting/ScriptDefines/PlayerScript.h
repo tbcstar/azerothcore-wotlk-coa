@@ -281,6 +281,7 @@ enum PlayerHook
     PLAYERHOOK_ON_AFTER_TAKE_MAIL_MONEY,
     PLAYERHOOK_ON_AFTER_TRADE_ITEM,
     PLAYERHOOK_ON_AFTER_TRADE_MONEY,
+    PLAYERHOOK_ON_GET_QUEST_RACE_MASK,
     PLAYERHOOK_END
 };
 
@@ -1240,6 +1241,15 @@ public:
      * @return true when the script resolved the mask
      */
     [[nodiscard]] virtual bool OnPlayerGetGameModeMask(Player const* /*player*/, uint32& /*mask*/) { return false; }
+
+    /**
+     * @brief This hook is called to resolve the race mask a quest race requirement is checked against.
+     *
+     * @param player Contains information about the Player
+     * @param mask Receives the race mask that replaces Player::getRaceMask()
+     * @return true when the script resolved the mask
+     */
+    [[nodiscard]] virtual bool OnPlayerGetQuestRaceMask(Player const* /*player*/, uint32& /*mask*/) { return false; }
 };
 
 #endif

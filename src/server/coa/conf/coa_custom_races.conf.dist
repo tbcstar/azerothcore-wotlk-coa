@@ -1,39 +1,35 @@
 [worldserver]
 
 ###################################################################################################
-# CoA Custom Races
+# CoA 自定义种族
 ###################################################################################################
 #
 #    CoACustomRaces.Enable
-#        Description: Master switch for the extra playable races of the CoA Custom package
-#                     (ChrRaces / CharBaseInfo rows above RACE_DRAENEI and their world SQL).
-#                     When 0, the race manager ignores the extra ChrRaces rows and no new
-#                     character of an added race can be created. Existing characters keep
-#                     their data and the stock races are never affected.
-#                     Only turn this on after the DBCs, world SQL and client patches of the
-#                     package are installed on the server and the clients.
-#        Default:     0 - Disabled (upstream behaviour)
-#                     1 - Enabled
+#        说明: CoA 自定义种族包里那些额外可玩种族的总开关
+#              （即 ChrRaces / CharBaseInfo 中高于 RACE_DRAENEI 的那些行，以及它们的 world 库 SQL）。
+#              设为 0 时，种族管理器会忽略这些额外的 ChrRaces 行，任何新增种族都无法创建新角色。
+#              已有角色保留各自数据，原版种族不受任何影响。
+#              只有在服务端和客户端都装好该包的 DBC、world 库 SQL 和客户端补丁之后，才能打开这个开关。
+#        默认值: 0 - 关闭（与上游行为一致）
+#                1 - 开启
 #
 
-CoACustomRaces.Enable = 0
+CoACustomRaces.Enable = 1
 
 ###################################################################################################
-# CoA Custom Classes
+# CoA 自定义职业
 ###################################################################################################
 #
 #    CoACustomRaces.AllowVanillaClasses
-#        Description: With the extra races enabled, the client's character creation screen lists
-#                     the 21 CoA custom classes only (the "Classic Classes" toggle is gone).
-#                     This key decides whether the server also accepts the stock Wrath classes
-#                     (1-9, 11) and the hero class (6) that a modified client could still send:
-#                     0 refuses them with CHAR_CREATE_DISABLED, 1 keeps them creatable.
-#                     Only character creation is affected; existing characters of a stock class
-#                     keep working and are never touched.
-#                     Doing the same through the core (no script) is CharacterCreating.Disabled.
-#                     ClassMask = 0x5FF in worldserver.conf; that mask also blocks the RBAC skippers.
-#        Default:     0 - Only the CoA custom classes can be created
-#                     1 - Both class sets can be created
+#        说明: 在额外种族开启的前提下，客户端建号界面只列出 21 个 CoA 自定义职业
+#              （「经典职业」切换按钮已移除）。这个键决定服务端是否也接受原版巫妖王之怒职业
+#              （1-9、11）以及英雄职业（6）——改装过的客户端仍可能把这些职业发过来：
+#              0 = 用 CHAR_CREATE_DISABLED 拒绝，1 = 仍然允许创建。
+#              只影响角色创建；已存在的原版职业角色照常运行，绝不会被改动。
+#              若不走脚本、想用核心实现同样的效果，对应的是 CharacterCreating.Disabled 与
+#              worldserver.conf 里的 ClassMask = 0x5FF，那个掩码同样能挡住用 RBAC 跳过检查的路径。
+#        默认值: 0 - 只能创建 CoA 自定义职业
+#                1 - 两套职业都能创建
 #
 
 CoACustomRaces.AllowVanillaClasses = 0

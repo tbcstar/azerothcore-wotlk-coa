@@ -352,7 +352,7 @@ namespace
         if (Data::Instance().IsKeystone(item))
             DestroyKeystones(player);
         if (!player->AddItem(item, count))
-            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+: your bags are full, {} x item {} was lost.", count, item);
+            ChatHandler(player->GetSession()).PSendSysMessage("神话+：背包已满，{} 个物品 {} 已丢失。", count, item);
     }
 
     // LFG dungeons new keys never point at (MythicPlus.ExcludedDungeons), e.g.
@@ -859,15 +859,15 @@ namespace
         uint32 const base = perLevel * level;
         uint32 const bonus = base * bonusPercent / 100;
         if (bonus)
-            ChatHandler(player->GetSession()).PSendSysMessage("You have received {} Bonus Mythic Coins for first time "
-                "completion, because the Keystone holder has unlocked a new highest Mythic Level for the first time.", bonus);
+            ChatHandler(player->GetSession()).PSendSysMessage("你已首次获得 {} 枚额外神话币，"
+                "因为钥石持有者首次解锁了更高的神话等级。", bonus);
         uint32 const amount = std::min(base + bonus, cap > weekly.coins ? cap - weekly.coins : 0);
         if (amount)
         {
             Give(player, coinItem, amount);
             AddWeekly(player->GetGUID(), amount, 0);
         }
-        ChatHandler(player->GetSession()).PSendSysMessage("You've obtained {} out of {} mythic coins.",
+        ChatHandler(player->GetSession()).PSendSysMessage("你本周已获得 {}/{} 枚神话币。",
             weekly.coins + amount, cap);
     }
 
@@ -1306,7 +1306,7 @@ namespace
             SendState(p, run, STATE_COUNTDOWN);
             SendProgress(p, run);
             SendTimer(p, run);
-            ChatHandler(p->GetSession()).PSendSysMessage("Mythic+ {} +{}: affixes {}.", DungeonName(run.lfgId), run.level, affixText);
+            ChatHandler(p->GetSession()).PSendSysMessage("神话+ {} +{}：词缀 {}。", DungeonName(run.lfgId), run.level, affixText);
         });
 
         LOG_INFO("module", "Mythic+: {} started +{} (lfg {}) in instance {} map {}, week {}, affixes {}",
@@ -1895,7 +1895,7 @@ private:
             }
             Give(p, item, 1);
             LOG_INFO("module", "Mythic+ first key: map {}: {} received keystone {}", mapId, p->GetName(), item);
-            ChatHandler(p->GetSession()).SendSysMessage("Mythic+: you received a Mythic Keystone.");
+            ChatHandler(p->GetSession()).SendSysMessage("神话+：你获得了一把神话钥石。");
         });
     }
 };
@@ -2058,7 +2058,7 @@ public:
             Weekly const weekly = GetWeekly(player->GetGUID());
             if (weekly.caches >= weekly.cacheCap)
             {
-                ChatHandler(player->GetSession()).PSendSysMessage("You have opened {} of {} Mythical Caches so far.",
+                ChatHandler(player->GetSession()).PSendSysMessage("你本周已开启 {}/{} 个神话宝箱。",
                     weekly.caches, weekly.cacheCap);
                 return true;
             }
@@ -2068,7 +2068,7 @@ public:
         std::erase(rewards, 0u);
         if (rewards.empty())
         {
-            ChatHandler(player->GetSession()).SendSysMessage("The cache is empty.");
+            ChatHandler(player->GetSession()).SendSysMessage("宝箱是空的。");
             return true;
         }
         for (uint32 reward : rewards)
@@ -2092,7 +2092,7 @@ public:
         {
             AddWeekly(player->GetGUID(), 0, 1);
             Weekly const weekly = GetWeekly(player->GetGUID());
-            ChatHandler(player->GetSession()).PSendSysMessage("Mythical Caches opened: {} / {}.",
+            ChatHandler(player->GetSession()).PSendSysMessage("已开启神话宝箱：{} / {}。",
                 weekly.caches, weekly.cacheCap);
         }
         return true;
@@ -2293,7 +2293,7 @@ namespace
         uint32 const coinItem = sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem", 1414500);
         if (!player->HasItemCount(coinItem, coins))
         {
-            ChatHandler(player->GetSession()).PSendSysMessage("You need {} Mythic Coins.", coins);
+            ChatHandler(player->GetSession()).PSendSysMessage("你需要 {} 枚神话币。", coins);
             return false;
         }
         player->DestroyItemCount(coinItem, coins, true);
@@ -2312,14 +2312,14 @@ namespace
             return false;
         if (!itr->second.second)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("Only Mythic 1 and higher items can be recycled.");
+            ChatHandler(player->GetSession()).SendSysMessage("只有神话 1 级及以上的物品可以回收。");
             return false;
         }
         uint32 const value = RecycleValue(itr->second.second);
         Weekly const weekly = GetWeekly(player->GetGUID());
         if (weekly.coins + value > weekly.coinCap)
         {
-            ChatHandler(player->GetSession()).PSendSysMessage("You have reached the cap of {} Mythic Coins.", weekly.coinCap);
+            ChatHandler(player->GetSession()).PSendSysMessage("你已达到 {} 枚神话币的上限。", weekly.coinCap);
             return false;
         }
         CoAEconomyLog::GainScope scope(player, CoAEconomyLog::Tag(CoAEconomyEvent::Reward, CoAGrantSource::MythicPlus,
@@ -2542,7 +2542,7 @@ private:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("You have no Mythic Keystone.");
+            ChatHandler(player->GetSession()).SendSysMessage("你没有神话钥石。");
             return;
         }
         if (!player->HasEnoughMoney(RANDOMIZE_COST))
@@ -2563,7 +2563,7 @@ private:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info || info->level <= 1)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("You have no Mythic Keystone above level 1.");
+            ChatHandler(player->GetSession()).SendSysMessage("你没有 1 层以上的神话钥石。");
             return;
         }
         if (uint32 lower = Data::Instance().GetKeystoneItem(info->lfgId, info->level - 1))
@@ -2708,7 +2708,7 @@ public:
         if (!InRunningKey(player->GetMap()))
         {
             player->SendEquipError(EQUIP_ERR_CANT_DO_RIGHT_NOW, item, nullptr);
-            ChatHandler(player->GetSession()).SendSysMessage("Mythical Boons work only inside a Mythic Keystone.");
+            ChatHandler(player->GetSession()).SendSysMessage("神话恩惠只在神话钥石内生效。");
             return true;
         }
         uint32 const spellId = item->GetTemplate()->Spells[0].SpellId;
@@ -3259,7 +3259,7 @@ public:
         Keystone const* info = key ? Data::Instance().GetKeystone(key) : nullptr;
         if (!info)
         {
-            handler->SendSysMessage("You have no Mythic Keystone.");
+            handler->SendSysMessage("你没有神话钥石。");
             return true;
         }
         uint32 next = 0;

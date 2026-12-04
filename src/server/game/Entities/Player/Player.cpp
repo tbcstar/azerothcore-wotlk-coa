@@ -18066,7 +18066,7 @@ bool Player::ToggleRetailForm()
 
     std::swap(_retailLook, _parkedLook);
 
-    SQLTransaction trans = CharacterDatabase.BeginTransaction();
+    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_RETAIL_LOOK);
     stmt->SetData(0, GetGUID().GetCounter());
     stmt->SetData(1, std::vector<uint8>(_retailLook.begin(), _retailLook.end()));

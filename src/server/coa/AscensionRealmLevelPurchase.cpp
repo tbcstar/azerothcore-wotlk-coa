@@ -16,7 +16,7 @@
 namespace
 {
 constexpr uint8 REALM_LEVEL = 60;
-constexpr std::string_view REFUSAL = "You need to have reached level 60 at least once on this realm to buy this item.";
+constexpr std::string_view REFUSAL = "你需要在本服务器上至少有一个角色达到 60 级，才能购买此物品。";
 
 std::unordered_set<uint32> g_items;
 

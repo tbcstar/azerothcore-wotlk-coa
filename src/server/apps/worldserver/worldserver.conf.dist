@@ -400,7 +400,7 @@ Network.OutKBuff = -1
 #                     （以字节为单位）。
 #         Default:    4096
 
-Network.OutUBuff = 4096
+Network.OutUBuff = 524288
 
 #
 #    Network.TcpNoDelay:

@@ -334,8 +334,10 @@ struct PlayerInfo
     float positionY{0.0f};
     float positionZ{0.0f};
     float orientation{0.0f};
-    uint16 displayId_m{0};
-    uint16 displayId_f{0};
+    // CoA: custom-race display ids exceed the 16-bit range (race 13 = 142817, race 105 = 990952).
+    // A uint16 here truncates them and the client resolves the wrong player model.
+    uint32 displayId_m{0};
+    uint32 displayId_f{0};
     PlayerCreateInfoItems item;
     PlayerCreateInfoSpells customSpells;
     PlayerCreateInfoSpells  castSpells;

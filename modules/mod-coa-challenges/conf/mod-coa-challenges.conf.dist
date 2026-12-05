@@ -137,9 +137,9 @@ CoAChallenges.GrantRewards = 1
 
 # 用于奖励交付的邮件主题/正文。纯文本；主题出现在
 # 邮箱列表中。
-# Defaults: Challenge Reward / Your challenge reward is enclosed.
-CoAChallenges.Reward.MailSubject = Challenge Reward
-CoAChallenges.Reward.MailBody = Your challenge reward is enclosed.
+# Defaults: 挑战奖励 / 你的挑战奖励已随信附上。
+CoAChallenges.Reward.MailSubject = 挑战奖励
+CoAChallenges.Reward.MailBody = 你的挑战奖励已随信附上。
 
 
 ############################################################################

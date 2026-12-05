@@ -179,7 +179,7 @@ namespace CoAChallenges
             return;
 
         std::string const subject = sConfigMgr->GetOption<std::string>(
-            "CoAChallenges.Reward.MailSubject", "Challenge Reward");
+            "CoAChallenges.Reward.MailSubject", "挑战奖励");
         std::string const body = sConfigMgr->GetOption<std::string>(
             "CoAChallenges.Reward.MailBody", "你的挑战奖励已随信附上。");
 

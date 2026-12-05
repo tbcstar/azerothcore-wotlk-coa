@@ -1522,7 +1522,7 @@ namespace
 void AscensionConquest::AnnounceArenaPoints(Player* player, uint32 points)
 {
     ChatHandler(player->GetSession()).PSendSysMessage(
-        "You've received {} Arena Points. Current Points: ({})", points, player->GetArenaPoints());
+        "你获得了 {} 点竞技场点数。当前点数：({})", points, player->GetArenaPoints());
 }
 
 void AddAscensionArenaQueueScripts()

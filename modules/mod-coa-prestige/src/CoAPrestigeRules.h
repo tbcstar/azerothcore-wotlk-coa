@@ -149,22 +149,22 @@ namespace CoAPrestige
             case Refusal::None:
                 return {};
             case Refusal::Disabled:
-                return "Chromie cannot wind back time right now.";
+                return "克罗米现在无法倒转时间。";
             case Refusal::BelowLevel:
-                return "You must be level " + std::to_string(requiredLevel) +
-                    " or higher to participate in Prestige Mode";
+                return "你需要达到 " + std::to_string(requiredLevel) +
+                    " 级或更高才能参与转生模式";
             case Refusal::InProgress:
-                return "You are already in Prestige Mode.";
+                return "你已处于转生模式。";
             case Refusal::NoSpecialization:
-                return "Choose a specialization before you activate Prestige Mode.";
+                return "激活转生模式前请先选择专精。";
             case Refusal::Dead:
-                return "You cannot activate Prestige Mode while dead.";
+                return "死亡状态下无法激活转生模式。";
             case Refusal::InCombat:
-                return "You cannot activate Prestige Mode while in combat.";
+                return "战斗中无法激活转生模式。";
             case Refusal::Travelling:
-                return "You cannot activate Prestige Mode while travelling.";
+                return "旅行途中无法激活转生模式。";
             case Refusal::NotInOpenWorld:
-                return "Prestige Mode can only be activated in the open world.";
+                return "转生模式只能在野外激活。";
         }
         return {};
     }
@@ -178,8 +178,8 @@ namespace CoAPrestige
 
     inline std::string SpecializationLockedMessage(uint32_t requiredLevel)
     {
-        return "Your active specialization is prestige locked until you reach level " +
-            std::to_string(requiredLevel) + ".";
+        return "你的当前专精已被转生锁定，直到你达到 " +
+            std::to_string(requiredLevel) + " 级。";
     }
 
     // Quest types (quest_template.QuestInfoID) that are ordinary open-world content.

@@ -52,9 +52,9 @@ std::string GainMessage(uint32 earned, uint32 total)
 {
     uint32 const needed = GloryToNextRank(total);
     if (!needed)
-        return Acore::StringFormat("You gained {} Glory.", earned);
+        return Acore::StringFormat("你获得了 {} 点荣耀。", earned);
 
-    return Acore::StringFormat("You gained {} Glory. {} Glory needed to reach the next rank.", earned, needed);
+    return Acore::StringFormat("你获得了 {} 点荣耀。距离下一等级还需 {} 点荣耀。", earned, needed);
 }
 
 WorldPacket BuildUpdate(ObjectGuid guid, uint32 glory)

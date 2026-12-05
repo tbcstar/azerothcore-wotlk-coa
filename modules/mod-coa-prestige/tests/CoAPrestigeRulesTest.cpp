@@ -111,7 +111,7 @@ TEST(CoAPrestige, RefusalsExplainThemselves)
 {
     // PRESTIGE_UI_ERROR_LEVEL, the client's own wording for the same refusal.
     EXPECT_EQ(RefusalMessage(Refusal::BelowLevel, 60),
-        "You must be level 60 or higher to participate in Prestige Mode");
+        "你需要达到 60 级或更高才能参与转生模式");
     EXPECT_TRUE(RefusalMessage(Refusal::None, 60).empty());
     for (Refusal refusal : { Refusal::Disabled, Refusal::InProgress, Refusal::NoSpecialization,
              Refusal::Dead, Refusal::InCombat, Refusal::Travelling, Refusal::NotInOpenWorld })
@@ -128,7 +128,7 @@ TEST(CoAPrestige, TheSpecializationStaysLockedWhilePrestiging)
     EXPECT_TRUE(IsSpecializationSwitchAllowed(finished, 26));
     EXPECT_TRUE(IsSpecializationSwitchAllowed(State{}, 26));
     EXPECT_EQ(SpecializationLockedMessage(60),
-        "Your active specialization is prestige locked until you reach level 60.");
+        "你的当前专精已被转生锁定，直到你达到 60 级。");
 }
 
 TEST(CoAPrestige, CompletedPrestigeKeepsOnlySignatureRestorationPending)

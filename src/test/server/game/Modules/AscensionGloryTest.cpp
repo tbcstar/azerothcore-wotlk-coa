@@ -65,8 +65,8 @@ TEST(AscensionGlory, GloryToNextRankFollowsTheClientTable)
 
 TEST(AscensionGlory, GainMessageMatchesLive)
 {
-    EXPECT_EQ(AscensionGlory::GainMessage(50, 6094), "You gained 50 Glory. 1906 Glory needed to reach the next rank.");
-    EXPECT_EQ(AscensionGlory::GainMessage(5, 250000), "You gained 5 Glory.");
+    EXPECT_EQ(AscensionGlory::GainMessage(50, 6094), "你获得了 50 点荣耀。距离下一等级还需 1906 点荣耀。");
+    EXPECT_EQ(AscensionGlory::GainMessage(5, 250000), "你获得了 5 点荣耀。");
 }
 
 TEST(AscensionGlory, UpdateCarriesGuidAndGloryInAddonField35)

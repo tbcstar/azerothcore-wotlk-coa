@@ -21,13 +21,21 @@
 #include "MySQLConnection.h"
 #include "PreparedStatement.h"
 #include "Timer.h"
+#include <algorithm>
 #include <mysqld_error.h>
 #include <sstream>
 #include <thread>
 
 std::mutex TransactionTask::_deadlockLock;
 
-constexpr Milliseconds DEADLOCK_MAX_RETRY_TIME_MS = 1min;
+constexpr Milliseconds TRANSACTION_MAX_RETRY_TIME_MS = 1min;
+
+bool IsRetryableTransactionError(int errorCode)
+{
+    // Both errors leave the transaction rolled back: MySQL discards the deadlocked one, and a lock wait timeout is
+    // rolled back by AbortTransaction, so the whole transaction can run again from its first statement.
+    return errorCode == ER_LOCK_DEADLOCK || errorCode == ER_LOCK_WAIT_TIMEOUT;
+}
 
 //- Append a raw ad-hoc query to the transaction
 void TransactionBase::Append(std::string_view sql)
@@ -100,7 +108,7 @@ bool TransactionTask::Execute()
     if (!errorCode)
         return true;
 
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (IsRetryableTransactionError(errorCode))
     {
         std::ostringstream threadIdStream;
         threadIdStream << std::this_thread::get_id();
@@ -110,21 +118,26 @@ bool TransactionTask::Execute()
             // Make sure only 1 async thread retries a transaction so they don't keep dead-locking each other
             std::lock_guard<std::mutex> lock(_deadlockLock);
 
-            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= DEADLOCK_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
+            Milliseconds backoff{};
+
+            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= TRANSACTION_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
             {
+                std::this_thread::sleep_for(backoff);
+                backoff = std::min(TRANSACTION_RETRY_MAX_BACKOFF_MS, backoff + TRANSACTION_RETRY_BACKOFF_MS);
+
                 errorCode = TryExecute();
                 if (!errorCode)
                     return true;
 
                 // A retry that ends with another error (such as a connection lost during COMMIT) must not run again.
-                if (errorCode != ER_LOCK_DEADLOCK)
+                if (!IsRetryableTransactionError(errorCode))
                     break;
 
                 LOG_WARN("sql.sql", "Deadlocked SQL Transaction, retrying. Loop timer: {} ms, Thread Id: {}", loopDuration.count(), threadId);
             }
         }
 
-        if (errorCode == ER_LOCK_DEADLOCK)
+        if (IsRetryableTransactionError(errorCode))
             LOG_ERROR("sql.sql", "Fatal deadlocked SQL Transaction, it will not be retried anymore. Thread Id: {}", threadId);
     }
 
@@ -153,7 +166,7 @@ bool TransactionWithResultTask::Execute()
         return true;
     }
 
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (IsRetryableTransactionError(errorCode))
     {
         std::ostringstream threadIdStream;
         threadIdStream << std::this_thread::get_id();
@@ -163,8 +176,13 @@ bool TransactionWithResultTask::Execute()
             // Make sure only 1 async thread retries a transaction so they don't keep dead-locking each other
             std::lock_guard<std::mutex> lock(_deadlockLock);
 
-            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= DEADLOCK_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
+            Milliseconds backoff{};
+
+            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= TRANSACTION_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
             {
+                std::this_thread::sleep_for(backoff);
+                backoff = std::min(TRANSACTION_RETRY_MAX_BACKOFF_MS, backoff + TRANSACTION_RETRY_BACKOFF_MS);
+
                 errorCode = TryExecute();
                 if (!errorCode)
                 {
@@ -173,14 +191,14 @@ bool TransactionWithResultTask::Execute()
                 }
 
                 // A retry that ends with another error (such as a connection lost during COMMIT) must not run again.
-                if (errorCode != ER_LOCK_DEADLOCK)
+                if (!IsRetryableTransactionError(errorCode))
                     break;
 
                 LOG_WARN("sql.sql", "Deadlocked SQL Transaction, retrying. Loop timer: {} ms, Thread Id: {}", loopDuration.count(), threadId);
             }
         }
 
-        if (errorCode == ER_LOCK_DEADLOCK)
+        if (IsRetryableTransactionError(errorCode))
             LOG_ERROR("sql.sql", "Fatal deadlocked SQL Transaction, it will not be retried anymore. Thread Id: {}", threadId);
     }
 

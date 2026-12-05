@@ -31,9 +31,11 @@
 #include "SQLOperation.h"
 #include "Transaction.h"
 #include "WorldDatabase.h"
+#include <algorithm>
 #include <limits>
 #include <mysqld_error.h>
 #include <sstream>
+#include <thread>
 #include <vector>
 
 #ifdef ACORE_DEBUG
@@ -315,18 +317,23 @@ void DatabaseWorkerPool<T>::DirectCommitTransaction(SQLTransaction<T>& transacti
         return;
     }
 
-    //! Handle MySQL Errno 1213 without extending deadlock to the core itself
+    //! Handle MySQL Errno 1213 and 1205 without extending deadlock to the core itself
     /// @todo More elegant way
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (IsRetryableTransactionError(errorCode))
     {
         //todo: handle multiple sync threads deadlocking in a similar way as async threads
         uint8 loopBreaker = 5;
+
+        Milliseconds backoff{};
 
         // Retry only while the transaction deadlocks: another error (such as a connection lost during COMMIT) must not
         // run it again.
         for (uint8 i = 0; i < loopBreaker; ++i)
         {
-            if (connection->ExecuteTransaction(transaction) != ER_LOCK_DEADLOCK)
+            std::this_thread::sleep_for(backoff);
+            backoff = std::min(TRANSACTION_RETRY_MAX_BACKOFF_MS, backoff + TRANSACTION_RETRY_BACKOFF_MS);
+
+            if (!IsRetryableTransactionError(connection->ExecuteTransaction(transaction)))
                 break;
         }
     }

@@ -22,9 +22,17 @@
 #include "Define.h"
 #include "SQLOperation.h"
 #include "StringFormat.h"
+#include <chrono>
 #include <functional>
 #include <mutex>
 #include <vector>
+
+/*! MySQL errors that abort the transaction but let the server run it again as a whole. */
+AC_DATABASE_API bool IsRetryableTransactionError(int errorCode);
+
+/*! Pause before a retried transaction, so a deadlock retry does not immediately collide again. */
+inline constexpr std::chrono::milliseconds TRANSACTION_RETRY_BACKOFF_MS{10};
+inline constexpr std::chrono::milliseconds TRANSACTION_RETRY_MAX_BACKOFF_MS{100};
 
 /*! Transactions, high level class. */
 class AC_DATABASE_API TransactionBase

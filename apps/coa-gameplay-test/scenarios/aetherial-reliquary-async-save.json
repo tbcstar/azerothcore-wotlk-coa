@@ -127,7 +127,7 @@
       "label": "Reliquary capture notification arrived from async callback",
       "actor": "prestiger",
       "metric": "notification_contains",
-      "text": "Your Experience boosts have been preserved in your Aetherial Boon Reliquary.",
+      "text": "你的经验加成已被保存在以太祝福圣物匣中。",
       "equals": 1,
       "within_ms": 5000
     },
@@ -136,7 +136,7 @@
       "label": "Prestige completion message arrived from async callback",
       "actor": "prestiger",
       "metric": "system_message_contains",
-      "text": "Chromie winds back time",
+      "text": "克罗米拨回时间",
       "equals": 1,
       "within_ms": 5000
     },
@@ -264,7 +264,7 @@
       "label": "The player is told it holds nothing",
       "actor": "prestiger",
       "metric": "notification_contains",
-      "text": "Your Aetherial Reliquary holds no stored buffs.",
+      "text": "你的以太圣物匣中没有存放任何增益。",
       "equals": 1
     }
   ]

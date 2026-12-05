@@ -2311,7 +2311,7 @@ public:
     if (!cls)
     {
       refusal = { "CA_UPDATE_ENTRIES_BAD_ENTRY", "CA_LEARN_WRONG_CLASS", 0, 0,
-                  "Custom class data is not available." };
+                  "自定义职业数据暂不可用。" };
       return false;
     }
 

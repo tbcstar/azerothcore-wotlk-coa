@@ -119,7 +119,7 @@
       "label": "SETUP: the Prestige save finished before restoring boosts",
       "actor": "prestiger",
       "metric": "system_message_contains",
-      "text": "Chromie winds back time",
+      "text": "克罗米拨回时间",
       "equals": 1,
       "within_ms": 5000
     },

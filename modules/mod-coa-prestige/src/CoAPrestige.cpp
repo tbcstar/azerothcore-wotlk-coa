@@ -592,8 +592,8 @@ namespace
         std::vector<StagedPrestigeMail> stagedMails;
         for (std::size_t first = 0; first < items.size(); first += MAX_MAIL_ITEMS)
         {
-            auto draft = std::make_unique<MailDraft>("Prestige Mode",
-                "Chromie has returned your equipped gear and any overflow Prestige rewards.");
+            auto draft = std::make_unique<MailDraft>("转生模式",
+                "克罗米已归还你已装备的装备，以及溢出的转生奖励。");
             for (std::size_t index = first; index < std::min(items.size(), first + MAX_MAIL_ITEMS); ++index)
                 draft->AddItem(items[index]);
             Optional<StagedMail> staged = draft->StageMailTo(trans, player->GetGUID().GetCounter(),
@@ -617,7 +617,7 @@ namespace
             CoAAsyncSave::Tag::Prestige);
         if (!reservation)
         {
-            ChatHandler(player->GetSession()).SendSysMessage("Your Prestige save is already in progress.");
+            ChatHandler(player->GetSession()).SendSysMessage("你的转生存档正在处理中，请稍候。");
             return false;
         }
 

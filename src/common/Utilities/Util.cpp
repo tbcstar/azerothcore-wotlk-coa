@@ -29,6 +29,10 @@
 #include <string>
 #include <utf8.h>
 
+#if AC_PLATFORM == AC_PLATFORM_WINDOWS
+#include <io.h>
+#endif
+
 void stripLineInvisibleChars(std::string& str)
 {
     static std::string const invChars = " \t\7\n";
@@ -512,18 +516,32 @@ void vutf8printf(FILE* out, char const* str, va_list* ap)
     char temp_buf[32 * 1024];
     wchar_t wtemp_buf[32 * 1024];
 
-    std::size_t temp_len = vsnprintf(temp_buf, 32 * 1024, str, *ap);
-    //vsnprintf returns -1 if the buffer is too small
-    if (temp_len == std::size_t(-1))
+    int written = vsnprintf(temp_buf, sizeof(temp_buf), str, *ap);
+    std::size_t temp_len = written < 0 ? sizeof(temp_buf) - 1 : std::size_t(written);
+    if (temp_len > sizeof(temp_buf) - 1)
     {
-        temp_len = 32 * 1024 - 1;
+        temp_len = sizeof(temp_buf) - 1;
     }
 
-    std::size_t wtemp_len = 32 * 1024 - 1;
-    Utf8toWStr(temp_buf, temp_len, wtemp_buf, wtemp_len);
+    // A redirected stream is not a console, so the UTF-8 bytes are written as they are.
+    if (!_isatty(_fileno(out)))
+    {
+        fwrite(temp_buf, 1, temp_len, out);
+        return;
+    }
 
-    CharToOemBuffW(&wtemp_buf[0], &temp_buf[0], uint32(wtemp_len + 1));
-    fprintf(out, "%s", temp_buf);
+    // The console code page is CP_UTF8 (see CliRunnable), so the wide text goes straight
+    // to WriteConsoleW; converting it to the OEM code page would print mojibake.
+    std::size_t wtemp_len = sizeof(wtemp_buf) / sizeof(wchar_t) - 1;
+    if (!Utf8toWStr(temp_buf, temp_len, wtemp_buf, wtemp_len))
+    {
+        fwrite(temp_buf, 1, temp_len, out);
+        return;
+    }
+
+    HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(out)));
+    DWORD charsWritten = 0;
+    WriteConsoleW(handle, wtemp_buf, DWORD(wtemp_len), &charsWritten, nullptr);
 #else
     vfprintf(out, str, *ap);
 #endif

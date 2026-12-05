@@ -260,9 +260,40 @@ std::optional<Build> ReadBuild(In& in)
 
 inline std::optional<std::uint32_t> CategoryIndex(std::string_view name)
 {
+    // The client sends the category it displays. A localized client sends the translated
+    // label instead of the canonical name, so the aliases below keep the request working.
+    static std::array<std::pair<char const*, std::uint32_t>, 8> const localized = {{
+        { "全部", CATEGORY_NONE },
+        { "练级", CATEGORY_LEVELING },
+        { "60级PvE", 2 },
+        { "60级PvP", 3 },
+        { "60级PvPvE", 4 },
+        { "70级PvE", 5 },
+        { "70级PvP", 6 },
+        { "70级PvPvE", 7 },
+    }};
+
+    if (name.empty())
+    {
+        return CATEGORY_NONE;
+    }
+
     for (std::uint32_t index = 0; index < CATEGORIES.size(); ++index)
+    {
         if (name == CATEGORIES[index])
+        {
             return index;
+        }
+    }
+
+    for (auto const& [alias, index] : localized)
+    {
+        if (name == alias)
+        {
+            return index;
+        }
+    }
+
     return std::nullopt;
 }
 

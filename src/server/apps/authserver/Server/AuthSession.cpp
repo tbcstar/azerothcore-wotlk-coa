@@ -24,6 +24,7 @@
 #include "CryptoRandom.h"
 #include "DatabaseEnv.h"
 #include "IPLocation.h"
+#include "IpAddress.h"
 #include "Log.h"
 #include "RealmCard.h"
 #include "RealmList.h"
@@ -47,7 +48,11 @@ enum eAuthCmd
     XFER_DATA = 0x31,
     XFER_ACCEPT = 0x32,
     XFER_RESUME = 0x33,
-    XFER_CANCEL = 0x34
+    XFER_CANCEL = 0x34,
+
+    /// WoW-Server-Relay packet: the relay opens the auth connection with it so we
+    /// learn the player's real address before the logon challenge is parsed.
+    RELAY_PACKET = 0x64
 };
 
 #pragma pack(push, 1)
@@ -112,6 +117,18 @@ typedef struct AUTH_RECONNECT_PROOF_C
 } sAuthReconnectProof_C;
 static_assert(sizeof(sAuthReconnectProof_C) == (1 + 16 + 20 + 20 + 1));
 
+/// Fixed part of the WoW-Server-Relay packet. It already counts one byte for the
+/// secret and one for the address, the real lengths follow the two length fields.
+typedef struct sRelayPacket_C
+{
+    uint8  cmd;
+    uint16 secret_len;
+    uint16 ip_len;
+    uint8  secret[1];
+    uint8  ip[1];
+} sRelayPacket_C;
+static_assert(sizeof(sRelayPacket_C) == (1 + 2 + 2 + 1 + 1));
+
 #pragma pack(pop)
 
 std::array<uint8, 16> VersionChallenge = { { 0xBA, 0xA3, 0x1E, 0x99, 0xA0, 0x0B, 0x21, 0x57, 0xFC, 0x37, 0x3F, 0xB3, 0x69, 0xCD, 0xD2, 0xF1 } };
@@ -120,6 +137,11 @@ std::array<uint8, 16> VersionChallenge = { { 0xBA, 0xA3, 0x1E, 0x99, 0xA0, 0x0B,
 
 #define AUTH_LOGON_CHALLENGE_INITIAL_SIZE 4
 #define REALM_LIST_PACKET_SIZE 5
+
+// WoW-Server-Relay: the fixed sRelayPacket_C part plus the secret and the address.
+#define RELAY_PACKET_MAX_SECRET_LEN 64
+#define RELAY_PACKET_MAX_IP_LEN 46
+#define RELAY_PACKET_INITIAL_SIZE sizeof(sRelayPacket_C)
 
 uint8 constexpr ASCENSION_AUTH_MARKER = 0x08;
 uint16 constexpr ASCENSION_AUTH_CHALLENGE_SIZE = 0x0276;
@@ -144,6 +166,7 @@ std::unordered_map<uint8, AuthHandler> AuthSession::InitHandlers()
     handlers[AUTH_RECONNECT_CHALLENGE] =    { STATUS_CHALLENGE,         AUTH_LOGON_CHALLENGE_INITIAL_SIZE, &AuthSession::HandleReconnectChallenge };
     handlers[AUTH_RECONNECT_PROOF] =        { STATUS_RECONNECT_PROOF,   sizeof(AUTH_RECONNECT_PROOF_C),    &AuthSession::HandleReconnectProof };
     handlers[REALM_LIST] =                  { STATUS_AUTHED,            REALM_LIST_PACKET_SIZE,            &AuthSession::HandleRealmList };
+    handlers[RELAY_PACKET] =                { STATUS_CHALLENGE,         RELAY_PACKET_INITIAL_SIZE,         &AuthSession::HandleRelayPacket };
 
     return handlers;
 }
@@ -277,6 +300,21 @@ SocketReadCallbackResult AuthSession::ReadHandler()
             }
         }
 
+        // WoW-Server-Relay: the two length fields carry the variable part.
+        if (cmd == RELAY_PACKET)
+        {
+            sRelayPacket_C* relayPacket = reinterpret_cast<sRelayPacket_C*>(packet.GetReadPointer());
+            if (relayPacket->secret_len > RELAY_PACKET_MAX_SECRET_LEN || relayPacket->ip_len > RELAY_PACKET_MAX_IP_LEN)
+            {
+                CloseSocket();
+                return SocketReadCallbackResult::Stop;
+            }
+
+            // secret[1] and ip[1] are already part of the fixed size, and the
+            // caps above keep this addition far away from any overflow.
+            size += relayPacket->secret_len + relayPacket->ip_len - 2;
+        }
+
         if (packet.GetActiveSize() < size)
             break;
 
@@ -290,6 +328,45 @@ SocketReadCallbackResult AuthSession::ReadHandler()
     }
 
     return SocketReadCallbackResult::KeepReading;
+}
+
+/// WoW-Server-Relay support: the relay sends the player's real address before the
+/// logon challenge, so every later step (ban check, last_ip update, log line, in
+/// game display) already sees it. The read loop validated both lengths.
+bool AuthSession::HandleRelayPacket()
+{
+    uint8 const* packetStart = GetReadBuffer().GetReadPointer();
+    sRelayPacket_C const* relayPacket = reinterpret_cast<sRelayPacket_C const*>(packetStart);
+
+    uint16 const secretLen = relayPacket->secret_len;
+    uint16 const ipLen = relayPacket->ip_len;
+
+    // sizeof(sRelayPacket_C) - 2 == 5 == 1 cmd + 2 secret_len + 2 ip_len
+    uint8 const* payload = packetStart + sizeof(sRelayPacket_C) - 2;
+    std::string const secret(reinterpret_cast<char const*>(payload), secretLen);
+    std::string const ipAddress(reinterpret_cast<char const*>(payload + secretLen), ipLen);
+
+    // An empty secret (the shipped default) keeps relay support disabled.
+    std::string const expectedSecret = sConfigMgr->GetOption<std::string>("RelayServerSecret", "");
+    if (expectedSecret.empty() || expectedSecret == "secret" || secret != expectedSecret)
+    {
+        LOG_ERROR("session", "AuthSession::HandleRelayPacket: invalid relay secret from {}", GetRemoteIpAddress().to_string());
+        return false;
+    }
+
+    boost::system::error_code error;
+    boost::asio::ip::address const realAddress = Acore::Net::make_address(ipAddress, error);
+    if (error || realAddress.is_unspecified())
+    {
+        LOG_ERROR("session", "AuthSession::HandleRelayPacket: invalid relayed address '{}'", ipAddress);
+        return false;
+    }
+
+    std::string const relayAddress = GetRemoteIpAddress().to_string();
+    SetRemoteIpAddress(realAddress);
+
+    LOG_INFO("session", "AuthSession::HandleRelayPacket: relay host {} announced player address {}", relayAddress, realAddress.to_string());
+    return true;
 }
 
 void AuthSession::SendPacket(ByteBuffer& packet)

@@ -24,6 +24,7 @@
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "IPLocation.h"
+#include "IpAddress.h"
 #include "Opcodes.h"
 #include "PacketLog.h"
 #include "Random.h"
@@ -247,6 +248,76 @@ void WorldSocket::HandleSendAuthSession()
     SendPacketAndLogOpcode(packet);
 }
 
+/// WoW-Server-Relay support: replaces the relay's address with the player's real
+/// one before CMSG_AUTH_SESSION is parsed, so ban checks, last_ip, logs and the
+/// in game display all use the real address.
+bool WorldSocket::HandleRelayPacket(WorldPacket& recvPacket)
+{
+    if (_authed)
+        return false;
+
+    std::string secret;
+    std::string ipAddress;
+    recvPacket >> secret;
+    recvPacket >> ipAddress;
+
+    if (secret.empty() || secret.size() > 64 || ipAddress.empty() || ipAddress.size() > 46)
+        return false;
+
+    // An empty secret (the shipped default) keeps relay support disabled.
+    std::string const expectedSecret = sConfigMgr->GetOption<std::string>("RelayServerSecret", "");
+    if (expectedSecret.empty() || expectedSecret == "secret" || secret != expectedSecret)
+    {
+        LOG_ERROR("network", "WorldSocket::HandleRelayPacket: client {} sent an invalid relay secret", GetRemoteIpAddress().to_string());
+        return false;
+    }
+
+    boost::system::error_code error;
+    boost::asio::ip::address const realAddress = Acore::Net::make_address(ipAddress, error);
+    if (error || realAddress.is_unspecified())
+    {
+        LOG_ERROR("network", "WorldSocket::HandleRelayPacket: invalid relayed address '{}'", ipAddress);
+        return false;
+    }
+
+    std::string const relayAddress = GetRemoteIpAddress().to_string();
+    SetRemoteIpAddress(realAddress);
+
+    LOG_INFO("network", "WorldSocket::HandleRelayPacket: relay host {} announced player address {}", relayAddress, realAddress.to_string());
+
+    // The check in Start() only saw the relay address, check the real one as well.
+    LoginDatabasePreparedStatement* stmt = LoginDatabase.GetPreparedStatement(LOGIN_SEL_IP_INFO);
+    stmt->SetData(0, realAddress.to_string());
+
+    _queryProcessor.AddCallback(LoginDatabase.AsyncQuery(stmt).WithPreparedCallback(std::bind(&WorldSocket::CheckIpCallbackRelay, this, std::placeholders::_1)));
+    return true;
+}
+
+void WorldSocket::CheckIpCallbackRelay(PreparedQueryResult result)
+{
+    if (result)
+    {
+        bool banned = false;
+        do
+        {
+            Field* fields = result->Fetch();
+            if (fields[0].Get<uint64>() != 0)
+                banned = true;
+
+        } while (result->NextRow());
+
+        if (banned)
+        {
+            SendAuthResponseError(AUTH_REJECT);
+            LOG_ERROR("network", "WorldSocket::CheckIpCallbackRelay: Sent Auth Response (IP {} banned).", GetRemoteIpAddress().to_string());
+            DelayedCloseSocket();
+            return;
+        }
+    }
+
+    AsyncRead();
+}
+
 void WorldSocket::OnClose()
 {
     {
@@ -439,6 +510,26 @@ WorldSocket::ReadDataHandlerResult WorldSocket::ReadDataHandler()
 
     WorldPacket packet(opcode, std::move(_packetBuffer));
     WorldPacket* packetToQueue;
+
+    // WoW-Server-Relay: the relay announces the player's real address as the very
+    // first packet, so it is handled before authentication and before the packet
+    // log (which only knows real opcodes).
+    if (header->cmd == RELAY_SERVER_CMD_WORLD)
+    {
+        try
+        {
+            if (!HandleRelayPacket(packet))
+                return ReadDataHandlerResult::Error;
+
+            return ReadDataHandlerResult::WaitingForQuery;
+        }
+        catch (ByteBufferException const&)
+        {
+            LOG_ERROR("network", "WorldSocket::ReadDataHandler(): client {} sent a malformed relay packet", GetRemoteIpAddress().to_string());
+        }
+
+        return ReadDataHandlerResult::Error;
+    }
 
     if (sPacketLog->CanLogPacket() && IsLoggingPackets())
         sPacketLog->LogPacket(packet, CLIENT_TO_SERVER, GetRemoteIpAddress(), GetRemotePort());

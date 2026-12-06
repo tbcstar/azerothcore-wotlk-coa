@@ -106,7 +106,20 @@ public:
 
     [[nodiscard]] boost::asio::ip::address GetRemoteIpAddress() const
     {
-        return _remoteAddress;
+        // WoW-Server-Relay may have announced the player's real address, see
+        // SetRemoteIpAddress(); the socket peer address is the fallback.
+        return _realRemoteAddress.is_unspecified() ? _remoteAddress : _realRemoteAddress;
+    }
+
+    /// Replaces the socket peer address with the player address announced by a
+    /// trusted relay (WoW-Server-Relay). Only the first announcement wins, so a
+    /// later packet cannot rewrite an address that was already accepted.
+    void SetRemoteIpAddress(boost::asio::ip::address const& address)
+    {
+        if (address.is_unspecified() || !_realRemoteAddress.is_unspecified())
+            return;
+
+        _realRemoteAddress = address;
     }
 
     [[nodiscard]] uint16 GetRemotePort() const
@@ -446,6 +459,7 @@ private:
     IoContextTcpSocket _socket;
 
     boost::asio::ip::address _remoteAddress;
+    boost::asio::ip::address _realRemoteAddress;
     uint16 _remotePort;
 
     MessageBuffer _readBuffer;

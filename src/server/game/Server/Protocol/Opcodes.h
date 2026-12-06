@@ -1447,6 +1447,15 @@ enum OpcodeMisc : uint16
     NULL_OPCODE = 0x0000
 };
 
+/// Opcode the WoW-Server-Relay uses to announce a player's real address before the
+/// first client packet. It is answered by WorldSocket itself and is deliberately
+/// not part of the opcode handler table (nor of Opcodes/OpcodeClient), because the
+/// table is sized NUM_OPCODE_HANDLERS and indexed by opcode value.
+enum RelayOpcode : uint32
+{
+    RELAY_SERVER_CMD_WORLD = 0xA32
+};
+
 typedef Opcodes OpcodeClient;
 typedef Opcodes OpcodeServer;
 

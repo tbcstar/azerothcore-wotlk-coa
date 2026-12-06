@@ -5269,3 +5269,19 @@ Cluster.IsCrossrealm=0
 # 备注冲突或好友账号超过 50 个时，需要管理员协调处理。
 # 忽略列表仍按角色区分。需要重启；默认禁用。
 Social.AccountWideFriends = 0
+
+
+###################################################################################################
+# RELAY SETTINGS
+#
+#    RelayServerSecret
+#        Shared secret accepted from WoW-Server-Relay
+#        (https://github.com/masterking32/WoW-Server-Relay).
+#        Empty (the default) or the placeholder "secret" rejects every relay packet, so the
+#        server keeps its previous behaviour until you configure it. Use the same value in
+#        authserver.conf, worldserver.conf and in the relay config.js.
+#        The address announced by the relay replaces the connection address for the rest of
+#        the session: IP bans, last_ip, log lines and the in game address show the player
+#        instead of the relay.
+
+RelayServerSecret = ""

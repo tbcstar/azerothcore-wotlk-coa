@@ -154,7 +154,7 @@ __pycache__/
 !/modules/mod-ethereal-bazaar/
 !/modules/mod-coa-qol/
 
-# Local Manastorm test runtime and duplicate client staging copies
+# Local Manastorm test runtime
 /ManastormTestRepack/
 /modules/mod-manastorm-endless/client/Corrected Addons Needs to get added to patch b/
 

@@ -596,7 +596,7 @@
       "label": "DISCRIMINATING: the keystone stays at level 10, the highest level at stage 1",
       "actor": "hero",
       "metric": "system_message_contains",
-      "text": "stays at level 10, the highest level for now",
+      "text": "保持在 10 层，这已是目前的最高层数",
       "equals": 1,
       "within_ms": 2000
     },
@@ -605,7 +605,7 @@
       "label": "DISCRIMINATING: no upgrade past level 10",
       "actor": "hero",
       "metric": "system_message_contains",
-      "text": "keystone upgraded",
+      "text": "钥石提升",
       "equals": 0
     },
     {

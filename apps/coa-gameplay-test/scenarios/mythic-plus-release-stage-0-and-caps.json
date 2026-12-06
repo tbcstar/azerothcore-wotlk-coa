@@ -139,7 +139,7 @@
       "label": "... and the player is told",
       "actor": "hero",
       "metric": "system_message_contains",
-      "text": "keystones cannot be used yet",
+      "text": "钥石暂时还不能使用",
       "equals": 1
     },
     {
@@ -223,7 +223,7 @@
       "label": "... and says how far keys go",
       "actor": "hero",
       "metric": "system_message_contains",
-      "text": "Keystones only go up to level 10",
+      "text": "钥石目前最高只能到 10 层",
       "equals": 1
     },
     {

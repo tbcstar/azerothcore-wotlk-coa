@@ -729,8 +729,8 @@ namespace
             return "Keystones only work on Mythic difficulty.";
         if (key->level > MaxKeystoneLevel())
         {
-            detail = Acore::StringFormat("{} for now. Edrim Skysong can lower your keystone.", MaxKeystoneLevel());
-            return "Keystones only go up to level";
+            detail = Acore::StringFormat("{} 层。埃德里姆·天歌可以为你降低钥石等级。", MaxKeystoneLevel());
+            return "钥石目前最高只能到";
         }
         if (Group* group = player->GetGroup())
         {
@@ -889,7 +889,6 @@ namespace
         ChatHandler(player->GetSession()).PSendSysMessage("你本周已获得 {}/{} 枚神话币。",
             weekly.coins + amount, cap);
     }
-
 
     // Item pools the caches and spoils draw from: the Mythic+ levels of the vanilla dungeon items (level 60 armor and
     // weapons whose description is @Mythic N@ and whose name and slot match a Mythic dungeon item, as the upgrade
@@ -1164,13 +1163,13 @@ namespace
                     ReplaceKeystone(player, run.keystoneItem, nextKey);
                     if (timed && newLevel == run.level)
                         ChatHandler(player->GetSession()).PSendSysMessage(
-                            "Mythic+: your keystone stays at level {}, the highest level for now.", newLevel);
+                            "神话+：你的钥石保持在 {} 层，这已是目前的最高层数。", newLevel);
                     else if (timed && newLevel < run.level)
                         ChatHandler(player->GetSession()).PSendSysMessage(
-                            "Mythic+: you finished in time, but the current release stage lowers your keystone to level {}.", newLevel);
+                            "神话+：你按时完成了，但当前开放阶段会把你的钥石降低到 {} 层。", newLevel);
                     else if (timed)
                         ChatHandler(player->GetSession()).PSendSysMessage(
-                            "Mythic+: keystone upgraded +{}, now level {}.", newLevel - run.level, newLevel);
+                            "神话+：钥石提升 +{}，现在为 {} 层。", newLevel - run.level, newLevel);
                     else
                         ChatHandler(player->GetSession()).PSendSysMessage(
                             "Mythic+: out of time, keystone drops to level {}.", newLevel);
@@ -1290,7 +1289,6 @@ namespace
         Ascension::BattleResurrection::StartMythicPlusRun(map);
         DungeonTuning::OnMythicPlusStart(map);
         ScaleForces(map->GetId(), uint32(map->GetDifficulty()), run);
-
 
         for (auto const& [spawnId, creature] : map->GetCreatureBySpawnIdStore())
         {
@@ -1875,7 +1873,7 @@ private:
     // Damage done BY the dungeon's creatures during a run.
     static float Factor(Unit* attacker, bool physical)
     {
-        if (!attacker || attacker->IsControlledByPlayer() || attacker->GetTypeId() != TYPEID_UNIT)
+        if (!attacker || attacker->IsControlledByPlayer() || !attacker->IsCreature())
             return 1.0f;
         Map* map = attacker->GetMap();
         if (!map || !map->IsDungeon())
@@ -2020,7 +2018,7 @@ public:
             return;
         if (!CanStartRuns())
         {
-            ChatHandler(player->GetSession()).SendSysMessage("Mythic+: keystones cannot be used yet.");
+            ChatHandler(player->GetSession()).SendSysMessage("神话+：钥石暂时还不能使用。");
             return;
         }
         uint32 item = spell && spell->m_CastItem ? spell->m_CastItem->GetEntry() : 0;

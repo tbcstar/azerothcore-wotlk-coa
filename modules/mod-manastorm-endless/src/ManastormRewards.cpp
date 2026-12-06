@@ -1480,7 +1480,7 @@ bool ManastormRewards::LoadState(
     if (!_loaded)
     {
         error =
-            "Manastorm reward policy is not loaded.";
+            "法力风暴奖励规则未载入。";
 
         return false;
     }
@@ -1505,7 +1505,7 @@ bool ManastormRewards::LoadState(
 
     if (!result)
     {
-        error = "Failed to query Manastorm reward state.";
+        error = "无法查询法力风暴奖励状态。";
         return false;
     }
 
@@ -1553,7 +1553,7 @@ bool ManastormRewards::LoadCachedState(
     if (!_loaded)
     {
         error =
-            "Manastorm reward policy is not loaded.";
+            "法力风暴奖励规则未载入。";
         return false;
     }
 

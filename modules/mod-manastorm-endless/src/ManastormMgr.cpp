@@ -7389,7 +7389,7 @@ bool ManastormMgr::OnPlayerEnterMap(Map* map, Player* player)
             segment.ObjectiveCreatureEntry);
 
         player->SendSystemMessage(
-            "Manastorm: stage ACTIVE. Instance transport succeeded.");
+            "法力风暴：阶段已激活，副本传送成功。");
     }
     SendClientState(player, run);
     if (run->GetState() == ManastormRunState::StageComplete)
@@ -10065,7 +10065,7 @@ void ManastormMgr::OnUnitDeath(
 
         FailRun(
             *run,
-            "Progression persistence failed.");
+            "进度保存失败。");
     }
 }
 
@@ -10101,7 +10101,7 @@ void ManastormMgr::CompleteStageAfterCommit(
                 activeRun->SetStageCompletionPending(false);
                 FailRun(
                     *activeRun,
-                    "Progression persistence failed.");
+                    "进度保存失败。");
             }
         }
 
@@ -10211,9 +10211,9 @@ void ManastormMgr::CompleteStageAfterCommit(
         if (member)
         {
             member->SendSystemMessage(
-                "Manastorm: objective complete. "
-                "Use the portal to continue now, or the next depth "
-                "will begin automatically in 5 seconds.");
+                "法力风暴：目标已完成。"
+                "现在使用传送门继续，或者 5 秒后"
+                "将自动开始下一深度。");
         }
     }
 }

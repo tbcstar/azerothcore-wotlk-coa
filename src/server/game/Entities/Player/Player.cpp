@@ -6296,9 +6296,11 @@ void Player::CheckAreaExploreAndOutdoor()
         return;
     }
 
-    // CoA's AreaTable assigns AreaBit values up to 5370, past the client's 64 explored-zone words
-    // (2048 bits); those areas can never be recorded, and logging once per grid step spammed the
-    // server log with tens of thousands of errors.
+    // CoA's AreaTable assigns AreaBit values up to 5370, but the 64-bit client mirrors
+    // PLAYER_EXPLORED_ZONES_1 with 128 words (4096 bits) at player offset 0x37D, the same field the
+    // core sends, so an area flagged beyond that can neither be recorded nor seen as explored.
+    // Logging once per grid step spammed the server log with tens of thousands of errors, so the
+    // startup audit in DBCStores.cpp reports these areas instead.
     uint32 const exploreFlag = areaEntry->exploreFlag;
 
     if (exploreFlag >= PLAYER_EXPLORED_ZONES_SIZE * 32)

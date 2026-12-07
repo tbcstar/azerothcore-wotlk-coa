@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <map>
+#include <string>
 
 typedef std::map<uint16, uint32> AreaFlagByAreaID;
 typedef std::map<uint32, uint32> AreaFlagByMapID;
@@ -426,6 +427,36 @@ void LoadDBCStores(std::string const& dataPath)
             if (area->zone == 0 && area->mapid != 0 && area->mapid != 1 && area->mapid != 530)
                 sAreaFlagByMapID.insert(AreaFlagByMapID::value_type(area->mapid, area->exploreFlag));
         }
+    }
+
+    // PLAYER_EXPLORED_ZONES_1 is 128 words in both the core (Player.h) and the 64-bit client's
+    // object mirror, so an explore flag past 4096 can never be recorded or shown as explored.
+    {
+        constexpr uint32 clientExploredZoneBits = 128 * 32;
+        uint32 flaggedAreas = 0;
+        uint32 sampleCount = 0;
+        std::string sampleAreas;
+        for (uint32 i = 0; i < sAreaTableStore.GetNumRows(); ++i)
+        {
+            AreaTableEntry const* area = sAreaTableStore.LookupEntry(i);
+            if (!area || area->exploreFlag < clientExploredZoneBits)
+                continue;
+
+            ++flaggedAreas;
+            if (area->area_level < 0 || sampleCount >= 16)
+                continue;
+
+            if (!sampleAreas.empty())
+                sampleAreas += ", ";
+            sampleAreas += std::to_string(area->ID);
+            ++sampleCount;
+        }
+
+        if (flaggedAreas)
+            LOG_WARN("server.loading",
+                     "AreaTable: {} areas use an explore flag at or past the client's {} explored-zone bits; "
+                     "their zones cannot show as explored (first areas: {})",
+                     flaggedAreas, clientExploredZoneBits, sampleAreas);
     }
 
     for (CharStartOutfitEntry const* outfit : sCharStartOutfitStore)

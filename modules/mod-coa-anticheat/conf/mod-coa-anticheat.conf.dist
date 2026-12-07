@@ -1,0 +1,148 @@
+[worldserver]
+
+#######################################################################################################################
+# CoA 反作弊（mod-coa-anticheat）
+#
+# 默认口径：只记录、不处罚。所有检测项各自独立开关与阈值，Action 语义统一：
+#   0 = 只记录（写 LOG_INFO("anticheat") 与 coa_anticheat_log 表）
+#   1 = 踢下线（需要 CoA.Anticheat.Punish.Enable = 1 才生效）
+#   2 = 封号（需要 CoA.Anticheat.Punish.Enable = 1 才生效）
+# 处罚总闸关闭时，所有 Action 一律退化为「只记录」，便于先观察再收紧。
+#######################################################################################################################
+
+# 模块总开关。0 = 所有钩子立即返回，不记录、不处罚（回滚用）。
+CoA.Anticheat.Enable = 1
+
+# GM 账号完全豁免（不检测、不记录）。默认 1。
+CoA.Anticheat.GMImmune = 1
+
+# 是否检测机器人账号。默认 0：mod-playerbots 机器人完全不检测，避免刷日志。
+# 打开后机器人仍只记录、永不处罚（机器人处罚在代码层被硬性禁止）。
+CoA.Anticheat.BotDetection = 0
+
+# 机器人账号名前缀，必须与 mod-playerbots 的 AiPlayerbot.RandomBotAccountPrefix 一致。
+CoA.Anticheat.BotAccountPrefix = "rndbot"
+
+# 登录/复活/角色载入后的检测宽限（秒），避开合法的大位移。
+CoA.Anticheat.LoginGraceSeconds = 20
+
+# 一次合法传送（副本进出、召唤、术士门、GM .tele 之后的客户端包）后的宽限（秒）。
+CoA.Anticheat.TeleportGraceSeconds = 6
+
+# 同一角色两次上报之间的最小间隔（秒），防止一条异常刷爆日志/数据库。
+CoA.Anticheat.ReportCooldownSeconds = 30
+
+# 是否写 acore_characters.coa_anticheat_log。0 = 只写日志文件。
+CoA.Anticheat.RecordToDatabase = 1
+
+# 处罚总闸。0 = 所有 Action 只记录（生产默认）；1 = 按各检测项的 Action 执行。
+CoA.Anticheat.Punish.Enable = 0
+
+# Action = 2 时使用的封号时长，BanMgr 语法（如 1d / 3h / 7d）。
+CoA.Anticheat.Punish.BanDuration = "1d"
+
+#######################################################################################################################
+# 移动速度：按服务器时间窗口累计 2D 位移，与服务器侧实时速度比较
+#   允许距离 = 速度 * 窗口 * (1 + 容差) + 速度 * 延迟 + 3 码
+#   连续 N 个窗口超限才上报（单窗口抖动不报）
+#######################################################################################################################
+CoA.Anticheat.Speed.Enabled = 1
+CoA.Anticheat.Speed.Tolerance = 0.35
+CoA.Anticheat.Speed.WindowMs = 1000
+CoA.Anticheat.Speed.MaxGapMs = 2000
+CoA.Anticheat.Speed.ConsecutiveWindows = 2
+CoA.Anticheat.Speed.Action = 0
+
+#######################################################################################################################
+# 瞬移：单包 3D 位移超过 MinStepYards
+#   不再按「累计距离/时间」比较（浮空坐骑、加速buff 会误报），改为
+#   ① 同一窗口内连续 MinBurstJumps 次大跳，或 ② 大跳后悬空超过 AirHeightYards 且没有任何飞行标志
+#######################################################################################################################
+CoA.Anticheat.Teleport.Enabled = 1
+CoA.Anticheat.Teleport.MinStepYards = 120.0
+CoA.Anticheat.Teleport.BurstWindowMs = 10000
+CoA.Anticheat.Teleport.MinBurstJumps = 2
+CoA.Anticheat.Teleport.AirHeightYards = 8.0
+CoA.Anticheat.Teleport.Action = 0
+
+#######################################################################################################################
+# 飞行：客户端上报 FLYING/ASCENDING，但服务器从未授权（AnticheatSetCanFlybyServer、CAN_FLY 标志、
+# 飞行光环、hover、ghost、DISABLE_GRAVITY 均为空），且离地超过 MinAirHeightYards
+#######################################################################################################################
+CoA.Anticheat.Fly.Enabled = 1
+CoA.Anticheat.Fly.MinAirHeightYards = 6.0
+CoA.Anticheat.Fly.ConsecutivePackets = 2
+CoA.Anticheat.Fly.Action = 0
+
+#######################################################################################################################
+# 水上行走：WATERWALKING 标志连续出现，且没有 SPELL_AURA_WATER_WALK / ghost / 飞行标志
+#######################################################################################################################
+CoA.Anticheat.WaterWalk.Enabled = 1
+CoA.Anticheat.WaterWalk.ConsecutivePackets = 3
+CoA.Anticheat.WaterWalk.Action = 0
+
+#######################################################################################################################
+# 攀爬：无跳跃/下落/游泳/飞行标志时，垂直上升超过 MinRiseYards 且水平位移小于垂直位移的 MaxHorizontalRatio 倍
+#######################################################################################################################
+CoA.Anticheat.Climb.Enabled = 1
+CoA.Anticheat.Climb.MinRiseYards = 2.5
+CoA.Anticheat.Climb.MaxHorizontalRatio = 0.6
+CoA.Anticheat.Climb.ConsecutivePackets = 3
+CoA.Anticheat.Climb.Action = 0
+
+#######################################################################################################################
+# 悬空：站立不动却离地超过 MinHeightYards，且持续 SustainMs 毫秒（无任何飞行/下落/水中标志）
+#######################################################################################################################
+CoA.Anticheat.Hover.Enabled = 1
+CoA.Anticheat.Hover.MinHeightYards = 8.0
+CoA.Anticheat.Hover.SustainMs = 4000
+CoA.Anticheat.Hover.Action = 0
+
+#######################################################################################################################
+# 地下/地图外：坐标非法（超出地图边界或非有限值），或 Z 低于该点地形最低高度减去容差
+# 核心自带的 under-map 击杀（MovementHandler）仍保留，本项只做记录，不替代它
+#######################################################################################################################
+CoA.Anticheat.UnderMap.Enabled = 1
+CoA.Anticheat.UnderMap.Tolerance = 2.0
+CoA.Anticheat.UnderMap.Action = 0
+
+#######################################################################################################################
+# 施法频率：每秒成功施法次数超过上限（spell spam / 自动连发）
+#######################################################################################################################
+CoA.Anticheat.SpellRate.Enabled = 1
+CoA.Anticheat.SpellRate.MaxCastsPerSecond = 8
+CoA.Anticheat.SpellRate.Action = 0
+
+#######################################################################################################################
+# 冷却绕过：同一法术冷却剩余时间不足 冷却 * Factor 却再次施放，连续 ConsecutiveCasts 次
+# 默认关闭：Ascension 自定义 CDR/刷新机制较多，先观察日志再决定是否打开
+#######################################################################################################################
+CoA.Anticheat.SpellCooldown.Enabled = 0
+CoA.Anticheat.SpellCooldown.MinCooldownMs = 5000
+CoA.Anticheat.SpellCooldown.Factor = 0.5
+CoA.Anticheat.SpellCooldown.ConsecutiveCasts = 2
+CoA.Anticheat.SpellCooldown.Action = 0
+
+#######################################################################################################################
+# 无消耗施法：OnPlayerSpellCast 时记录施法前能量与服务器计算出的消耗，下一个更新帧核对
+# 若能量没有减少到「施法前 - 消耗/2」以下，判定为未扣费
+#######################################################################################################################
+CoA.Anticheat.SpellNoCost.Enabled = 1
+CoA.Anticheat.SpellNoCost.MinPowerCost = 5
+CoA.Anticheat.SpellNoCost.Action = 0
+
+#######################################################################################################################
+# 移动序列/封包异常：客户端时间戳倒退（连续 2 次），或每秒移动包数量超过上限
+#######################################################################################################################
+CoA.Anticheat.MovementAck.Enabled = 1
+CoA.Anticheat.MovementAck.TimeToleranceMs = 2000
+CoA.Anticheat.MovementAck.MaxMovesPerSecond = 120
+CoA.Anticheat.MovementAck.Action = 0
+
+#######################################################################################################################
+# opcode 频率：每账号每秒入站封包数超过上限。
+# 注意：仅在核心启用 MOD_PLAYERBOTS 时该钩子存在（本仓库默认如此）
+#######################################################################################################################
+CoA.Anticheat.OpcodeFlood.Enabled = 1
+CoA.Anticheat.OpcodeFlood.MaxPacketsPerSecond = 250
+CoA.Anticheat.OpcodeFlood.Action = 0

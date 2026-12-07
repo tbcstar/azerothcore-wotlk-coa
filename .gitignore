@@ -129,6 +129,7 @@ __pycache__/
 #
 # ==================
 !/modules/mod-ascension/
+!/modules/mod-coa-anticheat/
 !/modules/mod-book-of-artisans/
 !/modules/mod-coa-challenges/
 !/modules/mod-worldforged-pickups/
@@ -153,6 +154,7 @@ __pycache__/
 !/modules/mod-coa-legendary-items/
 !/modules/mod-ethereal-bazaar/
 !/modules/mod-coa-qol/
+!/modules/mod-coa-weekend-xp/
 
 # Local Manastorm test runtime
 /ManastormTestRepack/

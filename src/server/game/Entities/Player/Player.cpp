@@ -6309,17 +6309,16 @@ void Player::CheckAreaExploreAndOutdoor()
     // Logging once per grid step spammed the server log with tens of thousands of errors, so the
     // startup audit in DBCStores.cpp reports these areas instead.
     uint32 const exploreFlag = areaEntry->exploreFlag;
+    uint32 const offset = exploreFlag / 32;
 
     if (exploreFlag >= PLAYER_EXPLORED_ZONES_SIZE * 32)
     {
         LOG_DEBUG("entities.player",
-            "Area {} explore bit {} at (X: {} Y: {}) points to field PLAYER_EXPLORED_ZONES_1 + {} ({} must be < {}); it stays unexplored.",
+            "Area {} explore bit {} at (X: {} Y: {}) points to field PLAYER_EXPLORED_ZONES_1 + {} (the offset must be < {}); it stays unexplored.",
             areaEntry->ID, areaEntry->exploreFlag, GetPositionX(), GetPositionY(),
-            offset, offset, PLAYER_EXPLORED_ZONES_SIZE);
+            offset, PLAYER_EXPLORED_ZONES_SIZE);
         return;
     }
-
-    uint32 const offset = exploreFlag / 32;
 
     uint32 val = (uint32)(1 << (areaEntry->exploreFlag % 32));
     uint32 currFields = GetUInt32Value(PLAYER_EXPLORED_ZONES_1 + offset);

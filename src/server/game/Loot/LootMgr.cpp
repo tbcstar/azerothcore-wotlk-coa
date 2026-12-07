@@ -31,6 +31,7 @@
 #include "SpellMgr.h"
 #include "Util.h"
 #include "World.h"
+#include <atomic>
 
 ServerConfigs const qualityToRate[] =
 {
@@ -1828,9 +1829,46 @@ void LootTemplate::Process(Loot& loot, LootStore const& store, uint16 lootMode, 
         }
 }
 
+namespace
+{
+    // CoA (coa-home-server#288): the quest drop scans follow a reference inside the table they started in, so a
+    // reference that leads back to a template on the same path (a chest whose Reference is its own entry) recursed
+    // until the stack overflowed, at startup in ObjectMgr::LoadGameObjectForQuests. Real chains are a few steps deep,
+    // so past this depth the scan stops, answers "no quest drop" and logs the loop once.
+    constexpr uint8 MAX_QUEST_DROP_REFERENCE_DEPTH = 16;
+    thread_local uint8 questDropReferenceDepth = 0;
+    std::atomic<bool> questDropLoopLogged{false};
+
+    class QuestDropReferenceDepth
+    {
+    public:
+        QuestDropReferenceDepth() { ++questDropReferenceDepth; }
+        ~QuestDropReferenceDepth() { --questDropReferenceDepth; }
+        QuestDropReferenceDepth(QuestDropReferenceDepth const&) = delete;
+        QuestDropReferenceDepth& operator=(QuestDropReferenceDepth const&) = delete;
+
+        [[nodiscard]] bool TooDeep() const
+        {
+            if (questDropReferenceDepth <= MAX_QUEST_DROP_REFERENCE_DEPTH)
+                return false;
+
+            if (!questDropLoopLogged.exchange(true))
+                LOG_ERROR("sql.sql", "Loot references go more than {} steps deep in one loot table, so a Reference leads "
+                    "back to an entry already on its path (for example a row whose Reference is its own Entry). That "
+                    "loot is treated as having no quest drop. Only the first loop is logged.",
+                    MAX_QUEST_DROP_REFERENCE_DEPTH);
+            return true;
+        }
+    };
+}
+
 // True if template includes at least 1 quest drop entry
 bool LootTemplate::HasQuestDrop(LootTemplateMap const& store) const
 {
+    QuestDropReferenceDepth depth;
+    if (depth.TooDeep())
+        return false;
+
     for (LootStoreItemList::const_iterator i = Entries.begin(); i != Entries.end(); ++i)
     {
         LootStoreItem* item = *i;
@@ -1865,6 +1903,10 @@ bool LootTemplate::HasQuestDrop(LootTemplateMap const& store) const
 // True if template includes at least 1 quest drop for an active quest of the player
 bool LootTemplate::HasQuestDropForPlayer(LootTemplateMap const& store, Player const* player) const
 {
+    QuestDropReferenceDepth depth;
+    if (depth.TooDeep())
+        return false;
+
     // Checking non-grouped entries
     for (LootStoreItemList::const_iterator i = Entries.begin(); i != Entries.end(); ++i)
     {

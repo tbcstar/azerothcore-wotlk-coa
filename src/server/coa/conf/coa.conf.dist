@@ -1557,3 +1557,26 @@ CoA.Ping.DurationMs = 5000
 CoA.Ping.ActionDurationMs = 4000
 # MaxPointDistance: yards from the sender within which a point ping is accepted.
 CoA.Ping.MaxPointDistance = 300
+
+# 新人公会「机器人服务中心」：玩家首次登录、机器人登录时，自动加入同一个跨阵营公会。
+# 首次登录由角色 at_login 的 FIRST 标记判定，该标记被核心消费后不再产生，所以退会的玩家不会被重新拉回；
+# 机器人每次登录都会检查，已经在别的公会时会被迁进新人公会。
+CoA.StarterGuild.Enable = 0
+# 公会名（UTF-8）；留空使用内置的「机器人服务中心」。
+CoA.StarterGuild.Name = "机器人服务中心"
+# 会长角色名（UTF-8）。启动时按名字在 characters 表中解析 guid 并设为会长；
+# 找不到该角色则记录 LOG_ERROR，本次启动不创建公会、不纠正会长，绝不退化成「第一个触发者」。
+CoA.StarterGuild.LeaderName = "王大宝"
+# 1 = 公会不存在时由会长本人（LeaderName）首次登录时创建；0 = 不自动创建，需事先在游戏里建好同名公会。
+CoA.StarterGuild.CreateMissing = 1
+# 1 = 机器人（账号前缀见 CoA.RandomBotAccountPrefix）每次登录时检查：没有公会则入会，已在别的公会则迁入。
+CoA.StarterGuild.Bots = 1
+# 1 = 玩家入会后收到一条系统欢迎语。
+CoA.StarterGuild.Welcome = 1
+# 1 = 启动自愈（默认）：把当前已在别的公会的机器人角色（账号 rndbot 前缀）迁进新人公会。
+# 只处理 rndbot 前缀账号的角色，不会碰真人；会跳过已在目标公会的角色，也会跳过「会长是真人」的公会。
+# 幂等，重复执行安全；离线角色改表安全，在线角色需要重新登录才看到新公会。
+# 0 = 关闭启动自愈，改用备用 SQL（data/sql/updates/pending_db_characters/rev_20261207_02_coa_starter_guild_bots.sql），
+# 该文件跨库 join acore_auth，必须先把库名改成线上实际的 auth 库名后才可执行。
+# 启动自愈与备用 SQL 不要同时使用。
+CoA.StarterGuild.MigrateExisting = 1

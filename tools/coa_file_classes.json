@@ -401,6 +401,7 @@
     "src/server/coa/CoAScriptLoader.h",
     "src/server/coa/CoASpellbook.cpp",
     "src/server/coa/CoASpellbook.h",
+    "src/server/coa/CoAStarterGuild.cpp",
     "src/server/coa/CoATestZoneBonus.cpp",
     "src/server/coa/CoATestZoneBonus.h",
     "src/server/coa/CoAVaults.cpp",

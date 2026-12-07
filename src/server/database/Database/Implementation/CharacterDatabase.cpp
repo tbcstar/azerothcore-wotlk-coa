@@ -491,6 +491,35 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     // 0: uint32, 1: uint32, 2: uint32
     PrepareStatement(CHAR_SEL_CHAR_DATA_FOR_GUILD, "SELECT name, level, class, gender, zone, account FROM characters WHERE guid = ?", CONNECTION_SYNCH);
 
+    // Starter guild: offline guild bootstrap and leadership repair
+
+    // 0: string
+    PrepareStatement(CHAR_SEL_CHARACTER_GUID_BY_NAME, "SELECT guid FROM characters WHERE name = ?", CONNECTION_SYNCH);
+    // 0: string
+    PrepareStatement(CHAR_SEL_GUILD_ID_LEADER_BY_NAME, "SELECT guildid, leaderguid FROM guild WHERE name = ?", CONNECTION_SYNCH);
+    // 0: uint32
+    PrepareStatement(CHAR_SEL_GUILD_MEMBER_BY_GUID, "SELECT guildid, `rank` FROM guild_member WHERE guid = ?", CONNECTION_SYNCH);
+    // 0: uint32, 1: string, 2: uint32, 3: string, 4: string, 5: uint32, 6: uint32, 7: uint32, 8: uint32, 9: uint32, 10: uint32, 11: uint64
+    PrepareStatement(CHAR_INS_GUILD_SYNCH,
+                     "INSERT INTO guild (guildid, name, leaderguid, info, motd, createdate, EmblemStyle, EmblemColor, BorderStyle, BorderColor, BackgroundColor, BankMoney) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", CONNECTION_SYNCH);
+    // 0: uint32, 1: uint8, 2: string, 3: uint32, 4: uint32
+    PrepareStatement(CHAR_INS_GUILD_RANK_SYNCH,
+                     "INSERT INTO guild_rank (guildid, rid, rname, rights, BankMoneyPerDay) VALUES (?, ?, ?, ?, ?)", CONNECTION_SYNCH);
+    // 0: uint32, 1: uint32, 2: uint8, 3: string, 4: string
+    PrepareStatement(CHAR_INS_GUILD_MEMBER_SYNCH, "INSERT INTO guild_member (guildid, guid, `rank`, pnote, offnote) VALUES (?, ?, ?, ?, ?)", CONNECTION_SYNCH);
+    // 0: uint32
+    PrepareStatement(CHAR_DEL_GUILD_MEMBER_SYNCH, "DELETE FROM guild_member WHERE guid = ?", CONNECTION_SYNCH);
+    // 0: uint8, 1: uint32
+    PrepareStatement(CHAR_UPD_GUILD_MEMBER_RANK_SYNCH, "UPDATE guild_member SET `rank` = ? WHERE guid = ?", CONNECTION_SYNCH);
+    // 0: uint32, 1: uint32
+    PrepareStatement(CHAR_UPD_GUILD_LEADER_SYNCH, "UPDATE guild SET leaderguid = ? WHERE guildid = ?", CONNECTION_SYNCH);
+    // 0: uint32, 1: uint32, 2: uint32
+    PrepareStatement(CHAR_SEL_GUILD_BANK_CONTENT_COUNT,
+                     "SELECT (SELECT COUNT(*) FROM guild_bank_item WHERE guildid = ?), "
+                     "(SELECT COUNT(*) FROM guild_bank_tab WHERE guildid = ?), "
+                     "(SELECT COUNT(*) FROM guild_bank_right WHERE guildid = ?)", CONNECTION_SYNCH);
+
     // Chat channel handling
     PrepareStatement(CHAR_INS_CHANNEL, "INSERT INTO channels(channelId, name, team, announce, lastUsed) VALUES (?, ?, ?, ?, UNIX_TIMESTAMP())", CONNECTION_ASYNC);
     PrepareStatement(CHAR_UPD_CHANNEL, "UPDATE channels SET announce = ?, password = ?, lastUsed = UNIX_TIMESTAMP() WHERE channelId = ?", CONNECTION_ASYNC);

@@ -530,11 +530,12 @@ void HandleQueryCategory(Player* player, WorldPacket& packet)
     for (ByteBuffer const& data : entries)
         sizes.push_back(data.size());
     std::vector<std::pair<std::size_t, std::size_t>> const pages = Pages(sizes, PAGE_BYTES);
-    for (std::size_t page = 0; page < pages.size(); ++page)
+    std::size_t const pageCount = std::max<std::size_t>(1, pages.size());
+    for (std::size_t page = 0; page < pageCount; ++page)
     {
-        auto const [first, last] = pages[page];
+        auto const [first, last] = page < pages.size() ? pages[page] : std::pair<std::size_t, std::size_t>{0, 0};
         WorldPacket response(SMSG_REQUEST_BUILD_DATAS_RESULT, PAGE_BYTES + 16);
-        response << "" << uint32(page) << uint32(pages.size()) << uint32(last - first);
+        response << "" << uint32(page) << uint32(pageCount) << uint32(last - first);
         for (std::size_t index = first; index < last; ++index)
             response.append(entries[index]);
         Send(player, response);

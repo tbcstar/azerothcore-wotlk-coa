@@ -27,6 +27,7 @@
 #include "AscensionBattleResurrectionWorldStates.h"
 #include "AscensionBazaarTokenReserve.h"
 #include "AscensionDisplayPatch.h"
+#include "AscensionWorldBossMap.h"
 #include "AscensionPooledVitality.h"
 #include "AscensionCosmeticPetTokens.h"
 #include "AscensionVanityOwnership.h"
@@ -1507,7 +1508,13 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
 
     // don't let enter battlegrounds without assigned battleground id (for example through areatrigger)...
     if (!InBattleground() && mEntry->IsBattlegroundOrArena())
-        return false;
+    {
+        if (!IsGameMaster())
+            return false;
+
+        if (FindMap() && !FindMap()->IsBattlegroundOrArena())
+            SetEntryPoint();
+    }
 
     // pussywizard: arena spectator, prevent teleporting from arena to instance/etc
     if (GetMapId() != mapid && IsSpectator() && mEntry->Instanceable())
@@ -6305,7 +6312,10 @@ void Player::CheckAreaExploreAndOutdoor()
 
     if (exploreFlag >= PLAYER_EXPLORED_ZONES_SIZE * 32)
     {
-        LOG_DEBUG("entities.player", "Area {} has explore flag {} outside the client field range; it stays unexplored.", areaId, exploreFlag);
+        LOG_DEBUG("entities.player",
+            "Area {} explore bit {} at (X: {} Y: {}) points to field PLAYER_EXPLORED_ZONES_1 + {} ({} must be < {}); it stays unexplored.",
+            areaEntry->ID, areaEntry->exploreFlag, GetPositionX(), GetPositionY(),
+            offset, offset, PLAYER_EXPLORED_ZONES_SIZE);
         return;
     }
 
@@ -14057,6 +14067,9 @@ void Player::SetMover(Unit* target)
 
 uint32 Player::GetCorpseReclaimDelay(bool pvp) const
 {
+    if (CoAIsWorldBossMap(GetMapId()))
+        return 0;
+
     if (pvp)
     {
         if (!sWorld->getBoolConfig(CONFIG_DEATH_CORPSE_RECLAIM_DELAY_PVP))
@@ -14076,7 +14089,7 @@ int32 Player::CalculateCorpseReclaimDelay(bool load)
 {
     Corpse* corpse = GetCorpse();
 
-    if (load && !corpse)
+    if (load && (!corpse || CoAIsWorldBossMap(GetMapId())))
         return -1;
 
     bool pvp = corpse ? corpse->GetType() == CORPSE_RESURRECTABLE_PVP : m_ExtraFlags & PLAYER_EXTRA_PVP_DEATH;

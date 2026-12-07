@@ -739,10 +739,10 @@ ChatLog.Enable = 0
 # 本服：控制台放到 Debug(5)，排错时 INFO/DEBUG 都能看到（启动横幅是 INFO，必须 >=4 才显示）；
 # 实际输出内容仍由各 Logger.* 自身的级别决定，当前最高只到 4(Info)，不会因此刷屏。
 Appender.Console=1,5,0
-Appender.Server=2,5,0,Server.log,w
+Appender.Server=2,5,1,Server.log,w
 Appender.Playerbots=2,5,0,Playerbots.log,w
 # Appender.GM=2,5,15,gm_%s.log
-Appender.Errors=2,2,0,Errors.log,w
+Appender.Errors=2,2,1,Errors.log,w
 # Appender.DB=3,5,0
 # Appender.Dev=2,5,0,Dev.log,a
 
@@ -773,8 +773,8 @@ Logger.network.kick=4,Console Server
 # 本服：玩家实体的进入/离开、载入与错误（INFO 及以上；DEBUG 级别的逐条明细仍不记录）。
 Logger.entities.player=4,Console Server
 # 本服：客户端自检告警（CMSG_ANTICHEAT_ALERT）也要进 Server.log；默认 root=2 只收 Error，WARN 会被丢弃。
-Logger.anticheat=3,Console Server
-Logger.sql.sql=2,Console Errors
+Logger.anticheat=4,Console Server
+Logger.sql.sql=4,Console Errors
 Logger.sql.updates=4,Console Server Errors
 Logger.sql=4,Console Server
 Logger.time.update=4,Console Server

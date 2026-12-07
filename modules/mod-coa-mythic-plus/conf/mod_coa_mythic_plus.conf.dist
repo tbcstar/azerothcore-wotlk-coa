@@ -26,9 +26,9 @@ MythicPlus.Enable = 1
 #                     Active runs continue when the stage changes. Timed runs award no keystone
 #                     above the current cap. ".mythic stage <n>" overrides this until the
 #                     next restart, ".mythic stage" goes back to the configured stage.
-#        Default:     0
+#        Default:     1 (this server: keystones and Edrim's upgrades up to level 10)
 
-MythicPlus.ReleaseStage = 0
+MythicPlus.ReleaseStage = 1
 
 #    MythicPlus.RequiredDifficulty
 #        Description: 可以启动钥石的地下城难度（0 普通，1 英雄，

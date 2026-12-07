@@ -373,13 +373,13 @@ public:
     static std::string ModeNames(uint8 modes)
     {
         if (DungeonMode::CoversAll(modes))
-            return "every mode";
+            return "所有难度";
         if (!modes)
-            return "no mode";
+            return "无难度";
 
         static constexpr std::array<std::pair<uint8, char const*>, 4> Names = { {
-            { DungeonMode::Normal, "Normal" }, { DungeonMode::Heroic, "Heroic" }, { DungeonMode::Mythic, "Mythic" },
-            { DungeonMode::Manastorm, "Manastorm" } } };
+            { DungeonMode::Normal, "普通" }, { DungeonMode::Heroic, "英雄" }, { DungeonMode::Mythic, "史诗" },
+            { DungeonMode::Manastorm, "法力风暴" } } };
         std::string names;
         for (auto const& [mode, name] : Names)
             if (modes & mode)

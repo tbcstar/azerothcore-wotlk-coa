@@ -2419,7 +2419,7 @@ public:
 
         // Hardware IDs of the account's latest login, shown to the same commanders as the IP
         if (sConfigMgr->GetOption<bool>("HWID.Enabled", true))
-            handler->PSendSysMessage("| Hardware IDs: {}", hardwareIds);
+            handler->PSendSysMessage("| 硬件 ID：{}", hardwareIds);
 
         // Output X. LANG_PINFO_CHR_LEVEL
         if (level != sWorld->getIntConfig(CONFIG_MAX_PLAYER_LEVEL))

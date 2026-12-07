@@ -581,4 +581,4 @@ Network.UseSocketActivation = 0
 #        the session: IP bans, last_ip, log lines and the in game address show the player
 #        instead of the relay.
 
-RelayServerSecret = "Xk7pQ2mR9tV4wZ8n"
+RelayServerSecret = ""

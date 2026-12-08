@@ -23,30 +23,29 @@
 ###################################################################################################
 
 #    CoAQol.StackSize.Enable
-#        Description: Whether item stack sizes are raised at startup.
-#        Default:     1 - (Enabled)
-#                     0 - (Disabled)
+#        Description: 是否在启动时提高物品堆叠上限。
+#        Default:     1 - (启用)
+#                     0 - (停用)
 CoAQol.StackSize.Enable = 1
 
 #    CoAQol.StackSize.Materials
-#        Description: Stack size given to the selected items. 0 or 1 changes nothing.
-#                     Values above 100000 are limited to 100000.
+#        Description: 给予所选物品的堆叠上限。0 或 1 不做任何更改。
+#                     超过 100000 的值会被限制为 100000。
 #        Default:     200
 CoAQol.StackSize.Materials = 200
 
 #    CoAQol.StackSize.ItemClasses
-#        Description: Comma-separated item classes raised to the stack size above.
-#                     7 is Trade Goods: ore, herbs, leather, cloth, meat, enchanting and
-#                     inscription materials, and similar. 3 is Gems. Empty selects no class.
+#        Description: 以逗号分隔、提高至上述堆叠上限的物品类别。
+#                     7 是商品：矿石、草药、皮革、布料、肉类、附魔与铭文材料等。3 是宝石。留空则不选择任何类别。
 #        Default:     "7"
 CoAQol.StackSize.ItemClasses = "7"
 
 #    CoAQol.StackSize.IncludedItems
-#        Description: Comma-separated item IDs raised regardless of class.
+#        Description: 以逗号分隔、无论类别一律提高堆叠上限的物品 ID。
 #        Default:     ""
 CoAQol.StackSize.IncludedItems = ""
 
 #    CoAQol.StackSize.ExcludedItems
-#        Description: Comma-separated item IDs that always keep their original stack size.
+#        Description: 以逗号分隔、始终保留原始堆叠上限的物品 ID。
 #        Default:     ""
 CoAQol.StackSize.ExcludedItems = ""

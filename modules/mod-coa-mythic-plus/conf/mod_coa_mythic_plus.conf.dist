@@ -105,7 +105,7 @@ MythicPlus.DefaultForces.Elite = 2
 MythicPlus.NoCreatureLoot = 1
 
 #    MythicPlus.DeathPenaltySeconds
-#        Description: Seconds every player death takes from the timer of a running key.
+#        Description: 每次玩家死亡从正在进行的钥石计时器中扣除的秒数。
 #        Default:     5
 
 MythicPlus.DeathPenaltySeconds = 5

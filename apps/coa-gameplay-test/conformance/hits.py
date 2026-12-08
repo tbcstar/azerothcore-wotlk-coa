@@ -53,6 +53,11 @@ TICKING_KINDS = frozenset(PERIODIC_KINDS.values()) | {TRIGGERED_WEAPON}
 HEAL_KINDS = frozenset({'heal', 'periodic_heal'})
 MODIFIER_AURAS = {341: 'damage', 136: 'heal', 79: 'damage', 118: 'heal'}
 MOD_DAMAGE_FROM_CASTER = 271
+ADD_PCT_MODIFIER = 108
+SPELLMOD_DAMAGE = 0
+IGNORE_CASTER_MODIFIERS_EX3 = 0x20000000
+KNOWN_AURA_SPELL_MODIFIERS = 'known_aura_spell_modifiers'
+SPELL_DAMAGE_MODIFIER = 'spell_damage'
 DAMAGE_TAKEN = 'damage_taken'
 CLASS_MASK_WORDS = 3
 MAGIC_SCHOOLS = range(1, 7)
@@ -70,6 +75,7 @@ CAST_MODEL_AURAS = 'model_auras'
 CAST_AURA_READS = 'cast_aura_reads'
 HIT_LOCATION_KEYS = ('map', 'x', 'y', 'z', 'o')
 WEAPON_SCHOOL_PERCENTS = 'weapon_school_percents'
+UNTOKENED_WEAPON_FLATS = 'untokened_weapon_flats'
 PLAIN_WEAPON_HITS = 'plain_weapon_hits'
 PLAIN_WEAPON_DAMAGE_PHRASE = re.compile(r'(?<!%\s)\bWeapon Damage\b')
 DRAIN_MS = 3000
@@ -84,7 +90,9 @@ ARMOR_LABEL = 'target armor'
 VIEW_LEVEL_LABEL = 'target view_level'
 FLOAT32 = struct.Struct('<f')
 BASE_MANA_FIELD = 'base_mana'
+BASE_ENERGY_FIELD = 'base_energy'
 POWER_MANA = 0
+POWER_ENERGY = 3
 SCRIPTED_HIT_FACTORS = 'scripted_hit_factors'
 SCRIPTED_HIT_FACTOR_KEYS = frozenset({'root', 'factor_per_consumed', 'consumed', 'source'})
 SCRIPTED_FACTOR = 'scripted_factor'
@@ -648,6 +656,61 @@ def taken_modifiers(records: Records, aura_ids: Sequence[int], level: int, hit_s
     return tuple(modifiers)
 
 
+def spell_damage_modifier_effects(records: Records, aura_ids: Sequence[int]) -> list[tuple[int, int, list[int]]]:
+    def spell(spell_id: int, name: str) -> int:
+        return int(records.field('Spell', spell_id, name) or 0)
+
+    found = []
+    for spell_id in dict.fromkeys(aura_ids):
+        for effect in EFFECTS:
+            if (spell(spell_id, f'Effect[{effect}]') != APPLY_AURA
+                    or spell(spell_id, f'EffectApplyAuraName[{effect}]') != ADD_PCT_MODIFIER
+                    or spell(spell_id, f'EffectMiscValue[{effect}]') != SPELLMOD_DAMAGE):
+                continue
+            mask = [spell(spell_id, f'EffectSpellClassMask[{effect * CLASS_MASK_WORDS + word}]')
+                    for word in range(CLASS_MASK_WORDS)]
+            if not any(mask):
+                raise Unmodelled(f'known aura {spell_id} effect {effect} is a damage spell modifier with no class '
+                                 f'mask, whose targets SpellInfo::IsAffectedBySpellMod reads from a named table')
+            found.append((spell_id, effect, mask))
+    return found
+
+
+def spell_damage_modifiers(class_file: dict, records: Records, aura_ids: Sequence[int], hit_spell: int,
+                           kind: str) -> tuple[Modifier, ...]:
+    if class_file.get(KNOWN_AURA_SPELL_MODIFIERS) is not True or kind in PERIODIC_KINDS.values():
+        return ()
+
+    def spell(spell_id: int, name: str) -> int:
+        return int(records.field('Spell', spell_id, name) or 0)
+
+    if spell(hit_spell, 'AttributesEx3') & IGNORE_CASTER_MODIFIERS_EX3:
+        return ()
+    known = set(class_file.get('known_auras', []))
+    family = spell(hit_spell, 'SpellFamilyName')
+    flags = [spell(hit_spell, f'SpellFamilyFlags[{word}]') for word in range(CLASS_MASK_WORDS)]
+    modifiers = []
+    for spell_id, effect, mask in spell_damage_modifier_effects(records, [aura for aura in aura_ids if aura in known]):
+        aura_family = spell(spell_id, 'SpellFamilyName')
+        if aura_family and (aura_family != family or not any(word & flag for word, flag in zip(mask, flags))):
+            continue
+        percent = effect_points(records, spell_id, effect, class_file['level'])
+        if percent:
+            modifiers.append(Modifier(spell_id=spell_id, effect_index=effect, aura=ADD_PCT_MODIFIER, percent=percent,
+                                      applies_to='heal' if kind in HEAL_KINDS else 'damage',
+                                      school_mask=spell(hit_spell, 'SchoolMask')))
+    return tuple(modifiers)
+
+
+def known_spell_damage_modifiers(class_file: dict, records: Records) -> list[tuple[Modifier, list[int]]]:
+    if class_file.get(KNOWN_AURA_SPELL_MODIFIERS) is not True:
+        return []
+    return [(Modifier(spell_id=spell_id, effect_index=effect, aura=ADD_PCT_MODIFIER,
+                      percent=effect_points(records, spell_id, effect, class_file['level']),
+                      applies_to=SPELL_DAMAGE_MODIFIER, school_mask=0), mask)
+            for spell_id, effect, mask in spell_damage_modifier_effects(records, class_file.get('known_auras', []))]
+
+
 def for_school(modifiers: Sequence[Modifier], school_mask: int) -> tuple[Modifier, ...]:
     return tuple(modifier for modifier in modifiers
                  if modifier.applies_to != 'damage' or modifier.school_mask & school_mask)
@@ -777,6 +840,7 @@ def rank_hit(class_file: dict, rank_id: int, caster: CasterStats, target: Target
     full_readout = read_tooltip(records.dbc, rank_id, caster)
     readout = full_readout if learned is None else Readout(
         [value for value in full_readout.values if value.spell_id != learned], full_readout.unreadable)
+    readout = with_untokened_weapon_flat(class_file, records, rank_id, facts.effects, readout, caster.level)
     description = records.field('Spell', rank_id, 'Description[enUS]') or ''
     composite = None
     if rank_id in class_file.get('weapon_school_hits', ()):
@@ -811,7 +875,8 @@ def rank_hit(class_file: dict, rank_id: int, caster: CasterStats, target: Target
     shown = readout
     if kind in PERIODIC_KINDS.values():
         shown = periodic_tick_readout(records, rank_id, caster, readout, indexes[0])
-    modifiers = for_school(aura_modifiers(records, auras, class_file['level']), school_mask)
+    modifiers = for_school(aura_modifiers(records, auras, class_file['level']), school_mask) + \
+        spell_damage_modifiers(class_file, records, auras, hit_spell, kind)
     flat_indexes = [index for index in indexes if facts.effects[index] in WEAPON_FLAT_EFFECTS]
     rolls = (rolled_values(records, rank_id, caster, shown, flat_indexes) if kind == 'weapon'
              else {} if kind in WEAPON_KINDS else rolled_values(records, rank_id, caster, shown, indexes))
@@ -945,6 +1010,26 @@ def with_literal_weapon_percent(class_file: dict, records: Records, rank_id: int
     return Readout([*readout.values, shown], readout.unreadable)
 
 
+def with_untokened_weapon_flat(class_file: dict, records: Records, rank_id: int, effects: Sequence[int],
+                               readout: Readout, level: int) -> Readout:
+    entry = class_file.get(UNTOKENED_WEAPON_FLATS, {}).get(str(rank_id))
+    if entry is None:
+        return readout
+    effect, source = entry.get('effect'), entry.get('source')
+    if set(entry) != {'effect', 'source'} or not isinstance(source, str) or not source.strip():
+        raise ValueError(f'{UNTOKENED_WEAPON_FLATS} {rank_id} names effect and a non-blank source, not {sorted(entry)}')
+    if type(effect) is not int or effect not in EFFECTS or effect >= len(effects):
+        raise ValueError(f'{UNTOKENED_WEAPON_FLATS} {rank_id} needs an effect index of the spell, not {effect!r}')
+    if effects[effect] not in WEAPON_FLAT_EFFECTS:
+        raise Unmodelled(f'{UNTOKENED_WEAPON_FLATS} {rank_id} effect {effect} is effect type {effects[effect]}, '
+                         f'not a flat weapon effect')
+    if any(value.effect_index == effect for value in readout.values):
+        raise Unmodelled(f'{rank_id} shows effect {effect} as a token, so {UNTOKENED_WEAPON_FLATS} cannot supply it')
+    points = effect_points(records, rank_id, effect, level)
+    shown = Displayed(f'{rank_id} effect {effect} points {points}', float(points), effect, 'flat', rank_id)
+    return Readout([*readout.values, shown], readout.unreadable)
+
+
 def script_weapon_part(readout: Readout, effects: Sequence[int], caster: CasterStats,
                        weapon: WeaponProfile | None) -> tuple[Readout, tuple[Distribution, float, list[str]] | None]:
     weapon_effects = [index for index, effect in enumerate(effects) if effect in WEAPON_EFFECTS]
@@ -979,7 +1064,8 @@ def script_weapon_only_model(class_file: dict, records: Records, facts: RankFact
         raise Unmodelled(f'script-cast spell {hit_spell} shows no weapon percent value')
     mitigation = spell_mitigation(records, hit_spell, weapon_effects[0], 'weapon', target, caster.level)
     modifiers = for_school(aura_modifiers(records, auras, class_file['level']),
-                           records.field('Spell', hit_spell, 'SchoolMask'))
+                           records.field('Spell', hit_spell, 'SchoolMask')) + \
+        spell_damage_modifiers(class_file, records, auras, hit_spell, 'weapon')
     return expected_hit(shown, facts.effects, weapon_attacker(records, hit_spell, caster), weapon_profile(class_file),
                         mitigation, aura_names=facts.aura_names, modifiers=modifiers, records=records,
                         rank_id=hit_spell)
@@ -1038,7 +1124,8 @@ def script_normalized_value_model(class_file: dict, records: Records, facts: Ran
     bonus = weapon_attacker(records, hit_spell, caster).ap / ATTACK_POWER_PER_DPS * weapon.normalized_speed
     passed = int(float32(points * factor)) if physical else int(points)
     roll = uniform(int(float32((weapon.min_damage + bonus) * factor)), int(float32((weapon.max_damage + bonus) * factor)))
-    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask), 'weapon')
+    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask) +
+                      spell_damage_modifiers(class_file, records, auras, hit_spell, 'weapon'), 'weapon')
     hit = done(mapped(roll, lambda damage: damage + passed), used)
     if unresisted and not physical:
         landed = hit
@@ -1069,7 +1156,8 @@ def creature_normalized_value_model(class_file: dict, records: Records, facts: R
         raise Unmodelled(f'creature {creature.entry} reads a weapon minimum of {creature.weapon_min:g}, not the '
                          f'modelled {low:g} (level x {creature.min_per_level:g} plus attack power {attack_power:g} / '
                          f'{ATTACK_POWER_PER_DPS:g}, times {creature.attack_time_ms} ms)')
-    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask), 'weapon')
+    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask) +
+                      spell_damage_modifiers(class_file, records, auras, hit_spell, 'weapon'), 'weapon')
     hit = done(mapped(uniform(int(low), int(high)), lambda damage: damage + int(points)), used)
     landed = hit if unresisted else mitigated(hit, spell_mitigation(
         records, hit_spell, facts.effects.index(NORMALIZED_WEAPON_DMG), 'weapon', target, caster.level))
@@ -1122,7 +1210,8 @@ def script_flat_then_percent_model(class_file: dict, records: Records, facts: Ra
     passed = int(float32(flat * factor))
     roll = uniform(int(float32((weapon.min_damage + bonus) * factor)),
                    int(float32((weapon.max_damage + bonus) * factor)))
-    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask), 'weapon')
+    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask) +
+                      spell_damage_modifiers(class_file, records, auras, hit_spell, 'weapon'), 'weapon')
     average = factor * ((weapon.min_damage + weapon.max_damage) / 2 + bonus)
     if percent_effect < flat_effect:
         hit = done(mapped(roll, lambda damage: int(float32(damage * percent / 100.0)) + passed), used)
@@ -1173,7 +1262,8 @@ def script_normalized_percent_model(class_file: dict, records: Records, facts: R
     percent, texts = fixed_value(readout, percent_effect, 'percent')
     bonus = weapon_attacker(records, hit_spell, caster).ap / ATTACK_POWER_PER_DPS * weapon.normalized_speed
     roll = uniform(int(float32(weapon.min_damage + bonus)), int(float32(weapon.max_damage + bonus)))
-    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask), 'weapon')
+    used = applicable(for_school(aura_modifiers(records, auras, class_file['level']), school_mask) +
+                      spell_damage_modifiers(class_file, records, auras, hit_spell, 'weapon'), 'weapon')
     hit = done(mapped(roll, lambda damage: int(float32(damage * percent / 100.0))), used)
     landed = mitigated(hit, spell_mitigation(records, hit_spell, percent_effect, 'weapon', target, caster.level))
     mean, sigma = moments(landed)
@@ -1232,7 +1322,8 @@ def script_hit_model(class_file: dict, tooltip_spell: int, hit_spell: int, caste
     mitigation = NO_MITIGATION if kind in HEAL_KINDS or unresisted else spell_mitigation(records, hit_spell,
                                                                                           indexes[0], kind, target,
                                                                                           caster.level)
-    modifiers = for_school(aura_modifiers(records, auras, class_file['level']), school_mask)
+    modifiers = for_school(aura_modifiers(records, auras, class_file['level']), school_mask) + \
+        spell_damage_modifiers(class_file, records, auras, hit_spell, kind)
     taken = taken_modifiers(records, taken_auras, class_file['level'], hit_spell)
     if level_points and weapon_part is not None:
         raise Unmodelled(f'level_points of {hit_spell} reads the points of its own school or heal effect only')
@@ -1517,6 +1608,19 @@ def base_mana_steps(class_file: dict, facts: RankFacts) -> list[dict]:
     return [{'action': 'set_power', 'actor': CASTER, 'power': POWER_MANA, 'value': base['value']}]
 
 
+def base_energy_steps(class_file: dict, facts: RankFacts) -> list[dict]:
+    base = class_file.get(BASE_ENERGY_FIELD)
+    if base is None or not facts.mana_cost_percentage or facts.power_type != POWER_ENERGY:
+        return []
+    if base.get('power') != POWER_ENERGY or type(base.get('value')) is not int or base['value'] <= 0:
+        raise ValueError(f'{BASE_ENERGY_FIELD} requires power {POWER_ENERGY} and a positive integer value')
+    cost = facts.mana_cost + base['value'] * facts.mana_cost_percentage // 100
+    if cost > base['value']:
+        raise ValueError(f'{BASE_ENERGY_FIELD} {base["value"]} is below the cost {cost} of ManaCost '
+                         f'{facts.mana_cost} + {facts.mana_cost_percentage}% of base energy')
+    return [{'action': 'set_power', 'actor': CASTER, 'power': POWER_ENERGY, 'value': base['value']}]
+
+
 def scripted_hit_factor_entry(class_file: dict, root: int) -> dict | None:
     entries = [entry for entry in class_file.get(SCRIPTED_HIT_FACTORS, []) if entry.get('root') == root]
     if not entries:
@@ -1684,7 +1788,7 @@ def hit_parts(class_file: dict, spell: ClassSpell, casts: int, rank_id: int | No
     if gate is not None:
         cast_fixtures = cast_fixtures + gate_fixture_steps(gate[0], stacks, label)
     cast_fixtures = (cast_fixtures + cast_aura_steps(class_file, rank_id) + base_mana_steps(class_file, hit.facts)
-                     + charge_steps)
+                     + base_energy_steps(class_file, hit.facts) + charge_steps)
     dual = dual_target_entry(class_file, rank_id) if not hostile else None
     if dual and model.kind != 'heal':
         raise ValueError(f'{rank_id} dual_target_effects needs a heal-kind model, got {model.kind!r}')

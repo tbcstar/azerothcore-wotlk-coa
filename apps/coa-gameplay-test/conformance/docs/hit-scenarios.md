@@ -134,7 +134,13 @@ Each server integer step is then applied to every possible hit, never as a toler
    `Unit::MeleeDamageBonusDone`, `Unit::SpellHealingBonusDone`): aura 341 for damage of its `EffectMiscValue`
    schools, aura 136 for healing, with the amount `SpellEffectInfo::CalcValue` gives at the class level (887007:
    -1 + int(50 x -0.4) + 1 = -20). Only the known auras whose `known_aura` measurement is 1 count, and the model lists
-   them (`Modifier`) by spell and effect;
+   them (`Modifier`) by spell and effect. With `known_aura_spell_modifiers: true` in the class file (opt-in, ADR
+   1659), a known aura's aura 108 effect with `EffectMiscValue` 0 (SPELLMOD_DAMAGE) also multiplies a direct hit
+   whose `SpellFamilyName` and `SpellFamilyFlags` its `EffectSpellClassMask` meets (`SpellInfo::IsAffected`;
+   `Player::ApplySpellMod` multiplies damage percent modifiers). Periodic amounts take SPELLMOD_DOT instead, and a hit
+   spell with `SPELL_ATTR3_IGNORE_CASTER_MODIFIERS` takes none. The manifest's `known_modifiers` carries such an
+   effect as an `applies_to: spell_damage` row with its `family` and `class_mask`, which the school-matched folds
+   (periodic amounts, talent deltas) leave out. Stormbringer 887004 effect 2: +10% on Arm of Thorim 567520 only;
 2. armor, `ceil(hit x kept)` (`Unit::CalcArmorReducedDamage`), or each partial-resist step `i` with its share,
    `hit - floor(hit x i / 10)` (`Unit::CalcAbsorbResist`), from `expected_mitigation` and its `resist_shares`.
 
@@ -319,6 +325,16 @@ entry for one rank, a missing reason or an entry that is not a positive integer 
 Tinker: Spanner Smash 805656 is listed with entry 6 (Kobold Vermin, Humanoid). The stock dummy 36 is Mechanical and
 every Smash on it is a critical hit, so the non-critical mean could not be read there; on entry 6 two runs read 284.46
 and 283.07 (41 hits each) against a model of 283.95, `ok`.
+
+## Untokened flat weapon effects (`untokened_weapon_flats`, ADR 1638)
+
+A class file may map a rank to `{"effect": n, "source": text}` in `untokened_weapon_flats` when a flat weapon effect
+(17, 58 or 121) has DBC points but no tooltip token: `hits.with_untokened_weapon_flat` adds the effect's points (base
+points, level points and a one-sided die; a rolled die stays unmodelled) as a displayed value of that effect. Keys other
+than `effect` and `source`, a blank source or an effect index the spell does not have are refused; an effect that is
+not a flat weapon effect, or one the tooltip already shows, is unmodelled. Ranks not listed are unchanged.
+
+Barbarian: Spite 520541 effect 0 (NORMALIZED_WEAPON_DMG, 1 point), cast by the volley aura of 707584.
 
 ## Learned weapon parts (`learned_hits`, ADR 0172)
 

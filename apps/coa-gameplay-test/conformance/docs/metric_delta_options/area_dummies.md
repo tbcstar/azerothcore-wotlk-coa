@@ -4,9 +4,15 @@
 adds creatures `area1`, `area2`, ... beside the entry's dummy: copies of the dummy fixture, each at its distance from
 the caster. Setup casts keep the dummy as their target, so an area spell can strike a marked dummy and unmarked ones
 in the same cast; the entry reads one of them through
-`fields.target` (`dummy`, `area1`, ...). An entry needs the dummy in its scenario.
+`fields.target` (`dummy`, `area1`, ...). An entry needs the dummy in its scenario. A setup cast can be made at an area
+dummy with [`setup_cast_targets`](setup_cast_targets.md) and the trigger cast with
+[`trigger_at_area`](trigger_at_area.md) (ADR 1676, provisional).
 
 Named point: `fixtures` (the extra creatures).
+
+`phase_auras` and `after_auras` may set an aura on or by an area dummy (ADR 1624): `on` or `by` is `area1`, `area2`,
+... up to the number of area dummies; without `area_dummies` the unit is refused. Surging Slash 705579 (Runemaster
+claim 199) stuns `area1` with Stun 2880 in the after phase to read that 803736 does not chain to a controlled enemy.
 
 Witch Hunter: Slayer's Mark 804068 (claim 351.1, Witch Hunter ADR 0024): Witchblight 681220 strikes three dummies;
 only the marked one gains the attacker bonus (`ap_melee_area`, `ap_melee_area_unmarked`, `ap_melee_area_control`).

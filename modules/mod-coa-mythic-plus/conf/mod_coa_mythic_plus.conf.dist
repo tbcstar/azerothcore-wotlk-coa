@@ -104,6 +104,12 @@ MythicPlus.DefaultForces.Elite = 2
 
 MythicPlus.NoCreatureLoot = 1
 
+#    MythicPlus.DeathPenaltySeconds
+#        Description: Seconds every player death takes from the timer of a running key.
+#        Default:     5
+
+MythicPlus.DeathPenaltySeconds = 5
+
 #    MythicPlus.CoinItem
 #    MythicPlus.CoinItem.TBC
 #    MythicPlus.CoinItem.WotLK
@@ -166,9 +172,10 @@ MythicPlus.Forces.ClearShare = 0.58
 #              乘到每次击杀的 forces 值上，用于直播视频显示不同的翼。
 #                     3320 影牙城堡 - 亡灵壁垒：到雷希戈尔为止为 18.63%，此处为 29.75%。
 #                     2038 厄运之槌 - 北：常规路线大约达到 70%；该翼所需的击杀数少 25%。
-#        Default:     "3320:0.626 2038:1.333"
+#                     2032 黑石塔下层：跳过巡逻后到最后首领约为 80%；该翼所需的击杀数少 5%。
+#        Default:     "3320:0.626 2038:1.333 2032:1.05"
 
-MythicPlus.Forces.WingFactor = "3320:0.626 2038:1.333"
+MythicPlus.Forces.WingFactor = "3320:0.626 2038:1.333 2032:1.05"
 
 #    MythicPlus.Health.Basis
 #    MythicPlus.Health.Offset

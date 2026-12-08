@@ -16,17 +16,17 @@
 MythicPlus.Enable = 1
 
 #    MythicPlus.ReleaseStage
-#        Description: How far Mythic+ is released when enabled.
-#                     0 - Mythic+ is off: no keystones drop and none can be used. Edrim Skysong
-#                         only says that he has nothing to offer yet.
-#                     1 - Mythic+ is on. Keystones and Edrim's item upgrades go up to level 10.
-#                     2 - up to level 20
-#                     3 - up to level 30
-#                     4 - up to level 40
-#                     Active runs continue when the stage changes. Timed runs award no keystone
-#                     above the current cap. ".mythic stage <n>" overrides this until the
-#                     next restart, ".mythic stage" goes back to the configured stage.
-#        Default:     1 (this server: keystones and Edrim's upgrades up to level 10)
+#        Description: 启用时史诗钥石地下城的开放进度。
+#                     0 - 关闭：不掉落钥石且无法使用。
+#                         艾德林·天空之歌 (Edrim Skysong) 只会说他目前没有什么可以提供给你的。
+#                     1 - 开启。钥石和艾德林的物品升级最高可达 10 级。
+#                     2 - 最高 20 级
+#                     3 - 最高 30 级
+#                     4 - 最高 40 级
+#                      当阶段改变时，正在进行中的挑战会继续。限时通关不会奖励超过当前上限的钥石。
+#                     ".mythic stage <n>" 命令可覆盖此项直到下次重启，
+#                     ".mythic stage" 恢复为配置文件中的阶段。
+#        Default:     1 (本服务器：钥石和艾德林的升级最高至 10 级)
 
 MythicPlus.ReleaseStage = 1
 
@@ -35,7 +35,7 @@ MythicPlus.ReleaseStage = 1
 #                     2 史诗）。-1 允许任意难度，用于测试。
 #        Default:     2
 
-MythicPlus.RequiredDifficulty = 2
+MythicPlus.RequiredDifficulty = 1
 
 #    MythicPlus.AllowInDungeonFinder
 #        Description: 地下城查找器队伍是否可以启动钥石。钥石是为
@@ -129,11 +129,11 @@ MythicPlus.Caches.WeeklyCap = 80
 
 #
 #    MythicPlus.Caps.StartWeek
-#        Description: The coin and cache caps add up: every week since this week adds one
-#                     WeeklyCap, and everything obtained since then counts against the total.
-#                     Calendar week (ISO 8601) followed by the two-digit year: 4826 is week 48
-#                     of 2026, 0127 week 1 of 2027. Caps follow the Tuesday of that week. 0
-#                     starts at the first week any character obtained coins or opened a cache.
+#        Description: 硬币和宝库上限会累加：自设定周以来的每一周都会增加一个 WeeklyCap（每周上限），
+#                     且自那时起获得的所有内容都会计入总量。
+#                     格式为日历周（ISO 8601）后跟两位数年份：4826 代表 2026 年第 48 周，
+#                     0127 代表 2027 年第 1 周。上限从那一周的周二开始计算。设为 0 
+#                     表示从任何角色首次获得硬币或打开宝库的那一周开始计算。
 #        Default:     0
 
 MythicPlus.Caps.StartWeek = 0

@@ -168,8 +168,5 @@ __pycache__/
 .dsh-memery/
 .dshwolf/
 
-# Local localization scratch space (scripts and intermediate data)
-.tmp-l10n/
-.tmp-race-port/
-.tmp-racial-client/
-.tmp-racial-desc/
+# Session temp directories at the repository root (scratch data, never committed)
+/.tmp-*/

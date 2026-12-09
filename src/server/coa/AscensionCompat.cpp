@@ -12530,9 +12530,6 @@ class aura_ascension_venomancer_sea_serpent_incarnation : public AuraScript
     }
 };
 
-  // Thin aliases for AscensionClassServiceBridge (see AscensionClassServiceBridge.h). The bridge itself
-  // must live outside this anonymous namespace to have external linkage; these wrappers keep the call
-  // through the service instance, which is the real budget-checked path used by the client commands.
   bool SwitchSpecializationForBridge(Player* player, uint32 specializationId)
   {
     return AscensionClassService::Instance().SwitchSpecialization(player, specializationId);
@@ -12924,8 +12921,6 @@ void AppendConfiguredClientConfigs(AscensionClientConfig& config) {
                                   config.Integers);
 }
 
-// External linkage for AscensionClassService, which otherwise stays private to this file's anonymous
-// namespace (see AscensionClassServiceBridge.h). Used by modules that need the real talent paths.
 namespace AscensionClassServiceBridge
 {
 bool SwitchSpecialization(Player* player, uint32 specializationId)

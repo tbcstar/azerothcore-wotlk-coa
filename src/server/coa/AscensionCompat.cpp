@@ -36,6 +36,7 @@
 #include "AscensionClassMechanics.h"
 #include "AscensionClassMechanics19To25.h"
 #include "AscensionClassMechanics26To32.h"
+#include "AscensionClassServiceBridge.h"
 #include "AscensionCoATalentData.h"
 #include "AscensionCoAConfig.h"
 #include "WorldSessionMgr.h"
@@ -12529,6 +12530,19 @@ class aura_ascension_venomancer_sea_serpent_incarnation : public AuraScript
     }
 };
 
+  // Thin aliases for AscensionClassServiceBridge (see AscensionClassServiceBridge.h). The bridge itself
+  // must live outside this anonymous namespace to have external linkage; these wrappers keep the call
+  // through the service instance, which is the real budget-checked path used by the client commands.
+  bool SwitchSpecializationForBridge(Player* player, uint32 specializationId)
+  {
+    return AscensionClassService::Instance().SwitchSpecialization(player, specializationId);
+  }
+
+  bool SetTalentRankForBridge(Player* player, AscensionCompatData::CoATalentEntry const& entry, uint32 rank,
+                              std::string& error)
+  {
+    return AscensionClassService::Instance().SetTalentRank(player, entry, rank, error);
+  }
 }
 
 bool AscensionIncarnation::HasActiveFormIncarnation(Player* player)
@@ -12908,6 +12922,22 @@ void AppendConfiguredClientConfigs(AscensionClientConfig& config) {
   AppendAscensionClientConfigList(ascensionCompatConfig.GetConfigValue<std::string>(
                                       AscensionCompatConfig::CLIENT_INTEGER_CONFIGS),
                                   config.Integers);
+}
+
+// External linkage for AscensionClassService, which otherwise stays private to this file's anonymous
+// namespace (see AscensionClassServiceBridge.h). Used by modules that need the real talent paths.
+namespace AscensionClassServiceBridge
+{
+bool SwitchSpecialization(Player* player, uint32 specializationId)
+{
+  return SwitchSpecializationForBridge(player, specializationId);
+}
+
+bool SetTalentRank(Player* player, AscensionCompatData::CoATalentEntry const& entry, uint32 rank,
+                   std::string& error)
+{
+  return SetTalentRankForBridge(player, entry, rank, error);
+}
 }
 
 void AddAscensionCompatScripts() {

@@ -57,6 +57,7 @@
     "src/server/coa/AscensionClassMechanics19To25.h",
     "src/server/coa/AscensionClassMechanics26To32.cpp",
     "src/server/coa/AscensionClassMechanics26To32.h",
+    "src/server/coa/AscensionClassServiceBridge.h",
     "src/server/coa/AscensionClassTuning.h",
     "src/server/coa/AscensionClassTuningData.h",
     "src/server/coa/AscensionClientDbcStream.cpp",

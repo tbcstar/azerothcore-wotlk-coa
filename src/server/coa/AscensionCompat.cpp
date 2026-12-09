@@ -549,7 +549,7 @@ public:
     SetConfigValue<bool>(AscensionCompatConfig::ENABLED,
                          "CoA.Enable", true);
     SetConfigValue<bool>(AscensionCompatConfig::LOG_CONSUMED_PACKETS,
-                         "CoA.LogConsumedPackets", true);
+                         "CoA.LogConsumedPackets", false);
     SetConfigValue<uint32>(AscensionCompatConfig::FIRST_EXTENSION_OPCODE,
                            "CoA.FirstExtensionOpcode", 0x051F);
     SetConfigValue<uint32>(AscensionCompatConfig::LAST_EXTENSION_OPCODE,

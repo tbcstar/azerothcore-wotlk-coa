@@ -240,7 +240,12 @@ void Manager::OnPacketReceived(WorldSession* session, WorldPacket const& packet)
     }
 
     ++bucket.count;
+
+    constexpr std::uint32_t minWindowMs = 500;
+    constexpr std::uint32_t minPackets = 20;
     std::uint32_t const elapsed = std::max(getMSTimeDiff(bucket.windowStart, now), 1u);
+    if (elapsed < minWindowMs || bucket.count < minPackets)
+        return;
     if (!Rules::ExceedsRate(bucket.count, elapsed, _settings.opcodeFlood.maxPacketsPerSecond))
         return;
 
@@ -745,7 +750,7 @@ void Manager::Report(Player* player, PlayerState& state, Kind kind, std::string 
     bool const bot = session != nullptr && IsBotAccount(accountId);
     Action const action = bot ? Action::Log : (_settings.punishEnable ? ActionFor(kind) : Action::Log);
 
-    LOG_INFO("anticheat", "detection={} account={} guid={} name={} map={} score={:.2f} bot={} action={} detail={}",
+    LOG_DEBUG("anticheat", "detection={} account={} guid={} name={} map={} score={:.2f} bot={} action={} detail={}",
              KindName(kind), accountId, player->GetGUID().GetCounter(), player->GetName(), player->GetMapId(), score,
              bot ? 1 : 0, ActionName(action), detail);
 

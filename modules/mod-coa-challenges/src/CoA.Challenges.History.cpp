@@ -32,7 +32,7 @@ namespace CoAChallenges
         }
 
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x596 ACTIVE_LIST to {}",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x596 ACTIVE_LIST to {}",
             player->GetName());
     }
 
@@ -324,7 +324,7 @@ namespace CoAChallenges
         WorldPacket data(SMSG_COA_CHALLENGE_FAILURE_ADDED, 128);
         AppendFailureRecord(data, player->GetName(), challengeID, level);
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x5A3 FAILURE_ADDED to {}: challengeID={} level={}",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x5A3 FAILURE_ADDED to {}: challengeID={} level={}",
             player->GetName(), challengeID, level);
     }
 
@@ -360,7 +360,7 @@ namespace CoAChallenges
         SeedPermaDeathFailureCache(guid, permaGen, hasPermaDeath);
 
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x5A2 FAILURE_LIST to {}",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x5A2 FAILURE_LIST to {}",
             player->GetName());
     }
 
@@ -431,7 +431,7 @@ namespace CoAChallenges
                 startTimes[i], completeTimes[i]);
 
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x5C7 COMPLETION_LIST to {}: challengeID={} level={} entries={}",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x5C7 COMPLETION_LIST to {}: challengeID={} level={} entries={}",
             player->GetName(), challengeID, level, names.size());
     }
 
@@ -519,7 +519,7 @@ namespace CoAChallenges
         }
 
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x597 COMPLETED_LIST to {}",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x597 COMPLETED_LIST to {}",
             player->GetName());
     }
 
@@ -634,7 +634,7 @@ namespace CoAChallenges
             AppendCriteriaEntry(data, e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], uint8(e[8]));
 
         session->SendPacket(&data);
-        LOG_INFO("module.coa_challenges", "Sent SMSG 0x599 CRITERIA_LIST to {}: {} entries",
+        LOG_DEBUG("module.coa_challenges", "Sent SMSG 0x599 CRITERIA_LIST to {}: {} entries",
             player->GetName(), entries.size());
     }
 

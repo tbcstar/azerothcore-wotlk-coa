@@ -1223,9 +1223,6 @@ std::vector<GuideEnchant> RecommendEnchants(Player* player, uint32 wanted)
 {
     if (!player || !Ready || !wanted)
         return {};
-    // The core owns the catalog and the apply path; a recommendation policy is not part of
-    // this fork yet. Returning an empty guide keeps bots deterministic and enchant-free
-    // until one is contributed (see the header comment).
     return {};
 }
 

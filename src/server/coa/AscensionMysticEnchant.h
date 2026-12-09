@@ -25,10 +25,6 @@ struct Collection
 
 bool ApplyGuide(Player* player, std::vector<GuideEnchant> const& guide, bool learnMissing = false);
 
-/// Best-effort guide recommendation for a character (mod-coa-playerbots). The core owns the
-/// catalog and the apply path, not a recommendation policy: this returns an empty guide until
-/// such a policy is contributed, so a fresh bot starts without mystic enchants rather than
-/// with arbitrary ones.
 std::vector<GuideEnchant> RecommendEnchants(Player* player, uint32 wanted);
 
 uint32 ClearActivePreset(Player* player);

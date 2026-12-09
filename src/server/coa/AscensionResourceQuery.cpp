@@ -27,10 +27,8 @@ std::vector<ResourceChannel> const& EmptyChannels()
     return empty;
 }
 
-// Native channel beyond the player's primary bar. Ascension's Reaper keeps its
-// Runic Power bar at a fixed power type rather than an aura stack.
 ResourceChannel const ReaperRunicPowerChannel = {true, std::uint8_t(POWER_RUNIC_POWER), 0, "Runic Power"};
-} // namespace
+}
 
 std::vector<ResourceChannel> const& GetResourceChannels(std::uint8_t classId)
 {
@@ -103,15 +101,13 @@ std::vector<ResourceGain> QueryAbilityResourceGains(
 }
 
 std::vector<AuraGate> QueryAbilityAuraGates(
-    std::uint8_t /*classId*/, std::uint32_t resolvedSpellId)
+    std::uint8_t, std::uint32_t resolvedSpellId)
 {
     std::vector<AuraGate> gates;
     SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(resolvedSpellId);
     if (!spellInfo)
         return gates;
 
-    // These are exactly the two caster-aura restrictions Spell::CheckCast already
-    // enforces, exposed so a consumer can avoid a cast that is already doomed.
     if (spellInfo->CasterAuraSpell)
         gates.push_back({spellInfo->CasterAuraSpell, false});
     if (spellInfo->ExcludeCasterAuraSpell)
@@ -142,19 +138,14 @@ ResourceState QueryAuraResourceState(Player* bot, std::uint32_t auraSpellId)
     return state;
 }
 
-std::uint32_t QueryMinionCapacityCost(Player* /*bot*/, std::uint32_t /*resolvedSpellId*/)
+std::uint32_t QueryMinionCapacityCost(Player*, std::uint32_t )
 {
-    // This fork's resource tables carry no minion-capacity cost rules; the
-    // Necromancer summons limit themselves through their own spell data. Keep the
-    // query honest instead of inventing a cost the server does not enforce.
     return 0;
 }
 
-MinionCapacityState QueryMinionCapacityState(Player* /*bot*/)
+MinionCapacityState QueryMinionCapacityState(Player*)
 {
-    // Advisory only: no summon tracker exists in this fork's core tables, so the
-    // consumers must not treat this as a hard gate.
     return {0, 3};
 }
 
-} // namespace AscensionCompatData
+}

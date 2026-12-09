@@ -3711,7 +3711,7 @@ bool UnlearnForReroll(Player* player, std::uint32_t entryId)
     return std::string_view(UnlearnWithScroll(player, entryId)) == UNLEARN_OK;
 }
 
-WildcardArchetypeResult ApplyArchetypeBuild(Player* player, std::uint32_t /*spec*/,
+WildcardArchetypeResult ApplyArchetypeBuild(Player* player, std::uint32_t ,
     std::uint32_t primaryStat, std::vector<std::pair<std::uint32_t, std::uint8_t>> const& spells,
     std::string const& buildId)
 {

@@ -72,7 +72,7 @@ Manastorm.Objective.NativeHighlight = 0
 #   8 = 无配装法术时隐藏配装浮出菜单
 #  15 = 以上全部
 # 客户端在 /reload 后会重新运行这些修复。
-Manastorm.ClientUIFixes = 0
+Manastorm.ClientUIFixes = 15
 
 # 原生机动性在模式 2 中自动覆盖所有 36 个列出的职业法术系。
 # 运行时辅助光环跟随当前混合内容，并在离开你的 Manastorm 阶段后被移除。

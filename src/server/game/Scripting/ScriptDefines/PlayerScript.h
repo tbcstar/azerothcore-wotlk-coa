@@ -282,6 +282,7 @@ enum PlayerHook
     PLAYERHOOK_ON_AFTER_TRADE_ITEM,
     PLAYERHOOK_ON_AFTER_TRADE_MONEY,
     PLAYERHOOK_ON_GET_QUEST_RACE_MASK,
+    PLAYERHOOK_ON_PETITION_OFFERED,
     PLAYERHOOK_END
 };
 
@@ -635,6 +636,9 @@ public:
     virtual void OnPlayerFirstLogin(Player* /*player*/) { }
 
     virtual void OnPlayerSetMaxLevel(Player* /*player*/, uint32& /*maxPlayerLevel*/) { }
+
+    // Called when a player is offered a guild/arena petition to sign (the Request Signature action)
+    virtual void OnPetitionOffered(Player* /*player*/, ObjectGuid /*petitionGuid*/) { }
 
     [[nodiscard]] virtual bool OnPlayerCanJoinInBattlegroundQueue(Player* /*player*/, ObjectGuid /*BattlemasterGuid*/, BattlegroundTypeId /*BGTypeID*/, uint8 /*joinAsGroup*/, GroupJoinBattlegroundResult& /*err*/) { return true; }
     virtual bool OnPlayerShouldBeRewardedWithMoneyInsteadOfExp(Player* /*player*/) { return false; }

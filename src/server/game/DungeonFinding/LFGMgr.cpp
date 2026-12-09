@@ -2561,6 +2561,15 @@ namespace lfg
         return state;
     }
 
+    uint32 LFGMgr::GetProposalIdForPlayer(ObjectGuid guid)
+    {
+        for (LfgProposalContainer::const_iterator it = ProposalsStore.begin(); it != ProposalsStore.end(); ++it)
+            if (it->second.players.find(guid) != it->second.players.end())
+                return it->first;
+
+        return 0;
+    }
+
     LfgState LFGMgr::GetOldState(ObjectGuid guid)
     {
         LfgState state;

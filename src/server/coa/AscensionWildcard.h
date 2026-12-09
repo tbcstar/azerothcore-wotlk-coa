@@ -436,6 +436,22 @@ std::optional<Scroll> ScrollToSpend(Scrolls const& scrolls, bool talent);
 BuildChoice CheckBuildUpload(std::vector<Slot> const& slots, std::uint32_t primaryStat,
     std::vector<AscensionCoATalentState::KnownEntry> const& upload);
 
+/// Result of applying a build-creator archetype to one character (mod-coa-playerbots).
+struct WildcardArchetypeResult
+{
+    bool Success = false;
+    std::string Reason;
+    std::uint32_t PrimaryStat = 0;
+    std::uint32_t AppliedSpells = 0;
+};
+
+/// Applies the build-creator archetype `buildId` to `player`: every listed spell is learned
+/// when the character meets its required level. Specialization and primary-stat settings are
+/// deliberately left alone -- the caller owns the spec switch and the stat setting.
+WildcardArchetypeResult ApplyArchetypeBuild(Player* player, std::uint32_t spec,
+    std::uint32_t primaryStat, std::vector<std::pair<std::uint32_t, std::uint8_t>> const& spells,
+    std::string const& buildId);
+
 std::uint32_t EndgameScrollClaimCost(std::uint32_t claim);
 
 std::uint32_t EndgameScrollClaimsCost(std::uint32_t claimed, std::uint32_t count);

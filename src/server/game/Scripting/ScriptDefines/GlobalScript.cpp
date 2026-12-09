@@ -125,7 +125,6 @@ void ScriptMgr::OnInstanceIdRemoved(uint32 instanceId)
 {
     CALL_ENABLED_HOOKS(GlobalScript, GLOBALHOOK_ON_INSTANCEID_REMOVED, script->OnInstanceIdRemoved(instanceId));
 }
-
 /**
  * @brief Called when any raid boss has their state updated (e.g. pull, reset, kill).
  * @details Careful checks for old- and newState are required, since it can fire multiple times and not only when combat starts/ends.
@@ -149,6 +148,16 @@ void ScriptMgr::OnBeforeSetBossState(uint32 id, EncounterState newState, Encount
 void ScriptMgr::AfterInstanceGameObjectCreate(Map* instance, GameObject* go)
 {
     CALL_ENABLED_HOOKS(GlobalScript, GLOBALHOOK_AFTER_INSTANCE_GAME_OBJECT_CREATE, script->AfterInstanceGameObjectCreate(instance, go));
+}
+
+void ScriptMgr::OnResolveLfgQueuePolicy(ObjectGuid const& guid, lfg::LfgQueuePolicy& policy)
+{
+    CALL_ENABLED_HOOKS(GlobalScript, GLOBALHOOK_ON_RESOLVE_LFG_QUEUE_POLICY, script->OnResolveLfgQueuePolicy(guid, policy));
+}
+
+bool ScriptMgr::HasLfgAutoFillProvider() const
+{
+    CALL_ENABLED_BOOLEAN_HOOKS_WITH_DEFAULT_FALSE(GlobalScript, GLOBALHOOK_HAS_LFG_AUTO_FILL_PROVIDER, script->HasLfgAutoFillProvider());
 }
 
 GlobalScript::GlobalScript(char const* name, std::vector<uint16> enabledHooks)

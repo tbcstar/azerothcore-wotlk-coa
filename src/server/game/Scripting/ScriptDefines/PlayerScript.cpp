@@ -483,6 +483,11 @@ bool ScriptMgr::OnPlayerShouldBeRewardedWithMoneyInsteadOfExp(Player* player)
     CALL_ENABLED_BOOLEAN_HOOKS_WITH_DEFAULT_FALSE(PlayerScript, PLAYERHOOK_SHOULD_BE_REWARDED_WITH_MONEY_INSTEAD_OF_EXP, script->OnPlayerShouldBeRewardedWithMoneyInsteadOfExp(player));
 }
 
+void ScriptMgr::OnPetitionOffered(Player* player, ObjectGuid petitionGuid)
+{
+    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_PETITION_OFFERED, script->OnPetitionOffered(player, petitionGuid));
+}
+
 void ScriptMgr::OnPlayerBeforeTempSummonInitStats(Player* player, TempSummon* tempSummon, uint32& duration)
 {
     CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_BEFORE_TEMP_SUMMON_INIT_STATS, script->OnPlayerBeforeTempSummonInitStats(player, tempSummon, duration));

@@ -1474,6 +1474,21 @@ void Guild::HandleBuyBankTab(WorldSession* session, uint8 tabId)
     HandleUnlockBankTab(session);
 }
 
+void Guild::EnsureFirstBankTab()
+{
+    if (_GetPurchasedTabsSize() == 0)
+        _CreateNewBankTab();
+}
+
+void Guild::EnsureRankBankRights(uint32 rankId, uint8 rights, uint32 slotsPerDay, uint32 moneyPerDay)
+{
+    if (rankId >= m_ranks.size())
+        return;
+
+    _SetRankBankTabRightsAndSlots(rankId, GuildBankRightsAndSlots(0, rights, slotsPerDay));
+    _SetRankBankMoneyPerDay(rankId, moneyPerDay);
+}
+
 bool Guild::HandleUnlockBankTab(WorldSession* session)
 {
     if (_GetPurchasedTabsSize() >= GUILD_BANK_MAX_TABS)
@@ -2734,6 +2749,11 @@ inline Item* Guild::_GetItem(uint8 tabId, uint8 slotId) const
     if (BankTab const* tab = GetBankTab(tabId))
         return tab->GetItem(slotId);
     return nullptr;
+}
+
+Item* Guild::GetBankItem(uint8 tabId, uint8 slotId) const
+{
+    return _GetItem(tabId, slotId);
 }
 
 inline void Guild::_RemoveItem(CharacterDatabaseTransaction trans, uint8 tabId, uint8 slotId)

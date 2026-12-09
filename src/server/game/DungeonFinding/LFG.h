@@ -43,6 +43,26 @@ namespace lfg
         PLAYER_ROLE_DAMAGE                           = 0x08
     };
 
+    /// How the queue should form a group for one player (resolved through
+    /// ScriptMgr::OnResolveLfgQueuePolicy, defaulting to the stock matchmaking behaviour).
+    enum class LfgCompositionMode : uint8
+    {
+        MATCHMAKING = 0,
+        BOT_FILL    = 1,
+    };
+
+    /// Per-queue policy returned to the LFG manager by the global script hook. The defaults
+    /// describe the stock behaviour, so a policy with no script handlers behaves exactly like
+    /// the unmodified dungeon finder.
+    struct LfgQueuePolicy
+    {
+        LfgCompositionMode compositionMode = LfgCompositionMode::MATCHMAKING;
+        bool bypassMatchmaking = false;
+        bool requireStandardRoles = false;
+        uint8 minPlayers = 0;
+        uint8 targetPlayers = 0;
+    };
+
     enum LfgUpdateType
     {
         LFG_UPDATETYPE_DEFAULT                       = 0,      // Internal Use

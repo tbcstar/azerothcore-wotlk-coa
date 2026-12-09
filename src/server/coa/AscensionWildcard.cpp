@@ -3710,6 +3710,27 @@ bool UnlearnForReroll(Player* player, std::uint32_t entryId)
 {
     return std::string_view(UnlearnWithScroll(player, entryId)) == UNLEARN_OK;
 }
+
+WildcardArchetypeResult ApplyArchetypeBuild(Player* player, std::uint32_t /*spec*/,
+    std::uint32_t primaryStat, std::vector<std::pair<std::uint32_t, std::uint8_t>> const& spells,
+    std::string const& buildId)
+{
+    if (!player)
+        return { false, "no player", 0, 0 };
+
+    std::uint32_t applied = 0;
+    for (auto const& [spellId, requiredLevel] : spells)
+    {
+        if (!spellId || player->GetLevel() < requiredLevel || player->HasSpell(spellId))
+            continue;
+        player->learnSpell(spellId, SPEC_MASK_ALL, false);
+        ++applied;
+    }
+
+    LOG_INFO("coa", "Wildcard archetype '{}' applied to {}: {} spells at level {}",
+        buildId, player->GetName(), applied, uint32(player->GetLevel()));
+    return { true, "applied", primaryStat, applied };
+}
 }
 
 void AddAscensionWildcardScripts()

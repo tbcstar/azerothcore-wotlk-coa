@@ -20,6 +20,7 @@
 
 #include "DatabaseEnvFwd.h"
 #include "DBCEnums.h"
+#include "LFG.h"
 #include "ObjectGuid.h"
 #include "ScriptObject.h"
 #include <map>
@@ -48,6 +49,8 @@ enum GlobalHook
     GLOBALHOOK_ON_BEFORE_SET_BOSS_STATE,
     GLOBALHOOK_AFTER_INSTANCE_GAME_OBJECT_CREATE,
     GLOBALHOOK_ON_SPELL_MOD_FAMILY_MASK,
+    GLOBALHOOK_ON_RESOLVE_LFG_QUEUE_POLICY,
+    GLOBALHOOK_HAS_LFG_AUTO_FILL_PROVIDER,
     GLOBALHOOK_END
 };
 
@@ -106,6 +109,14 @@ public:
 
     // Called when a gameobject is created by an instance
     virtual void AfterInstanceGameObjectCreate(Map* /*instance*/, GameObject* /*go*/) { }
+
+    // Called when the dungeon finder resolves how a queue for `guid` should be filled.
+    // Handlers set the mode and its constraints; untouched policies keep stock matchmaking.
+    virtual void OnResolveLfgQueuePolicy(ObjectGuid const& /*guid*/, lfg::LfgQueuePolicy& /*policy*/) { }
+
+    // True when a module provides its own dungeon-finder filler bots and the core should defer
+    // to it instead of assuming every queued character is a real player.
+    [[nodiscard]] virtual bool HasLfgAutoFillProvider() const { return false; }
 };
 
 #endif

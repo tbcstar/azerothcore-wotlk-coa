@@ -470,6 +470,8 @@ namespace lfg
         uint32 GetDungeon(ObjectGuid guid, bool asId = true);
         /// Get the map id of the current dungeon
         uint32 GetDungeonMapId(ObjectGuid guid);
+        /// Get the id of the proposal `guid` is currently part of, 0 when it is in none
+        uint32 GetProposalIdForPlayer(ObjectGuid guid);
         /// Get kicks left in current group
         uint8 GetKicksLeft(ObjectGuid gguid);
         /// Load Lfg group info from DB

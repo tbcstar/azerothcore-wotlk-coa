@@ -653,6 +653,9 @@ void WorldSession::HandleOfferPetitionOpcode(WorldPacket& recvData)
             data << uint32(0);                                  // there 0 ...
         }
 
+    // Notify scripts that this player was just offered the petition (bot auto-sign flow)
+    sScriptMgr->OnPetitionOffered(player, petitionguid);
+
     player->SendDirectMessage(&data);
 }
 

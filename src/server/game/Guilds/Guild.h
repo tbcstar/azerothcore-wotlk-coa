@@ -290,8 +290,12 @@ private:
 
 using SlotIds = std::set<uint8>;
 
+class BotMgr;
+
 class Guild
 {
+    // mod-coa-playerbots: bot guild deposit/withdraw/gather needs private Guild access.
+    friend class BotMgr;
 public: // pussywizard: public class Member
     // Class representing guild member
     class Member
@@ -688,6 +692,12 @@ public:
     uint32 GetId() const { return m_id; }
     ObjectGuid GetLeaderGUID() const { return m_leaderGuid; }
     uint8 GetBankTabCount() const { return _GetPurchasedTabsSize(); }
+    uint8 GetPurchasedTabsSize() const { return _GetPurchasedTabsSize(); }
+    Item* GetBankItem(uint8 tabId, uint8 slotId) const;
+    // Grants the guild its first bank tab and deposit rights for one rank when missing.
+    // Used by module-managed bot guilds so bot deposits are accepted by the bank code.
+    void EnsureFirstBankTab();
+    void EnsureRankBankRights(uint32 rankId, uint8 rights, uint32 slotsPerDay, uint32 moneyPerDay);
     std::string const& GetName() const { return m_name; }
     std::string const& GetMOTD() const { return m_motd; }
     std::string const& GetInfo() const { return m_info; }

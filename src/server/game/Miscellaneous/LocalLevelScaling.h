@@ -48,6 +48,11 @@ AC_GAME_API uint32 PersonalDamageHealthFor(Unit const* source, Unit const* targe
 inline std::atomic<bool> QuestEnabled{false};
 inline std::atomic<std::uint8_t> CreatureOffset{4};
 
+/// Minimum player level at which a character may use a flying mount under local level
+/// scaling. 0 = no extra level gate (the riding skill requirement is the real gate); a
+/// realm that scales zones can raise it. Exposed for modules (mod-coa-playerbots).
+inline std::atomic<std::uint32_t> FlightUnlockLevel{0};
+
 /// Whether a query response marks a quest on its curve with the client's scaling flag, which colours
 /// it "standard" instead of by level. Off by default: live quest caches never carried the flag.
 inline std::atomic<bool> QuestClientScalingFlag{false};

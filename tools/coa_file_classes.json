@@ -245,6 +245,8 @@
     "src/server/coa/AscensionRemovedSpellActionBars.h",
     "src/server/coa/AscensionRenewalContributions.h",
     "src/server/coa/AscensionResilientConstitution.cpp",
+    "src/server/coa/AscensionResourceQuery.cpp",
+    "src/server/coa/AscensionResourceQuery.h",
     "src/server/coa/AscensionResourceTalents.cpp",
     "src/server/coa/AscensionRestingBuff.cpp",
     "src/server/coa/AscensionRoamingCreatureGrids.cpp",

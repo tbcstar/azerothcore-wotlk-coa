@@ -5382,6 +5382,8 @@ void Player::RepopAtGraveyard()
     if (!sScriptMgr->OnPlayerCanRepopAtGraveyard(this))
         return;
 
+    clearResurrectRequestData();
+
     // Such zones are considered unreachable as a ghost and the player must be automatically revived
     // Xinef: Get Transport Check is not needed
     if ((!IsAlive() && zone && zone->flags & AREA_FLAG_NEED_FLY) /*|| GetTransport()*/ || GetPositionZ() < GetMap()->GetMinHeight(GetPositionX(), GetPositionY()))
@@ -13986,6 +13988,8 @@ void Player::ResurectUsingRequestData()
     SetPower(POWER_ENERGY, GetMaxPower(POWER_ENERGY));
 
     SpawnCorpseBones();
+
+    clearResurrectRequestData();
 }
 
 void Player::SetClientControl(Unit* target, bool allowMove, bool packetOnly /*= false*/)

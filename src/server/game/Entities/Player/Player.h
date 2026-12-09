@@ -1899,6 +1899,8 @@ public:
     void UpdatePotionCooldown(Spell* spell = nullptr);
     void AtExitCombat() override;
 
+    static constexpr uint32 RESURRECT_REQUEST_TIMEOUT = 60000;
+
     void setResurrectRequestData(ObjectGuid guid, uint32 mapId, float X, float Y, float Z, uint32 health, uint32 mana)
     {
         m_resurrectGUID = guid;
@@ -1908,6 +1910,7 @@ public:
         m_resurrectZ = Z;
         m_resurrectHealth = health;
         m_resurrectMana = mana;
+        m_resurrectRequestTimer = guid ? RESURRECT_REQUEST_TIMEOUT : 0;
     }
     void clearResurrectRequestData() { setResurrectRequestData(ObjectGuid::Empty, 0, 0.0f, 0.0f, 0.0f, 0, 0); }
     [[nodiscard]] bool isResurrectRequestedBy(ObjectGuid guid) const { return m_resurrectGUID && m_resurrectGUID == guid; }
@@ -3109,6 +3112,7 @@ protected:
     uint32 m_resurrectMap;
     float m_resurrectX, m_resurrectY, m_resurrectZ;
     uint32 m_resurrectHealth, m_resurrectMana;
+    uint32 m_resurrectRequestTimer;
 
     WorldSession* m_session;
 

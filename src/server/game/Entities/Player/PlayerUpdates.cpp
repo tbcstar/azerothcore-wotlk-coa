@@ -426,6 +426,14 @@ void Player::Update(uint32 p_time)
     else
         m_hostileReferenceCheckTimer -= p_time;
 
+    if (m_resurrectRequestTimer)
+    {
+        if (m_resurrectRequestTimer <= p_time)
+            clearResurrectRequestData();
+        else
+            m_resurrectRequestTimer -= p_time;
+    }
+
     // we should execute delayed teleports only for alive(!) players
     // because we don't want player's ghost teleported from graveyard
     // xinef: so we store it to the end of the world and teleport out of the ass

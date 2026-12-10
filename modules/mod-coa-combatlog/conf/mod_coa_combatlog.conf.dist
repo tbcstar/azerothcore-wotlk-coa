@@ -1,99 +1,98 @@
 ###################################################################################################
 #  mod-coa-combatlog
 #
-#  Server-side combat logging. Every eligible dungeon, raid or world boss instance writes one
-#  NDJSON v1 ("coaclog" v1) stream: instance metadata, player rosters (class, specialization,
-#  role, item level, guild, talents, gear), creatures, encounters, Mythic+ runs and combat events.
-#  Logging is off by default; with CoaCombatLog.Enable = 0 the core combat log hooks never fire.
-#  All keys are read again by ".reload config".
+#  服务端战斗日志。每个符合条件的 5 人地下城、团队副本或世界首领实例都会写入一个
+#  NDJSON v1 ("coaclog" v1) 数据流：包含实例元数据、玩家名单（职业、专精、
+#  角色定位、物品等级、公会、天赋、装备）、生物信息、遭遇战、史诗钥石（Mythic+）记录以及战斗事件。
+#  日志默认关闭；当 CoaCombatLog.Enable = 0 时，核心的战斗日志钩子永远不会触发。
+#  所有配置项均支持通过 ".reload config" 重新读取。
 ###################################################################################################
 
 [worldserver]
 
 #    CoaCombatLog.Enable
-#        Description: Turn server-side combat logging on or off. Turning it off with ".reload config"
-#                     stops logging on every active instance at once. Turning it on applies to
-#                     instances created afterwards and to instances a player enters afterwards.
-#        Default:     0 - Off
-#                     1 - On
+#        描述：开启或关闭服务端战斗日志。通过 ".reload config" 将其关闭时，
+#              会立即停止所有活跃实例的日志记录。将其开启时，适用于
+#              之后创建的实例以及玩家之后进入的实例。
+#        默认值：     0 - 关闭
+#                     1 - 开启
 
 CoaCombatLog.Enable = 0
 
 #    CoaCombatLog.LogDungeons
-#        Description: Log 5-player dungeons whose spawn mode is at least DungeonMinSpawnMode.
-#        Default:     1
+#        描述：记录刷新模式（难度）至少为 DungeonMinSpawnMode 的 5 人地下城。
+#        默认值：     1
 
 CoaCombatLog.LogDungeons = 1
 
 #    CoaCombatLog.LogRaids
-#        Description: Log raid instances listed in RaidMapIds.
-#        Default:     1
+#        描述：记录在 RaidMapIds 中列出的团队副本实例。
+#        默认值：     1
 
 CoaCombatLog.LogRaids = 1
 
 #    CoaCombatLog.LogWorldBosses
-#        Description: Log the world boss maps listed in WorldBossMapIds, whatever their map type.
-#        Default:     1
+#        描述：记录在 WorldBossMapIds 中列出的世界首领地图，无论其地图类型是什么。
+#        默认值：     1
 
 CoaCombatLog.LogWorldBosses = 1
 
 #    CoaCombatLog.DungeonMinSpawnMode
-#        Description: Lowest dungeon spawn mode that is logged: 0 Normal, 1 Heroic, 2 Mythic (Mythic 0 and
-#                     Mythic+). The default leaves Normal dungeons out.
-#        Default:     1
+#        描述：被记录的地下城最低刷新模式（难度）：0 普通，1 英雄，2 史诗（包含史诗 0 和史诗钥石）。
+#              默认值不包含普通难度地下城。
+#        默认值：     1
 
-CoaCombatLog.DungeonMinSpawnMode = 1
+CoaCombatLog.DungeonMinSpawnMode = 2
 
 #    CoaCombatLog.RealmName
-#        Description: Realm name written in every log ("realm") and, lowercased to ASCII letters, digits and
-#                     dashes (at most 32 characters), at the start of every instance id ("uid").
-#        Default:     "Conquest of Azeroth"
+#        描述：写入每条日志（"realm" 字段）的服务器名称，并将其转换为小写 ASCII 字母、数字和
+#              连字符（最多 32 个字符），置于每个实例 ID（"uid"）的开头。
+#        默认值：     "Conquest of Azeroth"
 
-CoaCombatLog.RealmName = "Conquest of Azeroth"
+CoaCombatLog.RealmName = "时砂回响"
 
 #    CoaCombatLog.SpoolDir
-#        Description: Directory of the local spool (active/, ready/, failed/). A relative path is relative
-#                     to the worldserver working directory.
-#        Default:     "combatlogs"
+#        描述：本地缓冲池目录（包含 active/、ready/、failed/ 子目录）。相对路径
+#              是相对于 worldserver 的工作目录。
+#        默认值：     "combatlogs"
 
 CoaCombatLog.SpoolDir = "combatlogs"
 
 #    CoaCombatLog.SpoolMaxBytes
-#        Description: Size cap of the spool in bytes. The oldest ready archives are evicted beyond it.
-#        Default:     5368709120 - 5 GiB
+#        描述：缓冲池的大小上限（字节）。超出限制时，最旧的 ready 归档文件会被驱逐删除。
+#        默认值：     5368709120 - 5 GiB
 
 CoaCombatLog.SpoolMaxBytes = 5368709120
 
 #    CoaCombatLog.FlushIntervalMs
-#        Description: Longest time in milliseconds before buffered events are written to the spool.
-#        Default:     2000
+#        描述：缓冲事件写入缓冲池之前的最长等待时间（毫秒）。
+#        默认值：     2000
 
 CoaCombatLog.FlushIntervalMs = 2000
 
 #    CoaCombatLog.QueueCapacity
-#        Description: Events buffered in memory per instance. Events beyond it are dropped and counted,
-#                     combat is never slowed down.
-#        Default:     32768
+#        描述：每个实例在内存中缓冲的事件数量上限。超出限制的事件将被丢弃并计数，
+#              战斗过程绝不会被拖慢。
+#        默认值：     32768
 
 CoaCombatLog.QueueCapacity = 32768
 
 #    CoaCombatLog.WorldBossMapIds
-#        Description: Comma separated world boss map ids. Their encounters start when the world boss is
-#                     first engaged and end when it dies (kill) or resets (wipe).
-#        Default:     "880,881,882,883,884,889,890"
+#        描述：逗号分隔的世界首领地图 ID。当世界首领首次被攻击时，其遭遇战记录开始；
+#              当它死亡（击杀）或重置（团灭）时记录结束。
+#        默认值：     "880,881,882,883,884,889,890"
 
 CoaCombatLog.WorldBossMapIds = "880,881,882,883,884,889,890"
 
 #    CoaCombatLog.RaidMapIds
-#        Description: Comma separated raid map ids that are logged. Empty logs every raid.
-#        Default:     "249,309,409,469,509,531,533"
+#        描述：逗号分隔的、需要记录日志的团队副本地图 ID。留空则表示记录所有团队副本。
+#        默认值：     "249,309,409,469,509,531,533"
 
 CoaCombatLog.RaidMapIds = "249,309,409,469,509,531,533"
 
 #    CoaCombatLog.MinSignificantEvents
-#        Description: An instance log is kept only with at least this many significant events (encounter
-#                     starts, and damage dealt by players or their pets to creatures that are not critters
-#                     or totems). Smaller logs are discarded.
-#        Default:     1
+#        描述：只有当实例日志包含至少这么多“重要事件”时才会被保留（重要事件指：遭遇战
+#              开始，以及玩家或其宠物对非小动物、非图腾生物造成的伤害）。低于此数值的日志将被丢弃。
+#        默认值：     1
 
 CoaCombatLog.MinSignificantEvents = 1

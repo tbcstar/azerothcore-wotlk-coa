@@ -1470,6 +1470,7 @@ public:
 
     // name with valid structure and symbols
     static uint8 CheckPlayerName(std::string_view name, bool create = false);
+    static uint32 GetMaxQuestRequiredSkillPoints();
     static PetNameInvalidReason CheckPetName(std::string_view name);
     static bool IsValidCharterName(std::string_view name);
     static bool IsValidChannelName(std::string const& name);

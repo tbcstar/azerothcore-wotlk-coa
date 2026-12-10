@@ -168,6 +168,11 @@ __pycache__/
 .dsh-memery/
 .dshwolf/
 
+# DSH local scratch artifacts (tool payload dumps, crash-repro worktree; never committed)
+client-crash-repro/
+_mem.json
+%SystemDrive%/
+
 # Session temp directories at the repository root (scratch data, never committed)
 /.tmp-*/
 

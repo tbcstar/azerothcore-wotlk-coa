@@ -23,6 +23,10 @@ The no-argument command retains broad SQL checks and resolves a locally availabl
 
 ## Verification and updater semantics
 
+- The updater applies pending files in filename order, and a later file wins. Two files that write the same row
+  (`DELETE` + `INSERT` on the same id or table) therefore have a deterministic owner: the lexicographically later
+  name. Give one file the row and never repeat it in another, especially for `zz_`-prefixed files, which sort after
+  every `rev_` file. A duplicate in the later file silently reverts the earlier file's text.
 - During authorized runtime validation, apply migrations through the normal server updater; do not manually
   apply the same SQL as well. Verify affected rows and the migration's recorded name/hash.
 - `updates.state = PENDING` can describe an already applied pending-directory migration. Inspect its recorded

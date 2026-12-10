@@ -231,6 +231,61 @@ Startup, scenario, shutdown and copy operations have timeouts. An interrupted ru
 performs the same cleanup. A hard termination or cleanup failure can leave schemas and a cache lease behind.
 Inspect `summary.json` and the lease before removing any leftovers.
 
+## Running on a shared test server
+
+A dedicated test machine that already has a built worldserver can run scenarios without a CMake toolchain in the
+gameplay run. Point the settings file at absolute paths and keep the module-config directory separate from the
+live server's `modules/`:
+
+```json
+{
+  "build_directory": "/home/wow/acore/build",
+  "worldserver": "/home/wow/acore/build/src/server/apps/worldserver",
+  "worldserver_config": "/home/wow/acore/gameplay-etc/worldserver.conf",
+  "server_modules_dir": "/home/wow/acore/gameplay-etc/modules",
+  "mysql": "/usr/bin/mysql",
+  "mysqldump": "/usr/bin/mysqldump",
+  "dbc_directory": "/home/wow/acore/data/dbc",
+  "modules_config_dir": "/home/wow/acore/env/dist/etc/modules"
+}
+```
+
+`gameplay-etc/modules` must exist and hold no `.conf` files (`mkdir -p gameplay-etc/modules`). Copy the live
+`worldserver.conf` unchanged; `modules_config_dir` points at the live installation's directory, whose `.conf`
+files the runner copies in and removes afterwards. Before running, confirm the binaries are the ones you built and
+that nobody restarted the service under you (`sha256sum env/dist/bin/worldserver`,
+`pgrep -af 'bin/worldserver$'`).
+
+A scenario that logs out and back in (`relog`) should run first, on its own:
+
+```
+python3 -B tools/verify_all.py --settings verify-settings.json --stages build,gameplay \
+  --scenario mage-water-elemental-autocast-persists-28561
+```
+
+`--stages build,gameplay` rebuilds first; add `--stages gameplay` to skip the build once the binary is current.
+One scenario per invocation keeps failures attributable; pass another name for the next one:
+
+```
+python3 -B tools/verify_all.py --settings verify-settings.json --stages gameplay \
+  --scenario guardian-pet-teleport-follow-28400
+```
+
+Results land in `.cache/verify-all/<timestamp>/`: `report.json` (per-stage outcome), `gameplay/gameplay.json`
+(per-case results and failing steps) and `gameplay.log` (runner output). The runner needs a MySQL user allowed to
+create and drop `coa_test_%` schemas; an `acore_test` user with only `ALL on acore_test_*` fails at
+`ERROR 1044 (42000) ... to database 'coa_test_…'`.
+
+Two boundaries are necessarily manual. `scale-aura-survives-display-change-28173` covers the player side; morphing
+a pet from the console is not a harness operation, so check the pet side in the client (`.morph` on the selected
+unit, then re-apply the scale aura). `quest-required-skill-points-at-cap-28434` asserts the takeable state at the
+level cap from `quest_template`; the `RequiredSkillPoints > 300` load-time path in the client's quest log still
+needs a client check.
+
+Write scenario JSON with Python (`open(path, "w", encoding="utf-8")`). PowerShell `Set-Content -Encoding utf8`
+writes a BOM; `run.py validate` accepts it but `verify_all.py` fails with
+`Unexpected UTF-8 BOM (decode using utf-8-sig)`. The runner does not strip BOMs.
+
 ## Reusing the world database
 
 Reuse is the default. Each case still gets fresh accounts/characters, so inventory, talents, quests and other

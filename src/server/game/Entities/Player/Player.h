@@ -2656,6 +2656,7 @@ public:
             (IsMounted() && !IsInTinkerMechsuit()) || GetVehicle() || IsBeingTeleported();
     }
     bool CanResummonPet(uint32 spellid);
+    void TeleportControllableGuardiansToSelf();
 
     void SendCinematicStart(uint32 CinematicSequenceId) const;
     void SendMovieStart(uint32 MovieId);

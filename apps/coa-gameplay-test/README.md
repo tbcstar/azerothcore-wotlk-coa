@@ -1795,3 +1795,22 @@ received: 1 with the spell-click flag, 0 without, -1 when no values update carri
 parsed). The
 `vanilla-dungeons-health` scenario uses real spawns to check video HP, explicitly inferred HP and
 unchanged Normal health. It does not establish the original Ascension scaling formula.
+
+## Upstream port verification (2026-12-11): manual verification needed
+
+The three batch-3 port scenarios below are currently **blocked**, not failing fixes. Their setup assertions
+cannot be satisfied by the runtime harness on the CoA datapack, so the ported change is not exercised and the
+server-side evidence cannot decide the port:
+
+- `guardian-pet-teleport-follow-28400` - the Water Elemental setup cannot be produced: spell 31687 is learnable
+  (a `knows_spell` probe passes) but a submitted `cast` never summons creature 37994, and the harness has no
+  action that creates a controllable guardian directly. Cross-map pet follow is also outside the fix:
+  `Player::TeleportTo` temporarily unsummons real pets on far teleports. Manual verification: a mage casts
+  Summon Water Elemental, then `.go xyz` far within Eastern Kingdoms; the elemental must arrive next to the mage.
+- `mage-water-elemental-autocast-persists-28561` - same summon gap, so the saved-autocast persistence path cannot
+  be reached. Manual verification: summon the elemental, toggle its autocast off, relog, resummon; the state must
+  persist, and a freshly learned mage must start with autocast on.
+- `scale-aura-survives-display-change-28173` - `set_aura` accepts 63699 with amount 100 but `unit_scale` stays 1,
+  so the fixture aura does not reproduce a +100% `SPELL_AURA_MOD_SCALE` on the CoA datapack (DBC values differ
+  from stock). Manual verification: apply an in-game +100% scale effect, `.morph target 22875`, scale must stay
+  2x; repeat for a pet through a pet display change.

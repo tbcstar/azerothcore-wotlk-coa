@@ -6112,6 +6112,19 @@ void ObjectMgr::LoadQuestLocales()
     LOG_INFO("server.loading", ">> Loaded {} Quest Locale Strings in {} ms", (uint32)_questLocaleStore.size(), GetMSTimeDiffToNow(oldMSTime));
 }
 
+void ObjectMgr::AddQuestLocaleForTest(uint32 entry, LocaleConstant locale, std::string title)
+{
+    if (locale == LOCALE_enUS || static_cast<uint32>(locale) >= TOTAL_LOCALES || title.empty())
+        return;
+
+    AddLocaleString(std::move(title), locale, _questLocaleStore[entry].Title);
+}
+
+void ObjectMgr::RemoveQuestLocaleForTest(uint32 entry)
+{
+    _questLocaleStore.erase(entry);
+}
+
 void ObjectMgr::LoadScripts(ScriptsType type)
 {
     uint32 oldMSTime = getMSTime();

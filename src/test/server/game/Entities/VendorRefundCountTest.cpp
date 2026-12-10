@@ -16,7 +16,6 @@
  */
 
 #include "DBCStores.h"
-#include "IntegrationTestFixture.h"
 #include "Item.h"
 #include "ItemPackets.h"
 #include "ItemTemplate.h"
@@ -28,6 +27,7 @@
 #include "WorldSession.h"
 #include <cstring>
 #include <vector>
+#include "IntegrationTestFixture.h"
 
 namespace
 {

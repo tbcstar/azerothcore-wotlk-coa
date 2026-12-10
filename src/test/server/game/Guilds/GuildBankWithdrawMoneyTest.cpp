@@ -17,10 +17,10 @@
 
 #include "DatabaseEnv.h"
 #include "Guild.h"
-#include "IntegrationTestFixture.h"
 #include "ScriptDefines/GuildScript.h"
 #include <string_view>
 #include <vector>
+#include "IntegrationTestFixture.h"
 
 namespace
 {

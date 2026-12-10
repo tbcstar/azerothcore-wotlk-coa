@@ -14,7 +14,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "IntegrationTestFixture.h"
 #include "Opcodes.h"
 #include "Pet.h"
 #include "PetPackets.h"
@@ -22,6 +21,8 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include <vector>
+#include "IntegrationTestFixture.h"
+
 
 namespace
 {
@@ -76,7 +77,9 @@ public:
         m_creatureInfo = tmpl;
         GetCharmInfo()->SetPetNumber(guidLow, false);
         SetMaxPower(POWER_HAPPINESS, HAPPINESS_LEVEL_SIZE * 3);
-        SetPower(POWER_HAPPINESS, InitialHappiness);
+        // CoA's POWER_HAPPINESS update recalculates pet melee damage, which dereferences the map /
+        // world state an ownerless harness pet does not have; write the raw field instead.
+        SetStatInt32Value(UNIT_FIELD_POWER1 + POWER_HAPPINESS, int32(InitialHappiness));
     }
 
     static constexpr uint32 InitialHappiness = 600000;
@@ -89,7 +92,6 @@ protected:
     {
         IntegrationTestFixture::SetUp();
         PetSpellsCapture::EnsureRegistered();
-
         Owner = CreateTestPlayer(1, "PetOwner");
         OtherNoStable = CreateTestPlayer(2, "OtherNoStable");
         OtherWithStable = CreateTestPlayer(3, "OtherWithStable");
@@ -98,13 +100,11 @@ protected:
         _petTemplate = new CreatureTemplate();
         _petTemplate->Entry = 0;
         _petTemplate->family = CREATURE_FAMILY_WOLF;
-
         HunterPet = new TestHunterPet(Owner);
         HunterPet->ForceInitValues(42, _petTemplate);
         HunterPet->SetMap(Owner->GetMap());
         Owner->GetMap()->GetObjectsStore().Insert<Creature>(HunterPet->GetGUID(), HunterPet);
         HunterPet->AddToWorld();
-
         Owner->SetMinion(HunterPet, true);
 
         PetStable& ownerStable = Owner->GetOrInitPetStable();
@@ -225,3 +225,4 @@ TEST_F(PetAbandonTest, OwnerAbandonsOwnHunterPet)
         EXPECT_EQ(clearedGuid, 0u);
     }
 }
+

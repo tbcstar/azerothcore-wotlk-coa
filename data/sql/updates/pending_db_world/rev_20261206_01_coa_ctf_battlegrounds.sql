@@ -55,12 +55,12 @@ INSERT INTO `battleground_template` (`ID`, `MinPlayersPerTeam`, `MaxPlayersPerTe
 DELETE FROM `broadcast_text` WHERE `ID` IN (9991911, 9991912);
 INSERT INTO `broadcast_text` (`ID`, `LanguageID`, `MaleText`, `FemaleText`, `EmoteID1`, `EmoteID2`, `EmoteID3`,
     `EmoteDelay1`, `EmoteDelay2`, `EmoteDelay3`, `SoundEntriesId`, `EmotesID`, `Flags`, `VerifiedBuild`) VALUES
-(9991911, 0, 'The battle for Akhen City Ruins begins in 1 minute.', '', 0, 0, 0, 0, 0, 0, 0, 0, 1, 0),
-(9991912, 0, 'The battle for Akhen City Ruins begins in 30 seconds.  Prepare yourselves!', '', 0, 0, 0, 0, 0, 0, 0, 0,
+(9991911, 0, '阿肯城废墟之战将于1分钟后开始。', '', 0, 0, 0, 0, 0, 0, 0, 0, 1, 0),
+(9991912, 0, '阿肯城废墟之战将于30秒后开始。做好准备！', '', 0, 0, 0, 0, 0, 0, 0, 0,
     1, 0);
 
 INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`, `VerifiedBuild`) VALUES
-(9991911, 0, 1011943, 'Akhen City Ruins Gate', 1.1, 0) ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`), `size` = VALUES(`size`), `VerifiedBuild` = VALUES(`VerifiedBuild`);
+(9991911, 0, 1011943, '阿肯城废墟大门', 1.1, 0) ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`), `size` = VALUES(`size`), `VerifiedBuild` = VALUES(`VerifiedBuild`);
 DELETE FROM `gameobject_template_addon` WHERE `entry` = 9991911;
 INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES
 (9991911, 114, 48);

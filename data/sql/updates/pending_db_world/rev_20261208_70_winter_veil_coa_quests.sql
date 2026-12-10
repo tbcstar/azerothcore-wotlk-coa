@@ -44,7 +44,7 @@ INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlev
     `RangeAttackTime`, `BaseVariance`, `RangeVariance`, `unit_class`, `unit_flags`, `unit_flags2`, `type`,
     `lootid`, `AIName`, `MovementType`, `HoverHeight`, `HealthModifier`, `ManaModifier`, `ArmorModifier`,
     `ExperienceModifier`, `RegenHealth`, `ScriptName`, `VerifiedBuild`) VALUES
-(500226, 'Frostclaw', NULL, 33, 33, 0, 14, 0, 1, 1.14286, 18, 3, 0, 1, 2000, 2000, 1, 1, 1, 0, 2048, 1, 0, '', 0,
+(500226, '霜爪', NULL, 33, 33, 0, 14, 0, 1, 1.14286, 18, 3, 0, 1, 2000, 2000, 1, 1, 1, 0, 2048, 1, 0, '', 0,
     1, 4, 1, 1, 1, 1, '', 0)
 ON DUPLICATE KEY UPDATE
     `name` = VALUES(`name`), `subname` = VALUES(`subname`), `minlevel` = VALUES(`minlevel`),
@@ -81,13 +81,12 @@ INSERT INTO `quest_template` (`ID`, `QuestType`, `QuestLevel`, `MinLevel`, `Ques
     `RewardItem1`, `RewardAmount1`, `RewardItem2`, `RewardAmount2`, `LogTitle`, `LogDescription`,
     `QuestDescription`, `AreaDescription`, `QuestCompletionLog`, `RequiredNpcOrGo1`, `RequiredNpcOrGoCount1`,
     `VerifiedBuild`) VALUES
-(200169, 2, 30, 27, 0, 10000, 4162, 1497885, 1, 205001, 1, 'Saving Winter''s Veil!',
-    'Slay Frostclaw in the Alterac Mountains.',
-    CONCAT('There''s an evil Yeti in the Alterac Mountains who has stolen ALL of the Winter''s Veil presents ',
-        'in the city!$B$BPlease, you must return them. If you do not... well, just think of the children! It ',
-        'will be horrible!$B$BI will reward you for taking him down. His name is Frostclaw. Find him in the ',
-        'Alterac Mountains and slay him!'),
-    '', 'Return to the Christmas Reveler in your capital city.', 500226, 1, 0)
+(200169, 2, 30, 27, 0, 10000, 4162, 1497885, 1, 205001, 1, '拯救冬幕节！',
+    '在奥特兰克山脉消灭霜爪。',
+    CONCAT('在奥特兰克山脉中有一只邪恶的雪人，它偷走了城里所有的冬幕节礼物！',
+        '$B$B请你一定要把它们夺回来。如果你不去……那就想想孩子们吧！那将是多么可怕！',
+        '$B$B我会为除掉它而奖励你。它的名字叫霜爪。到奥特兰克山脉找到它并消灭它！'),
+    '', '回到你主城中的圣诞狂欢者身边。', 500226, 1, 0)
 ON DUPLICATE KEY UPDATE
     `QuestType` = VALUES(`QuestType`), `QuestLevel` = VALUES(`QuestLevel`), `MinLevel` = VALUES(`MinLevel`),
     `QuestSortID` = VALUES(`QuestSortID`), `RewardMoney` = VALUES(`RewardMoney`), `Flags` = VALUES(`Flags`),
@@ -101,8 +100,8 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM `quest_offer_reward` WHERE `ID` = 200169;
 INSERT INTO `quest_offer_reward` (`ID`, `RewardText`,
     `VerifiedBuild`) VALUES
-(200169, CONCAT('Frostclaw is slain and the presents are safe! The children of the city will have their ',
-    'Winter''s Veil after all, $N. Take this with my thanks.'), 0);
+(200169, CONCAT('霜爪已被消灭，礼物安然无恙！城里的孩子们终究能过上他们的冬幕节了，$N。',
+    '收下这份谢礼吧。'), 0);
 
 DELETE FROM `creature_queststarter` WHERE `quest` = 200169;
 INSERT INTO `creature_queststarter` (`id`, `quest`) VALUES
@@ -123,7 +122,7 @@ INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlev
     `RangeAttackTime`, `BaseVariance`, `RangeVariance`, `unit_class`, `unit_flags`, `unit_flags2`, `type`,
     `type_flags`, `lootid`, `AIName`, `MovementType`, `HoverHeight`, `HealthModifier`, `ManaModifier`,
     `ArmorModifier`, `ExperienceModifier`, `RegenHealth`, `ScriptName`, `VerifiedBuild`) VALUES
-(499455, 'Grumpus', NULL, 35, 35, 0, 14, 0, 1, 1.14286, 18, 3, 0, 1, 2000, 2000, 1, 1, 2, 0, 2048, 7, 76, 0,
+(499455, '格鲁普斯', NULL, 35, 35, 0, 14, 0, 1, 1.14286, 18, 3, 0, 1, 2000, 2000, 1, 1, 2, 0, 2048, 7, 76, 0,
     'SmartAI', 0, 1, 130, 65, 1, 1, 1, '', 0)
 ON DUPLICATE KEY UPDATE
     `name` = VALUES(`name`), `subname` = VALUES(`subname`), `minlevel` = VALUES(`minlevel`),
@@ -173,14 +172,13 @@ INSERT INTO `quest_template` (`ID`, `QuestType`, `QuestLevel`, `MinLevel`, `Ques
     `RewardItem1`, `RewardAmount1`, `RewardItem2`, `RewardAmount2`, `LogTitle`, `LogDescription`,
     `QuestDescription`, `AreaDescription`, `QuestCompletionLog`, `RequiredNpcOrGo1`, `RequiredNpcOrGoCount1`,
     `VerifiedBuild`) VALUES
-(500000, 2, -1, 20, 36, 0, 4168, 499185, 1, 375250, 2500, 'Winter Veil Emergency: Grumpus!',
-    'Travel to the Alterac Mountains and defeat Grumpus in order to save Winter Veil!',
-    CONCAT('Have a wondrous Winter Veil, $n!$B$BWhile most people enjoy the feast of Winter Veil, there are ',
-        'people out there who wish to see it canceled. Obviously, we must do everything we can to stop them ',
-        'from ruining Winter Veil.$B$BLocated in the Alterac Mountains, Grumpus resides in the snowy area ',
-        'waiting for the perfect time to strike. The amount of hatred he has for Winter Veil is too much and ',
-        'we must stop him!'),
-    '', 'Return to Riko.', 499455, 1, 0)
+(500000, 2, -1, 20, 36, 0, 4168, 499185, 1, 375250, 2500, '冬幕节紧急事件：格鲁普斯！',
+    '前往奥特兰克山脉，击败格鲁普斯以拯救冬幕节！',
+    CONCAT('祝你冬幕节快乐，$n！$B$B当大多数人都在享受冬幕节的盛宴时，却有人',
+        '一心希望取消这个节日。显然，我们必须尽一切努力阻止他们毁掉冬幕节。',
+        '$B$B格鲁普斯盘踞在奥特兰克山脉的雪地中，等待最佳时机发动袭击。他对冬幕节',
+        '的憎恨实在太深，我们必须阻止他！'),
+    '', '回到里科身边。', 499455, 1, 0)
 ON DUPLICATE KEY UPDATE
     `QuestType` = VALUES(`QuestType`), `QuestLevel` = VALUES(`QuestLevel`), `MinLevel` = VALUES(`MinLevel`),
     `QuestSortID` = VALUES(`QuestSortID`), `RewardMoney` = VALUES(`RewardMoney`), `Flags` = VALUES(`Flags`),
@@ -194,8 +192,8 @@ ON DUPLICATE KEY UPDATE
 DELETE FROM `quest_offer_reward` WHERE `ID` = 500000;
 INSERT INTO `quest_offer_reward` (`ID`, `RewardText`,
     `VerifiedBuild`) VALUES
-(500000, CONCAT('Grumpus will not be ruining anyone''s Winter Veil this year! You have done a great ',
-    'service, $N. Take this present, with the thanks of every child in the city.'), 0);
+(500000, CONCAT('今年格鲁普斯不会再毁掉任何人的冬幕节了！你立下了大功，$N。',
+    '收下这份礼物吧，带着城里每一个孩子的感谢。'), 0);
 
 DELETE FROM `creature_queststarter` WHERE `quest` = 500000;
 INSERT INTO `creature_queststarter` (`id`, `quest`) VALUES

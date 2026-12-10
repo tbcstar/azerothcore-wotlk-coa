@@ -284,8 +284,6 @@ void MailDraft::PublishStagedMail(StagedMail const& staged, Player* pReceiver)
     // For online receiver update in game mail status and data
     if (pReceiver && !pReceiver->GetMail(staged.mailId))
     {
-        pReceiver->AddNewMailDeliverTime(staged.deliverTime);
-
         Mail* m = new Mail;
         m->messageID = staged.mailId;
         m->mailTemplateId = GetMailTemplateId();
@@ -319,6 +317,9 @@ void MailDraft::PublishStagedMail(StagedMail const& staged, Player* pReceiver)
             }
             m_items.clear();
         }
+
+        // Announce last: the notification may push the inbox, which has to contain this mail already
+        pReceiver->AddNewMailDeliverTime(staged.deliverTime);
     }
     else if (!m_items.empty())
     {

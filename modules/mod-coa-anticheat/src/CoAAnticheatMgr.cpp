@@ -4,6 +4,7 @@
 #include "CoAAnticheatRules.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
+#include "Optional.h"
 #include "GridDefines.h"
 #include "GridTerrainData.h"
 #include "Log.h"

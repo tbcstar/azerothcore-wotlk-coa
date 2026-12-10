@@ -170,3 +170,6 @@ __pycache__/
 
 # Session temp directories at the repository root (scratch data, never committed)
 /.tmp-*/
+
+# MSVC 构建残留（编译器/链接器生成，不属于仓库内容）
+vc140.pdb

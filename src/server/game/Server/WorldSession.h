@@ -38,6 +38,7 @@
 #include "SharedDefines.h"
 #include "World.h"
 #include <atomic>
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <memory>
@@ -592,6 +593,10 @@ public:
     bool DisallowHyperlinksAndMaybeKick(std::string_view str);
 
     void QueuePacket(WorldPacket* new_packet);
+    [[nodiscard]] std::size_t GetRecvQueueCount() const { return _recvQueueCount.load(std::memory_order_relaxed); }
+    [[nodiscard]] std::size_t GetRecvQueueBytes() const { return _recvQueueBytes.load(std::memory_order_relaxed); }
+    [[nodiscard]] bool IsRecvQueueExceeded(std::size_t maxPackets, std::size_t maxBytes,
+                                           std::size_t incomingBytes) const;
 
     // Socket-thread extension requests carry a login-scoped token, never a Player pointer.
     uint64 GetScriptPacketToken() const { return _scriptPacketToken.load(); }
@@ -1303,6 +1308,8 @@ public:                                                 // opcodes handlers
 
     void SetPacketLogging(bool state);
 
+    std::unique_ptr<WorldPacket> NextQueuedPacket();
+
     LockedQueue<WorldPacket*>& GetPacketQueue();
 
     [[nodiscard]] bool IsBot() const
@@ -1428,6 +1435,8 @@ private:
     uint64 _rafRewardSession = 0;
     ObjectGuid _rafSummoner;
     LockedQueue<WorldPacket*> _recvQueue;
+    std::atomic<std::size_t> _recvQueueCount{0};
+    std::atomic<std::size_t> _recvQueueBytes{0};
     std::atomic<uint64> _scriptPacketToken{0};
     uint32 m_currentVendorEntry;
     ObjectGuid m_currentBankerGUID;

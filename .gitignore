@@ -170,4 +170,3 @@ __pycache__/
 
 # Session temp directories at the repository root (scratch data, never committed)
 /.tmp-*/
-/%SystemDrive%

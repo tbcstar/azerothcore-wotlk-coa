@@ -42,14 +42,14 @@ CoaCombatLog.LogWorldBosses = 1
 #              默认值不包含普通难度地下城。
 #        默认值：     1
 
-CoaCombatLog.DungeonMinSpawnMode = 2
+CoaCombatLog.DungeonMinSpawnMode = 1
 
 #    CoaCombatLog.RealmName
 #        描述：写入每条日志（"realm" 字段）的服务器名称，并将其转换为小写 ASCII 字母、数字和
 #              连字符（最多 32 个字符），置于每个实例 ID（"uid"）的开头。
 #        默认值：     "Conquest of Azeroth"
 
-CoaCombatLog.RealmName = "时砂回响"
+CoaCombatLog.RealmName = "Conquest of Azeroth"
 
 #    CoaCombatLog.SpoolDir
 #        描述：本地缓冲池目录（包含 active/、ready/、failed/ 子目录）。相对路径

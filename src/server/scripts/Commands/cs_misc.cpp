@@ -1776,7 +1776,7 @@ public:
         return true;
     }
 
-    static bool HandleAddItemCommand(ChatHandler* handler, Optional<PlayerIdentifier> player, ItemTemplate const* itemTemplate, Optional<int32> _count)
+    static bool HandleAddItemCommand(ChatHandler* handler, ItemTemplate const* itemTemplate, Optional<int32> _count, Optional<PlayerIdentifier> player)
     {
         if (!sObjectMgr->GetItemTemplate(itemTemplate->ItemId))
         {

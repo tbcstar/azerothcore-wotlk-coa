@@ -36,13 +36,13 @@ Manastorm.AffixMinimumLevel = 50
 # 负数或无效值会记录错误并回退到 0.3。可重载。
 Manastorm.ExperienceRate = 0.3
 
-# 1 = 宝箱遵循 coa.conf 中的 Ascension.CallboardCache.ReleaseStage：
-# 0 普通地下城，1 英雄地下城，2 史诗地下城，3 祖尔格拉布，4 熔火之心 ... 8 纳克萨玛斯。
-# 已关闭的宝箱层级会回退到符合条件的最高较低区间；数据库深度/解锁要求仍然适用。
-# 贪婪恶魔战利品使用由已发布的启用终局宝箱区间推导出的物品等级上限。
-# 0 = 禁用发布阶段限制；现有的深度/解锁要求仍然适用。
+# 是否让宝箱层级跟随核心的发布阶段（Ascension.CallboardCache.ReleaseStage）。
+# 这是布尔开关，只接受 0/1（写 2 会被判为非法值并回退为 0）：
+#   0 = 不跟随发布阶段，所有宝箱层级视为已发布（模块默认；现有深度/解锁要求仍然适用）。
+#   1 = 跟随 Ascension.CallboardCache.ReleaseStage：某层级未发布时，宝箱回退到符合条件
+#       的最高较低区间；贪婪恶魔战利品使用已发布启用区间的物品等级上限。
 # 可重载。
-Manastorm.FollowReleaseStage = 2
+Manastorm.FollowReleaseStage = 0
 
 # 客户端集成模式（需要重启）：
 #   1 = 重建的 3.3.5 客户端插件传输（MANASTORM 插件前缀）
@@ -56,8 +56,11 @@ Manastorm.ClientMode = 2
 Manastorm.Objective.RaidSkull = 1
 Manastorm.Objective.NativeHighlight = 0
 
-# 匹配原始客户端 Manastorm.dbc，在模式 2 下进行只读身份验证。
-# 省略时的默认值：<DataDir>/dbc/Manastorm.dbc。
+# 匹配原始客户端 Manastorm.dbc，在模式 2 下进行只读身份验证。可选键：
+#   * 不写本键时默认使用 <DataDir>/dbc/Manastorm.dbc（Linux 部署通常是
+#     /home/<user>/acore/env/dist/bin/data/dbc/Manastorm.dbc）；
+#   * 文件不存在时只在启动日志里给一条“无法加载”告警，模式 2 仍可正常工作
+#     （已验证：缺该文件时 Manastorm 仍加载 296 段）。
 # Manastorm.NativeDBCPath = "C:/path/to/matching/Manastorm.dbc"
 # 此模块独家拥有 Manastorm 请求和玩法。
 # 兼容性捐赠者运行服务从不注册。

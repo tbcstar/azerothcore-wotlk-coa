@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "A scale aura survives a display change (#28173)",
+  "contract": [
+    "#28173: Unit::SetDisplayId now stores the display's scale in _displayScale and recalculates the object",
+    "scale from it, so a scale aura (SPELL_AURA_MOD_SCALE) is no longer overwritten by the display's own scale.",
+    "Fixture aura 63699 (Give Mechanic Abilities, aura 61) is applied with amount 100 through set_aura, which",
+    "calls AuraEffect::ChangeAmount and re-runs RecalculateObjectScale: the player must draw at 2x. .morph target",
+    "22875 (human male display) changes the display without touching the aura: the display id changes and the",
+    "object scale must stay at 2x. The pet half of #28173 needs a pet display-change action the console cannot",
+    "issue, so it is verified manually in the client."
+  ],
+  "timeout_ms": 120000,
+  "location": {"map": 0, "x": -8917.41, "y": -115.853, "z": 82.3711, "o": 0},
+  "players": [
+    {"id": "p", "race": 1, "class": 8, "level": 60}
+  ],
+  "steps": [
+    {"action": "wait", "label": "Let spawn and level scaling settle", "ms": 3000},
+    {"action": "assert", "label": "SETUP: the player starts at scale 1", "actor": "p", "metric": "unit_scale", "min": 0.99, "max": 1.01},
+    {"action": "set_aura", "actor": "p", "spell": 63699, "stacks": 1, "amount": 100, "label": "Apply a +100% scale aura"},
+    {"action": "assert", "label": "SETUP: the aura doubles the object scale", "actor": "p", "metric": "unit_scale", "min": 1.99, "max": 2.01},
+    {"action": "command", "actor": "p", "command": ".morph target 22875", "label": "Morph to display 22875"},
+    {"action": "assert", "label": "The display changed", "actor": "p", "metric": "display_id", "equals": 22875, "within_ms": 3000},
+    {"action": "assert", "label": "#28173: the scale aura is still applied after the display change", "actor": "p", "metric": "unit_scale", "min": 1.99, "max": 2.01}
+  ]
+}

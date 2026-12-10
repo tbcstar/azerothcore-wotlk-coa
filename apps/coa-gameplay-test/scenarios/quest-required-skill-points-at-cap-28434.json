@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "name": "RequiredSkillPoints quests stay acceptable at the level cap (#28434)",
+  "contract": [
+    "#28434: ObjectMgr::GetMaxQuestRequiredSkillPoints() keeps RequiredSkillPoints up to the 3.3.5a client",
+    "maximum (450) valid when MaxPlayerLevel is lowered, instead of clamping to MaxPlayerLevel*5. On this realm",
+    "MaxPlayerLevel is 60, so a quest whose RequiredSkillPoints is 15 (quest 862, Cooking) is still accepted by a",
+    "level-60 character with the skill trained, and refused once the skill is zero. The >300-point branch is a",
+    "load-time validation and needs a realm with a MaxPlayerLevel below 90 and a quest with points above",
+    "MaxPlayerLevel*5: it is verified by the QuestRequiredSkillPointsTest unit test and by the manual step below."
+  ],
+  "timeout_ms": 120000,
+  "location": {"map": 0, "x": -8917.41, "y": -115.853, "z": 82.3711, "o": 0},
+  "players": [
+    {"id": "p", "race": 1, "class": 3, "level": 60}
+  ],
+  "steps": [
+    {"action": "wait", "label": "Let spawn and level scaling settle", "ms": 3000},
+    {"action": "set_skill", "actor": "p", "skill": 185, "value": 15, "maximum": 450, "label": "Train Cooking to 15"},
+    {"action": "assert", "label": "#28434: the skill-gated quest is takeable at the level cap", "actor": "p", "metric": "quest_takeable", "quest": 862, "equals": 1},
+    {"action": "set_skill", "actor": "p", "skill": 185, "value": 0, "maximum": 450, "label": "Wipe Cooking"},
+    {"action": "assert", "label": "The same quest is refused without the skill points", "actor": "p", "metric": "quest_takeable", "quest": 862, "equals": 0}
+  ]
+}
+

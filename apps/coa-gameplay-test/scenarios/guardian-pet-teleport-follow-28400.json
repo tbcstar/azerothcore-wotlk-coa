@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "name": "Guardians and pets follow cross-map teleports (#28400)",
+  "contract": [
+    "#28400: HandleMoveTeleportAck now pulls controllable guardians that stayed behind (temporary Water Elemental,",
+    "Feral Spirits, ...) to the owner after a near teleport, while a permanent pet keeps following the owner",
+    "through a far, cross-map teleport. Two actors: a Knight of Xoroth (spell 520661, permanent imp 510100) is",
+    "teleported from Eastern Kingdoms to Kalimdor and then to Northrend, and the imp must be present and close",
+    "each time; a Mage's temporary Water Elemental (31687, creature 37994) is teleported far within one map,",
+    "where it must not be left behind. The client-side pet bar is not asserted: the scenario only reads the",
+    "server state (pet entry and distance)."
+  ],
+  "timeout_ms": 240000,
+  "location": {"map": 0, "x": -8917.41, "y": -115.853, "z": 82.3711, "o": 0},
+  "players": [
+    {"id": "knight", "race": 1, "class": 17, "level": 60},
+    {"id": "mage", "race": 1, "class": 8, "level": 60}
+  ],
+  "steps": [
+    {"action": "wait", "label": "Let spawn and level scaling settle", "ms": 3000},
+    {"action": "learn", "actor": "knight", "spell": 520661},
+    {"action": "cast", "actor": "knight", "spell": 520661},
+    {"action": "assert", "label": "SETUP: the Knight's imp is out", "actor": "knight", "metric": "pet_entry", "equals": 510100, "within_ms": 30000},
+    {"action": "teleport", "actor": "knight", "map": 1, "x": 1629.85, "y": -4373.64, "z": 31.5573, "o": 0},
+    {"action": "wait", "label": "Let the far teleport finish", "ms": 8000},
+    {"action": "assert", "label": "SETUP: the Knight is in Kalimdor", "actor": "knight", "metric": "map_id", "equals": 1, "within_ms": 30000},
+    {"action": "assert", "label": "The imp follows the cross-map teleport", "actor": "knight", "metric": "pet_entry", "equals": 510100, "within_ms": 30000},
+    {"action": "assert", "label": "The imp is close to its owner", "actor": "knight", "metric": "pet_distance", "max": 60, "within_ms": 10000},
+    {"action": "teleport", "actor": "knight", "map": 571, "x": 5807.98, "y": 588.487, "z": 660.94, "o": 0},
+    {"action": "wait", "label": "Let the second far teleport finish", "ms": 8000},
+    {"action": "assert", "label": "SETUP: the Knight is in Northrend", "actor": "knight", "metric": "map_id", "equals": 571, "within_ms": 30000},
+    {"action": "assert", "label": "The imp follows the second cross-map teleport", "actor": "knight", "metric": "pet_entry", "equals": 510100, "within_ms": 30000},
+    {"action": "learn", "actor": "mage", "spell": 31687},
+    {"action": "cast", "actor": "mage", "spell": 31687},
+    {"action": "assert", "label": "SETUP: the Mage's Water Elemental is out", "actor": "mage", "metric": "pet_entry", "equals": 37994, "within_ms": 30000},
+    {"action": "teleport", "actor": "mage", "map": 0, "x": -8833.38, "y": 628.628, "z": 94.0066, "o": 0},
+    {"action": "wait", "label": "Let the long same-map teleport finish", "ms": 8000},
+    {"action": "assert", "label": "SETUP: the Mage crossed the map", "actor": "mage", "metric": "map_id", "equals": 0, "within_ms": 30000},
+    {"action": "assert", "label": "#28400: the guardian was pulled to the owner, not left behind", "actor": "mage", "metric": "pet_distance", "max": 100, "within_ms": 10000}
+  ]
+}
+

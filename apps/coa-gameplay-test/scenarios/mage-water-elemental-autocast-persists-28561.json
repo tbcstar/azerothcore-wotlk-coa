@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "A temporary Water Elemental keeps its autocast choice across death, resummon and login (#28561)",
+  "contract": [
+    "#28561: temporary pets whose SummonProperties row carries SUMMON_PROP_FLAG_SAVE_PET_AUTOCAST store the",
+    "autocast state the player chose in character_pet_autocast and restore it on the next summon; the state is",
+    "written before the summon leaves the world and removed with the character. The Mage's Water Elemental",
+    "(spell 31687, creature 37994) arrives with Frostbolt 31707 forced on by spell_mage_summon_water_elemental;",
+    "a remembered off must win. Console/relog boundaries: the client-side pet bar animation is not observable",
+    "here, so the scenario asserts the server's autocast bits and the pet's presence, and uses .additem-free",
+    "steps only."
+  ],
+  "timeout_ms": 240000,
+  "location": {"map": 0, "x": -8917.41, "y": -115.853, "z": 82.3711, "o": 0},
+  "players": [
+    {"id": "mage", "race": 1, "class": 8, "level": 60}
+  ],
+  "steps": [
+    {"action": "wait", "label": "Let spawn and level scaling settle", "ms": 3000},
+    {"action": "learn", "actor": "mage", "spell": 31687},
+    {"action": "cast", "actor": "mage", "spell": 31687},
+    {"action": "assert", "label": "SETUP: the Water Elemental is out", "actor": "mage", "metric": "pet_entry", "equals": 37994, "within_ms": 30000},
+    {"action": "assert", "label": "SETUP: the elemental knows Frostbolt", "actor": "mage", "metric": "pet_knows_spell", "spell": 31707, "equals": 1, "within_ms": 5000},
+    {"action": "pet_autocast", "actor": "mage", "spell": 31707, "enabled": false, "label": "Turn Frostbolt autocast off"},
+    {"action": "assert", "label": "SETUP: Frostbolt autocast is off", "actor": "mage", "metric": "pet_autocast_enabled", "spell": 31707, "equals": 0},
+    {"action": "wait", "label": "Let the choice be recorded", "ms": 1000},
+    {"action": "die", "actor": "mage", "pet": true, "label": "Kill the elemental so it leaves the world"},
+    {"action": "assert", "label": "The elemental is gone", "actor": "mage", "metric": "pet_entry", "equals": 0, "within_ms": 10000},
+    {"action": "cast", "actor": "mage", "spell": 31687},
+    {"action": "assert", "label": "The second elemental is out", "actor": "mage", "metric": "pet_entry", "equals": 37994, "within_ms": 30000},
+    {"action": "assert", "label": "#28561: the remembered off wins over the scripted on", "actor": "mage", "metric": "pet_autocast_enabled", "spell": 31707, "equals": 0},
+    {"action": "relog", "actor": "mage"},
+    {"action": "wait", "label": "Let the login fixtures settle", "ms": 3000},
+    {"action": "cast", "actor": "mage", "spell": 31687},
+    {"action": "assert", "label": "The elemental is back after login", "actor": "mage", "metric": "pet_entry", "equals": 37994, "within_ms": 30000},
+    {"action": "assert", "label": "#28561: the choice survives the login", "actor": "mage", "metric": "pet_autocast_enabled", "spell": 31707, "equals": 0}
+  ]
+}

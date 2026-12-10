@@ -34,7 +34,8 @@ from values import (ALLY, CAST_MARGIN_MS, CHARGE_OFFSET_YD, DUMMY_DISTANCE, DUMM
                     FORCED_CRIT_RATING, GCD_WAIT_MS, TARGET_STATE_AURAS, Expectation, TARGET, armed_for,
                     cast_distance, closes_distance, cooldown_starts_on_aura_removal, dataset, facts_of,
                     FIXTURE_MAX_HEALTH, fixture_health_step, required_aura_steps,
-                    pay_power_steps, required_target_health_steps)
+                    pay_power_steps, required_target_health_steps, TARGET_HEALTH_FIXTURES,
+                    TARGET_HEALTH_WAIT_MS)
 
 BEHAVIOUR_COUNT = 'behaviour_count'
 BEHAVIOUR_RATIO = 'behaviour_ratio'
@@ -2047,6 +2048,28 @@ def metric_delta_label(spec: MetricDeltaSpec, moment: str) -> str:
     return f'{spec.spell} {spec.metric} {moment}'
 
 
+UNTIMED_PHASE_ACTIONS = frozenset({'add_item', 'reset_cooldown', 'select', 'set_aura', 'set_health', 'set_power'})
+
+
+def settled_health_gates(records, steps: list[dict]) -> list[dict]:
+    settled, unsettled = [], {}
+    for step in steps:
+        if step['action'] == 'set_health_pct':
+            unsettled[step.get('target')] = len(settled)
+        elif step['action'] == 'wait':
+            unsettled.clear()
+        elif (step['action'] == 'cast' and step.get('target') in unsettled
+              and facts_of(records, step['spell']).target_aura_state in TARGET_HEALTH_FIXTURES):
+            health = start = unsettled[step['target']]
+            while start and settled[start - 1]['action'] in UNTIMED_PHASE_ACTIONS:
+                start -= 1
+            settled[start:health + 1] = [settled[health], {'action': 'wait', 'ms': TARGET_HEALTH_WAIT_MS},
+                                         *settled[start:health]]
+            unsettled.clear()
+        settled.append(step)
+    return settled
+
+
 def metric_delta_scenario(class_file: dict, spec: MetricDeltaSpec) -> tuple[dict, list[Expectation]]:
     striker_auras = [aura[0] for aura in (*spec.phase_auras, *spec.after_auras,
                                           *(dict(spec.options).get('before_auras') or ())) if STRIKER in aura[2:]]
@@ -2175,6 +2198,9 @@ def metric_delta_scenario(class_file: dict, spec: MetricDeltaSpec) -> tuple[dict
         return steps
 
     def cast_steps(apply_setup_casts: bool = True, include_cast: bool = True, after: bool = True) -> list[dict]:
+        return settled_health_gates(records, phase_cast_steps(apply_setup_casts, include_cast, after))
+
+    def phase_cast_steps(apply_setup_casts: bool, include_cast: bool, after: bool) -> list[dict]:
         steps = [{'action': 'select', 'actor': CASTER, 'target': TARGET}] if spec.select_dummy else []
         if spec.setup_actor_aura is not None:
             steps.append({'action': 'set_aura', 'actor': CASTER, 'spell': spec.setup_actor_aura, 'stacks': 1})
@@ -9318,6 +9344,7 @@ class TakenHitSpec:
     count_total: tuple[str, ...] = ()
     rising: tuple[str, ...] = ()
     equal: tuple[tuple[str, str], ...] = ()
+    ratio_band_points: float | None = None
     striker_distance: float | None = None
 
 
@@ -9581,6 +9608,8 @@ def taken_hit_validate(spec: TakenHitSpec):
         raise ValueError(f'{spec.spell} taken_hit arms are identical; the contrast would measure nothing')
     if spec.judge == 'damage_ratio' and names != list(HIT_RATIO_ARMS):
         raise ValueError(f'{spec.spell} taken_hit damage_ratio compares exactly the arms {HIT_RATIO_ARMS}')
+    if spec.ratio_band_points is not None and spec.judge != 'damage_ratio':
+        raise ValueError(f'{spec.spell} taken_hit ratio_band_points narrows the band of a damage_ratio judge only')
     if spec.critical and (spec.judge != 'damage_ratio' or spec.health_loss):
         raise ValueError(f'{spec.spell} taken_hit reads critical strikes for a damage_ratio judge of the damage logs '
                          f'only')
@@ -9798,6 +9827,8 @@ def taken_hit_scenario(class_file: dict, spec: TakenHitSpec) -> tuple[dict, list
                  'expected_bonus': (spec.expected - 1) * 100, 'trials': spec.trials, 'trial_limit': spec.trials,
                  'minimum_hits': max(1, int(spec.trials * TAKEN_HIT_MINIMUM_SHARE)), 'metric': 'spell_damage_total',
                  'quote': entry.quote}
+        if spec.ratio_band_points is not None:
+            model['band_points'] = spec.ratio_band_points
         if spec.health_loss:
             model['health_set'] = spec.caster_health_pct * (spec.caster_max_health or FIXTURE_MAX_HEALTH) // 100
             model['health_reads'] = {arm.name: [taken_hit_mark(spec, arm.name, trial, 'health')
@@ -9978,7 +10009,17 @@ def taken_hit_spec(entry: dict) -> TakenHitSpec:
                         tuple(str(name) for name in entry.get('count_total', ())),
                         tuple(str(name) for name in entry.get('rising', ())),
                         tuple((str(a), str(b)) for a, b in entry.get('equal', ())),
-                        taken_hit_striker_distance(entry))
+                        taken_ratio_band_points(entry), taken_hit_striker_distance(entry))
+
+
+def taken_ratio_band_points(entry: dict) -> float | None:
+    points = entry.get('ratio_band_points')
+    if points is None:
+        return None
+    if type(points) not in (int, float) or not 0 < points < POINT_BAND:
+        raise ValueError(f'{entry["spell"]} taken_hit ratio_band_points {points!r} is a number of points above 0 and '
+                         f'below the {POINT_BAND:g}-point band it narrows')
+    return float(points)
 
 
 THREAT_REDIRECT_SWINGS = 3
@@ -10133,6 +10174,7 @@ class ScriptHitSpec:
     creature_cast: bool = False
     setup_casts: tuple[tuple[int, str], ...] = ()
     creature_weapon: script_hit_creature.CreatureWeaponEntry | None = None
+    value_overrides: bool = False
 
 
 def script_hit_label(spec: ScriptHitSpec) -> str:
@@ -10172,6 +10214,9 @@ def script_hit_validate(spec: ScriptHitSpec):
         raise ValueError(f'{spec.spell} script_hit multiplier {spec.multiplier} is not a positive factor')
     if spec.effective_school and not spec.normalized_value:
         raise ValueError(f'{spec.spell} script_hit effective_school is a part of normalized_value')
+    if spec.value_overrides and (spec.value_spell is None or not spec.normalized_value):
+        raise ValueError(f'{spec.spell} script_hit value_overrides reads the points of a value_spell, for a '
+                         f'normalized_value hit only: the rolled values of any other hit read the raw base points')
     if spec.normalized_percent and not spec.weapon_only:
         raise ValueError(f'{spec.spell} script_hit normalized_percent is a part of weapon_only')
     if spec.hand is not None and (spec.hand not in SCRIPT_HIT_STATED_HANDS or not spec.normalized_percent):
@@ -10333,7 +10378,8 @@ def script_hit_scenario(class_file: dict, spec: ScriptHitSpec) -> tuple[dict, li
                                            spec.effective_school, spec.normalized_percent, spec.value_rolls,
                                            spec.level_points, () if spec.caster_entry else spec.model_auras,
                                            hand=spec.hand, known_auras=not spec.creature_cast,
-                                           creature=spec.creature_weapon.weapon if spec.creature_weapon else None)
+                                           creature=spec.creature_weapon.weapon if spec.creature_weapon else None,
+                                           value_overrides=spec.value_overrides)
     except Unmodelled as error:
         raise NotModelled(f'{spec.spell} script_hit {spec.hit_spell}: {error.reason}') from error
     label = script_hit_label(spec)
@@ -10491,6 +10537,8 @@ def script_hit_scenario(class_file: dict, spec: ScriptHitSpec) -> tuple[dict, li
         record['weapon_only'] = True
     if spec.normalized_value:
         record['normalized_value'] = True
+    if spec.value_overrides:
+        record['value_overrides'] = True
     if spec.effective_school:
         record['effective_school'] = True
     if spec.normalized_percent:
@@ -10515,7 +10563,7 @@ def script_hit_scenario(class_file: dict, spec: ScriptHitSpec) -> tuple[dict, li
 
 def script_hit_spec(entry: dict) -> ScriptHitSpec:
     for flag in ('weapon_only', 'normalized_value', 'effective_school', 'normalized_percent', 'value_rolls',
-                 'level_points', 'creature_cast'):
+                 'level_points', 'creature_cast', 'value_overrides'):
         if type(entry.get(flag, False)) is not bool:
             raise ValueError(f'{entry["spell"]} script_hit {flag} is a boolean, not {entry[flag]!r}')
     return ScriptHitSpec(entry['spell'], entry['name'], entry['quote'], entry['hit_spell'], entry['trials'],
@@ -10550,7 +10598,7 @@ def script_hit_spec(entry: dict) -> ScriptHitSpec:
                          script_hit_trial_position(entry),
                          entry.get('level_points', False) is True, entry.get('hand'), entry.get('target_entry'),
                          entry.get('creature_cast', False) is True, script_hit_creature.setup_casts(entry),
-                         script_hit_creature.parse(entry))
+                         script_hit_creature.parse(entry), entry.get('value_overrides', False) is True)
 
 
 def script_hit_trial_position(entry: dict) -> tuple[int, float, float, float, float] | None:

@@ -926,6 +926,15 @@ uint32 Player::EnvironmentalDamage(EnviromentalDamage type, uint32 damage)
     packet.Resisted = resist;
     SendMessageToSet(packet.Write(), true);
 
+    if (Map* map = FindMap(); map && map->IsCombatLoggingEnabled())
+    {
+        uint32 const schoolMask = type == DAMAGE_LAVA ? SPELL_SCHOOL_MASK_FIRE
+            : type == DAMAGE_SLIME ? SPELL_SCHOOL_MASK_NATURE : SPELL_SCHOOL_MASK_NORMAL;
+        sScriptMgr->OnCombatLogDamage(map, nullptr, ObjectGuid::Empty, this, 0, schoolMask,
+            CombatLogDamageKind::Environment, damage, damage > GetHealth() ? damage - GetHealth() : 0, absorb, resist,
+            0, false);
+    }
+
     uint32 final_damage = Unit::DealDamage(this, this, damage, nullptr, SELF_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
 
     if (!IsAlive())
@@ -1175,8 +1184,8 @@ void Player::setDeathState(DeathState s, bool /*despawn = false*/)
             return;
         }
 
-        // clear all pending spell cast requests when dying
-        SpellQueue.clear();
+        // cancel all pending spell cast requests when dying
+        CancelSpellQueue();
 
         // drunken state is cleared on death
         SetDrunkValue(0);
@@ -1690,6 +1699,8 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
             if (!(options & TELE_TO_SPELL))
                 if (IsNonMeleeSpellCast(true))
                     InterruptNonMeleeSpells(true);
+
+            CancelSpellQueue();
 
             //remove auras before removing from map...
             RemoveAurasWithInterruptFlags(AURA_INTERRUPT_FLAG_CHANGE_MAP | AURA_INTERRUPT_FLAG_MOVE | AURA_INTERRUPT_FLAG_TURNING);

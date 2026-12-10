@@ -32,7 +32,7 @@ CoA.Guardians.FollowTravel = 1
 # （扩展操作码、ping 间隔、法术修饰符布局、职业 10 映射）。
 # 仅在专用于匹配 Ascension 客户端版本的服务器上启用。
 # 身份验证证明和数据包大小检查仍然必需。重启以应用。
-CoA.AllowRemoteClients = 1
+CoA.AllowRemoteClients = 0
 
 # Ascension 的无职业角色创建器提交职业 ID 10（英雄）
 # 1 - 改为创建一个原版战士空壳。
@@ -180,7 +180,7 @@ CoA.AppearanceCatalogPerCategory = 500
 
 # 单人服务器便利：将每个静态 VanityCollection 条目公开为账户所有。
 # 仅限 Ascension 的自定义条目仍然需要匹配的服务器物品/法术模板才能交付。
-CoA.UnlockAllVanity = 0
+CoA.UnlockAllVanity = 1
 
 # 每个账号首次登录时即拥有的收藏品道具，以空格分隔的物品 ID 表示。
 # 它们会记录在账号的收藏中，因此即使 CoA.UnlockAllVanity = 0 也仍保持已拥有状态，

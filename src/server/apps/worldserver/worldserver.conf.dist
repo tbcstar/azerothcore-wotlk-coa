@@ -343,7 +343,7 @@ Updates.Redundancy  = 1
 #        Default:     0 - (Disabled)
 #                     1 - (Enabled)
 
-Updates.ArchivedRedundancy = 1
+Updates.ArchivedRedundancy = 0
 
 #
 #    Updates.AllowRehash
@@ -384,7 +384,7 @@ Updates.ExceptionShutdownDelay = 10000
 #        说明：网络线程数。
 #         默认：1 - （建议每 1000 个连接 1 个线程）
 
-Network.Threads = 3
+Network.Threads = 1
 
 #
 #    Network.OutKBuff
@@ -2257,6 +2257,7 @@ EnablePlayerSettings = 0
 #        Range:       1-255
 #        Default:     80
 
+#        本服设定：60 级上限（配合 CoA 内容开放进度，上游默认 80）。
 MaxPlayerLevel = 60
 
 #

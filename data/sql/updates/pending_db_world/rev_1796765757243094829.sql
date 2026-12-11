@@ -1,24 +1,13 @@
 --
+-- CoA channel-owner strings (35481 Nobody / 35482 Unknown).
+--
+-- The first revision of this file wrote the localized rows into `acore_string_locale`
+-- (an AzerothCore table this fork does not carry), so a world DB update aborted with
+-- "Table 'acore_world.acore_string_locale' doesn't exist" and blocked server startup.
+-- `acore_string` keeps the locales inline instead (see data/sql/base/db_world/acore_string.sql);
+-- this revision only touches that table, so it applies on every schema that has acore_string.
+--
 DELETE FROM `acore_string` WHERE `entry` IN (35481, 35482);
-INSERT INTO `acore_string` (`entry`, `content_default`) VALUES
-(35481, 'Nobody'),
-(35482, 'Unknown');
-
-DELETE FROM `acore_string_locale` WHERE `entry` IN (35481, 35482);
-INSERT INTO `acore_string_locale` (`entry`, `locale`, `content`) VALUES
-(35481, 'koKR', '없음'),
-(35481, 'frFR', 'Personne'),
-(35481, 'deDE', 'Niemand'),
-(35481, 'zhCN', '无'),
-(35481, 'zhTW', '無'),
-(35481, 'esES', 'Nadie'),
-(35481, 'esMX', 'Nadie'),
-(35481, 'ruRU', 'Никто'),
-(35482, 'koKR', '알 수 없음'),
-(35482, 'frFR', 'Inconnu'),
-(35482, 'deDE', 'Unbekannt'),
-(35482, 'zhCN', '未知'),
-(35482, 'zhTW', '未知'),
-(35482, 'esES', 'Desconocido'),
-(35482, 'esMX', 'Desconocido'),
-(35482, 'ruRU', 'Неизвестно');
+INSERT INTO `acore_string` (`entry`, `content_default`, `locale_zhCN`) VALUES
+(35481, 'Nobody', '无人'),
+(35482, 'Unknown', '未知');

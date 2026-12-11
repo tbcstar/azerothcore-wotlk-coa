@@ -2514,6 +2514,10 @@ public:
     [[nodiscard]] TeamId GetBgTeamId() const { return m_bgData.bgTeamId != TEAM_NEUTRAL ? m_bgData.bgTeamId : GetTeamId(); }
 
     void LeaveBattleground(Battleground* bg = nullptr);
+    // Drops battleground queue slots and the assigned instance id left behind by an abnormal
+    // transfer that never reached BattlegroundMap::RemovePlayerFromMap (LFG then treats the
+    // player as queued/in battleground until he relogs). Normal exits are untouched.
+    void ClearStaleBattlegroundQueueState();
     [[nodiscard]] bool CanJoinToBattleground(Battleground const* bg) const;
     bool CanReportAfkDueToLimit();
     void ReportedAfkBy(Player* reporter);

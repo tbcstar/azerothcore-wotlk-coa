@@ -81,6 +81,8 @@ struct BattlegroundQueueUpdateRequest
     bool operator==(BattlegroundQueueUpdateRequest const&) const = default;
 };
 
+struct MapEntry;
+
 class BattlegroundMgr
 {
 private:
@@ -122,6 +124,13 @@ public:
     std::optional<WargameAdmission> AcceptWargame(Player* opponent, uint64 invitation);
     bool CancelWargame(Player* leader, uint64 invitation);
     std::vector<Battleground const*> GetActiveBattlegrounds();
+    // A stale battleground id can outlive an abnormal transfer (an accepted invitation that
+    // never reached the instance map, or an instance destroyed while the player was still
+    // linked to it). A normal battleground exit is cleaned by
+    // BattlegroundMap::RemovePlayerFromMap -> Battleground::RemovePlayerAtLeave, so only the
+    // transfers that bypass that path opt in here.
+    static bool ShouldClearStaleBattlegroundStateOnTeleport(MapEntry const* destination,
+        bool sourceMapIsBattlegroundOrArena, bool hasLiveBattleground, bool hasBattlegroundId);
 
     void AddBattleground(Battleground* bg);
     void RemoveBattleground(BattlegroundTypeId bgTypeId, uint32 instanceId);

@@ -1530,6 +1530,15 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
         return false;
     }
 
+    // Leaving the battleground system with a leftover queue id (an abnormal transfer that
+    // skipped BattlegroundMap::RemovePlayerFromMap) makes LFG refuse this character until
+    // relog. The canonical exit path keeps owning normal battleground departures.
+    Map const* currentMap = FindMap();
+    if (BattlegroundMgr::ShouldClearStaleBattlegroundStateOnTeleport(mEntry,
+            currentMap && currentMap->IsBattlegroundOrArena(), GetBattleground() != nullptr,
+            GetBattlegroundId() != 0))
+        ClearStaleBattlegroundQueueState();
+
     // client without expansion support
     if (GetSession()->Expansion() < mEntry->Expansion())
     {
@@ -12381,6 +12390,27 @@ void Player::LeaveBattleground(Battleground* bg)
     GetMotionMaster()->MovementExpired();
     StopMoving();
     TeleportToEntryPoint();
+}
+
+void Player::ClearStaleBattlegroundQueueState()
+{
+    // Queue cleanup only, without the deserter/reward/teleport side effects of LeaveBattleground.
+    // A slot is dropped only when its queue still tracks this player, so an already-forgotten
+    // entry never produces a spurious "player removed while not in queue" error.
+    for (uint8 i = 0; i < PLAYER_MAX_BATTLEGROUND_QUEUES; ++i)
+    {
+        BattlegroundQueueTypeId queueTypeId = _BgBattlegroundQueueID[i].bgQueueTypeId;
+        if (queueTypeId == BATTLEGROUND_QUEUE_NONE)
+            continue;
+
+        BattlegroundQueue& bgQueue = sBattlegroundMgr->GetBattlegroundQueue(queueTypeId);
+        if (bgQueue.m_QueuedPlayers.find(GetGUID()) != bgQueue.m_QueuedPlayers.end())
+            bgQueue.RemovePlayer(GetGUID(), false);
+
+        RemoveBattlegroundQueueId(queueTypeId);
+    }
+
+    SetBattlegroundId(0, BATTLEGROUND_TYPE_NONE, PLAYER_MAX_BATTLEGROUND_QUEUES, false, false, TEAM_NEUTRAL);
 }
 
 bool Player::CanJoinToBattleground(Battleground const* bg) const

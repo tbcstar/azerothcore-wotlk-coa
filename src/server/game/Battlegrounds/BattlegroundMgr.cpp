@@ -387,6 +387,25 @@ std::vector<Battleground const*> BattlegroundMgr::GetActiveBattlegrounds()
     return result;
 }
 
+bool BattlegroundMgr::ShouldClearStaleBattlegroundStateOnTeleport(MapEntry const* destination,
+    bool sourceMapIsBattlegroundOrArena, bool hasLiveBattleground, bool hasBattlegroundId)
+{
+    // Leaving towards a battleground instance is how the invitation flow assigns the id;
+    // nothing there is stale.
+    if (!destination || destination->IsBattlegroundOrArena())
+        return false;
+
+    // Without an assigned battleground id the queue slots are the normal "waiting in queue"
+    // state and must survive ordinary teleports.
+    if (!hasBattlegroundId)
+        return false;
+
+    // Still linked to a live battleground map: the canonical exit path
+    // (BattlegroundMap::RemovePlayerFromMap -> Battleground::RemovePlayerAtLeave) owns the
+    // cleanup and settles scores, so pre-clearing here would duplicate it.
+    return !sourceMapIsBattlegroundOrArena || !hasLiveBattleground;
+}
+
 uint32 BattlegroundMgr::CreateClientVisibleInstanceId(BattlegroundTypeId bgTypeId, BattlegroundBracketId bracket_id)
 {
     if (IsArenaType(bgTypeId))

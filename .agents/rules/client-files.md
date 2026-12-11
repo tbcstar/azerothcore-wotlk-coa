@@ -24,7 +24,8 @@ answered by putting them in the CoA64 client repository instead.
 
 1. Do the server half here: protocol, opcodes, relay, config, SQL.
 2. Put the client half (UI, assets, packaging tools) in the CoA64 client repository.
-3. Say in the PR description which client change it depends on.
+3. Ship client patches as reproducible overlays: `.agents/docs/upstream-overlays.md`.
+4. Say in the PR description which client change it depends on.
 
 ## Review and enforcement
 

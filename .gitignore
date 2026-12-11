@@ -181,3 +181,8 @@ _mem.json
 
 # MSVC 构建残留（编译器/链接器生成，不属于仓库内容）
 vc140.pdb
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib

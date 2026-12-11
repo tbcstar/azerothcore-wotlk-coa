@@ -1454,14 +1454,14 @@ public:
     // reserved names
     void LoadReservedPlayerNamesDB();
     void LoadReservedPlayerNamesDBC();
-    [[nodiscard]] bool IsReservedName(std::string_view name) const;
+    [[nodiscard]] bool IsReservedName(std::string_view name, LocaleConstant locale = TOTAL_LOCALES) const;
     void AddReservedPlayerName(std::string const& name);
 
     // profanity names
     void LoadProfanityNamesFromDB();
     void LoadProfanityNamesFromDBC();
     void LoadCoANameFilter();
-    [[nodiscard]] bool IsProfanityName(std::string_view name) const;
+    [[nodiscard]] bool IsProfanityName(std::string_view name, LocaleConstant locale = TOTAL_LOCALES) const;
     void AddProfanityPlayerName(std::string const& name);
 
     // chat filter (substring chat content filter)
@@ -1469,10 +1469,10 @@ public:
     [[nodiscard]] bool IsChatFiltered(std::string_view text) const;
 
     // name with valid structure and symbols
-    static uint8 CheckPlayerName(std::string_view name, bool create = false);
+    static uint8 CheckPlayerName(std::string_view name, bool create = false, LocaleConstant locale = TOTAL_LOCALES);
     static uint32 GetMaxQuestRequiredSkillPoints();
-    static PetNameInvalidReason CheckPetName(std::string_view name);
-    static bool IsValidCharterName(std::string_view name);
+    static PetNameInvalidReason CheckPetName(std::string_view name, LocaleConstant locale = TOTAL_LOCALES);
+    static bool IsValidCharterName(std::string_view name, LocaleConstant locale = TOTAL_LOCALES);
     static bool IsValidChannelName(std::string const& name);
 
     static bool CheckDeclinedNames(std::wstring w_ownname, DeclinedName const& names);
@@ -1632,13 +1632,20 @@ private:
     QuestRelations _creatureQuestRelations;
     QuestRelations _creatureQuestInvolvedRelations;
 
+    struct NameValidationRegexContainer;
+
+    [[nodiscard]] bool IsReservedNameDB(std::wstring const& wname) const;
+    [[nodiscard]] bool IsProfanityNameDB(std::wstring const& wname) const;
+
     //character reserved names
     typedef std::set<std::wstring> ReservedNamesContainer;
     ReservedNamesContainer _reservedNamesStore;
+    std::unique_ptr<NameValidationRegexContainer> _reservedNamesDbcValidators;
 
     //character profanity names
     typedef std::set<std::wstring> ProfanityNamesContainer;
     ProfanityNamesContainer _profanityNamesStore;
+    std::unique_ptr<NameValidationRegexContainer> _profanityNamesDbcValidators;
     std::set<std::string> _coaNameFilterStore;
 
     //chat filter (Aho-Corasick automaton; matches any banned word as substring of input)

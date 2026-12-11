@@ -163,6 +163,8 @@ Stages run in this order. Each reports `passed`, `failed`, `unavailable` (a prer
    The snapshot checks write their generated scenarios under the system temp directory: when `/tmp` is small or
    under a quota (a failure reads `Disk quota exceeded`), set `TMPDIR` to a directory on a larger disk before
    running `verify_all.py` or `coa-verify`.
+   On Windows the `apps/coa-dbc/test_capture_sql.py` permission assertion (`0o600`) is expected to fail because
+   Windows does not apply POSIX file modes; Linux CI is authoritative for that check.
 2. `build`: configures a build directory as described for `cmake_args`, reconfigures one that has
    `BUILD_TESTING` off with `-DBUILD_TESTING=ON`, then runs `cmake --build <build> --parallel <jobs>` (with
    `--config` for a multi-config generator). The directory holding `mysql_config` is put first on `PATH`.

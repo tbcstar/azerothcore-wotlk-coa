@@ -32,7 +32,9 @@ CoA.Guardians.FollowTravel = 1
 # （扩展操作码、ping 间隔、法术修饰符布局、职业 10 映射）。
 # 仅在专用于匹配 Ascension 客户端版本的服务器上启用。
 # 身份验证证明和数据包大小检查仍然必需。重启以应用。
-CoA.AllowRemoteClients = 0
+# 注意：Ascension 客户端走远程连接，本项回退为 0 会让扩展 opcode（0x051F~0x09D3）被当作
+# malformed packet 直接断开，5 秒 ping 又会被按 27 秒下限判超速踢下线——线上 2026-12-10 断线根因，勿回退。
+CoA.AllowRemoteClients = 1
 
 # Ascension 的无职业角色创建器提交职业 ID 10（英雄）
 # 1 - 改为创建一个原版战士空壳。

@@ -17,3 +17,7 @@ report is checked in this order:
    actions award 0 by default and are scaled by that rate when it is positive,
    while `SkillChance.Grey` still decides whether gray actions can raise the
    skill at all.
+
+Fishing follows the same rule: a successful catch pays only when that catch
+also raised the skill, so a capped fishing skill pays nothing; its per-catch
+weight is `Rate.XP.Profession.Fishing` (default 1.0).

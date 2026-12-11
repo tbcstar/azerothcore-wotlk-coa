@@ -59,7 +59,7 @@ class ParserTest(unittest.TestCase):
     def test_the_base_dump_is_read_with_its_column_order(self):
         table = self.world().table()
         self.assertEqual(table.unreadable, '')
-        self.assertEqual(table.rows[100], BonusRow(100, 0.5, 0.0, 0.2, 0.0, str(BASE_DIRECTORY / 'spell_bonus_data.sql')))
+        self.assertEqual(table.rows[100], BonusRow(100, 0.5, 0.0, 0.2, 0.0, (BASE_DIRECTORY / 'spell_bonus_data.sql').as_posix()))
         self.assertFalse(table.rows[200].terms)
 
     def test_delete_then_insert_replays_and_the_last_write_wins(self):
@@ -140,7 +140,7 @@ class ParserTest(unittest.TestCase):
         table = world.table()
         self.assertEqual(table.unreadable, '')
         self.assertEqual(set(table.rows), {100, 200})
-        self.assertEqual(table.rows[100].source, str(BASE_DIRECTORY / 'spell_bonus_data.sql'))
+        self.assertEqual(table.rows[100].source, (BASE_DIRECTORY / 'spell_bonus_data.sql').as_posix())
 
     def test_an_update_outside_a_keyed_literal_assignment_makes_the_table_unreadable(self):
         refused = {

@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -9,6 +10,7 @@ import capture_sql
 
 
 class CaptureTests(unittest.TestCase):
+    @unittest.skipIf(os.name == 'nt', 'POSIX file modes are not applied on Windows')
     def test_local_capture_follows_rank_chain_with_selects_only(self):
         with tempfile.TemporaryDirectory() as temporary:
             config = Path(temporary) / 'server.conf'

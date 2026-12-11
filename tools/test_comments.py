@@ -9,6 +9,18 @@ import check_comments
 from comment_policy import comments, language, violations
 
 
+def symlinks_available():
+    with tempfile.TemporaryDirectory() as directory:
+        try:
+            (Path(directory) / 'link').symlink_to(Path(directory) / 'target')
+        except OSError:
+            return False
+    return True
+
+
+SYMLINKS = symlinks_available()
+
+
 class CommentPolicyTests(unittest.TestCase):
     def test_cpp_comments_are_found_without_matching_literals(self):
         source = 'auto url = "https://example.test";\nauto raw = R"tag(/* data */ // data)tag";\n'
@@ -127,6 +139,7 @@ class CommentDiffTests(unittest.TestCase):
         (self.root / 'tools/example.py').unlink()
         self.assertEqual(check_comments.check(root=self.root)['status'], 'passed')
 
+    @unittest.skipUnless(SYMLINKS, 'POSIX symlinks are unavailable')
     def test_source_symlinks_are_rejected(self):
         (self.root / 'tools/link.py').symlink_to(self.root / 'tools/example.py')
         with self.assertRaisesRegex(ValueError, 'symlink'):

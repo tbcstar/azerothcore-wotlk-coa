@@ -11,6 +11,18 @@ FIXTURE = Path(__file__).parent / 'fixtures' / 'cost'
 SINCE = datetime(2026, 1, 2, tzinfo=timezone.utc)
 
 
+def symlinks_available():
+    with tempfile.TemporaryDirectory() as directory:
+        try:
+            (Path(directory) / 'link').symlink_to(Path(directory) / 'target')
+        except OSError:
+            return False
+    return True
+
+
+SYMLINKS = symlinks_available()
+
+
 class RoleTest(unittest.TestCase):
     def test_independent_reviewer_prompt_wins_over_integrator_description(self):
         self.assertEqual(role_of('Integrator of pair 3', 'You are an independent reviewer'), 'read-only')
@@ -78,6 +90,7 @@ class TotalsTest(unittest.TestCase):
         with self.assertRaises(CostError):
             cost_totals(FIXTURE / 'absent', SINCE)
 
+    @unittest.skipUnless(SYMLINKS, 'POSIX symlinks are unavailable')
     def test_a_symlinked_subagents_directory_is_followed_and_a_loop_ends(self):
         import os
         import shutil

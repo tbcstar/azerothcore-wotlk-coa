@@ -1,5 +1,6 @@
 from dataclasses import replace
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -338,15 +339,15 @@ class ProveHelperTests(unittest.TestCase):
     def test_verify_command_has_no_jobs_and_one_scenario_flag(self):
         spec = ProveSpec(Path('/o'), Path('/w'), 2, True)
         command = verify_command(spec, 1, [Path('/o/a.json'), Path('/o/b.json')])
-        self.assertEqual(command, ['coa-verify', '--worktree', '/w', '--ram', '--stages', 'build,gameplay',
-                                   '--scenario', '/o/a.json', '/o/b.json'])
+        self.assertEqual(command, ['coa-verify', '--worktree', str(Path('/w')), '--ram', '--stages', 'build,gameplay',
+                                   '--scenario', str(Path('/o/a.json')), str(Path('/o/b.json'))])
         self.assertEqual(verify_command(spec, 2, [Path('/o/a.json')])[5], 'gameplay')
 
     def test_verify_command_forwards_the_gameplay_db_workers(self):
         spec = ProveSpec(Path('/o'), Path('/w'), 2, False, db_workers=4)
         self.assertEqual(verify_command(spec, 1, [Path('/o/a.json')]),
-                         ['coa-verify', '--worktree', '/w', '--ram', '--stages', 'gameplay',
-                          '--gameplay-db-workers', '4', '--scenario', '/o/a.json'])
+                         ['coa-verify', '--worktree', str(Path('/w')), '--ram', '--stages', 'gameplay',
+                          '--gameplay-db-workers', '4', '--scenario', str(Path('/o/a.json'))])
 
     def test_verify_report_reads_the_last_line(self):
         directory = Path(tempfile.mkdtemp())
@@ -381,6 +382,7 @@ class RunCommandTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(log.read_text(encoding='utf-8').strip(), 'hello')
 
+    @unittest.skipUnless(hasattr(os, 'killpg'), 'os.killpg is POSIX-only')
     def test_timeout_stops_the_process_and_raises(self):
         marker = self.directory / 'finished'
         script = f'import time, pathlib; time.sleep(30); pathlib.Path({str(marker)!r}).write_text("x")'
@@ -427,7 +429,7 @@ class PilotRunTests(unittest.TestCase):
         self.space.missing = [['scenario-a']]
         self.assertEqual(self.space.prove(pilot=self.space.pilot({'a': 40})), MISSING_EXIT)
         summary = self.space.summary()
-        self.assertTrue(summary['missing_results'][0]['directory'].endswith('pilot/run1'))
+        self.assertTrue(summary['missing_results'][0]['directory'].replace('\\', '/').endswith('pilot/run1'))
         self.assertEqual(summary['runs'], [])
         self.assertEqual(len(self.space.commands), 1)
 

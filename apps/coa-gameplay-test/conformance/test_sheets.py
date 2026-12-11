@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -52,6 +53,7 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(fields['ProcChance'], 100)
         self.assertEqual(fields['EffectTriggerSpell[0]'], 807414)
 
+    @unittest.skipUnless(shutil.which('grep'), 'grep is unavailable')
     def test_scripted_hooks_cite_file_and_line(self):
         hooks = scripted_hooks(SCOURGEBANE)
         self.assertTrue(hooks)
@@ -59,6 +61,7 @@ class SheetTests(unittest.TestCase):
             path, _, _ = hook.partition(':')
             self.assertTrue(path.startswith('src/server/coa/'))
 
+    @unittest.skipUnless(shutil.which('grep'), 'grep is unavailable')
     def test_scripted_hooks_empty_for_unscripted_src_dir(self):
         with tempfile.TemporaryDirectory() as empty_dir:
             self.assertEqual(scripted_hooks(SCOURGEBANE, Path(empty_dir)), [])

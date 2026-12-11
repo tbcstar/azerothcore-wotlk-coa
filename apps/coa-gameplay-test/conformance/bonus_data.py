@@ -269,7 +269,7 @@ def baseline_world(root: Path, table: str = TABLE) -> World:
 def base_world(root: Path, table: str = TABLE, columns: tuple[str, ...] = COLUMNS) -> World:
     base = root / BASE_DIRECTORY
     read = lambda name: (base / name).read_text(encoding='utf-8')
-    return World(read(f'{table}.sql'), str(BASE_DIRECTORY / f'{table}.sql'), columns,
+    return World(read(f'{table}.sql'), (BASE_DIRECTORY / f'{table}.sql').as_posix(), columns,
                  sql_rows(read('updates_include.sql'), INCLUDE_ROW),
                  {name: digest.upper() for name, digest in sql_rows(read('updates.sql'), UPDATE_ROW)})
 
@@ -308,7 +308,7 @@ def update_directories(root: Path, world: World) -> list[tuple[Path, str]]:
 
 
 def shown_directories(root: Path, directories: list[tuple[Path, str]]) -> tuple[str, ...]:
-    return tuple(str(directory.relative_to(root)) if directory.is_relative_to(root) else str(directory)
+    return tuple(directory.relative_to(root).as_posix() if directory.is_relative_to(root) else directory.as_posix()
                  for directory, _ in directories)
 
 
@@ -334,7 +334,7 @@ def pending_updates(root: Path, world: World, directories: list[tuple[Path, str]
         renamed = next((applied_names[digest] for digest in digests if digest in applied_names), None)
         if renamed is not None and renamed not in files:
             continue
-        source = str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
+        source = path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
         if state == MODULE_STATE:
             raise UnreadableTable(f'{source} names {table}, and whether its module is built cannot be read offline')
         yield source, content.decode('utf-8')

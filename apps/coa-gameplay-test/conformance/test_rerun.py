@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import threading
@@ -949,7 +950,7 @@ class ShortRerunTest(RerunCase):
         compared = self.out / 'compare' / NECRO
         (compared / SHORT_MARKER).unlink()
         for short in (False, True):
-            with self.subTest(short=short), self.assertRaisesRegex(ValueError, f'{SCREEN_FILE}.*{compared}'):
+            with self.subTest(short=short), self.assertRaisesRegex(ValueError, f'{SCREEN_FILE}.*{re.escape(str(compared))}'):
                 self.run_rerun((23,), out=self.root / 'again', records={'necromancer/all': compared}, short=short)
         self.assertFalse((self.root / 'again').exists())
 
@@ -969,7 +970,7 @@ class ShortRerunTest(RerunCase):
         self.assertTrue((confirmed / 'verdicts.json').is_file())
         moved = shutil.copytree(confirmed, self.root / 'moved-confirmation')
         (confirmed / SHORT_MARKER).unlink()
-        for record, refusal in ((confirmed, f'confirm/compare.*{confirmed}'), (moved, f'{SHORT_MARKER}.*{moved}')):
+        for record, refusal in ((confirmed, f'confirm/compare.*{re.escape(str(confirmed))}'), (moved, f'{SHORT_MARKER}.*{re.escape(str(moved))}')):
             for short in (False, True):
                 with self.subTest(record=record, short=short), self.assertRaisesRegex(ValueError, refusal):
                     self.run_rerun((23,), out=self.root / 'again', records={'necromancer/all': record}, short=short)
@@ -988,7 +989,7 @@ class ShortRerunTest(RerunCase):
         self.assertEqual(self.entries(document)[NECRO]['state'], CLEAN)
         commands = len(self.runner.commands)
         missing = str(generated / 'templar-all' / 'manifest.json')
-        with self.assertRaisesRegex(ValueError, missing):
+        with self.assertRaisesRegex(ValueError, re.escape(missing)):
             self.run_rerun((19, 23), out=self.root / 'again', records=self.short_records(SELECTED, {}), short=True,
                            generated=generated)
         with self.assertRaisesRegex(ValueError, '--generated needs --short'):

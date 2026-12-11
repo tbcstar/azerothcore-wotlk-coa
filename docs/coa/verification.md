@@ -168,6 +168,11 @@ Stages run in this order. Each reports `passed`, `failed`, `unavailable` (a prer
    `PYTHONIOENCODING=utf-8` to its child commands and decodes their output as UTF-8, so it does not depend on the
    console code page; a script run directly outside `verify_all.py` still follows the console code page, so set
    `PYTHONUTF8=1` in that shell.
+   The push gate only runs `tools/check_comments.py` over the pushed files, so the POSIX, `grep` and path-separator
+   assumptions that make several `conformance` suites fail on a Windows checkout do not block a push; those
+   suites' environment guards are covered by Linux CI. The `conformance/test_coverage.py` failure naming
+   `spell 500692` without a `text_source` looks like a real data gap, so it is intentionally left unskipped for
+   Linux CI review.
 2. `build`: configures a build directory as described for `cmake_args`, reconfigures one that has
    `BUILD_TESTING` off with `-DBUILD_TESTING=ON`, then runs `cmake --build <build> --parallel <jobs>` (with
    `--config` for a multi-config generator). The directory holding `mysql_config` is put first on `PATH`.

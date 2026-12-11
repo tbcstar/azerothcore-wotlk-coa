@@ -425,8 +425,7 @@
     "src/server/coa/AscensionAreaQuestOffers.cpp": "quest clue, quest log, quest marker and quest object scripts",
     "src/server/coa/AscensionBankVoucher.cpp": "bank and guild-vault vouchers and bank tabs",
     "src/server/coa/AscensionBazaarTokenCap.cpp": "bazaar token cap: command, addon message and account reserve",
-    "src/server/coa/AscensionBazaarTokenCapQuestRewards.cpp":
-      "bazaar token cap: command, addon message and account reserve",
+    "src/server/coa/AscensionBazaarTokenCapQuestRewards.cpp": "bazaar token cap: command, addon message and account reserve",
     "src/server/coa/AscensionBazaarTokenReserve.cpp": "bazaar token cap: command, addon message and account reserve",
     "src/server/coa/AscensionCainManor.cpp": "gossip script of one world gameobject",
     "src/server/coa/AscensionCardensDiary.cpp": "quest clue, quest log, quest marker and quest object scripts",
@@ -478,6 +477,7 @@
     "src/server/coa/CoAProbeRelay.cpp": "client lab addon-message relay: chat hook and line parsing",
     "src/server/coa/CoAProbeRelay.h": "client lab addon-message relay: chat hook and line parsing",
     "src/server/coa/CoAProbeRelayCore.cpp": "client lab addon-message relay: chat hook and line parsing",
-    "src/server/coa/CoAStatisticQuery.cpp": "answers the client's statistic query packet"
+    "src/server/coa/CoAStatisticQuery.cpp": "answers the client's statistic query packet",
+    "src/server/coa/CoaLoginChannels.cpp": "login-time GLOBAL channel auto-join script: no class behaviour"
   }
 }

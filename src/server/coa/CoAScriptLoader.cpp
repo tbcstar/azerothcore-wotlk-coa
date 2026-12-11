@@ -40,6 +40,7 @@ void AddSC_AscensionAetherialReliquary();
 void AddSC_CoAProbeRelay();
 void AddSC_CoAChatLog();
 void AddSC_CoAStarterGuild();
+void AddSC_CoaLoginChannels();
 void AddSC_CoAPortablePartyPlatter();
 void AddSC_AscensionItemScaling();
 void AddSC_AscensionNativeItemScaling();
@@ -1020,4 +1021,5 @@ void AddCoAScripts()
     AddSC_race_racials();
     AddSC_CoaAppearancePersistence();
     AddSC_CoAStarterGuild();
+    AddSC_CoaLoginChannels();
 }

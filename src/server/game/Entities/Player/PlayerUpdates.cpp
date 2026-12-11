@@ -34,6 +34,7 @@
 #include "OutdoorPvPMgr.h"
 #include "Pet.h"
 #include "Player.h"
+#include "PlayerProfessionXP.h"
 #include "ScriptMgr.h"
 #include "SkillDiscovery.h"
 #include "Spell.h"
@@ -834,9 +835,13 @@ inline int SkillGainChance(uint32 SkillValue, uint32 GrayLevel,
 }
 
 void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uint32 green, uint32 yellow,
-    bool disenchanting, bool crafted)
+    bool disenchanting, bool crafted, bool skillIncreased)
 {
     if (!IsInWorld() || !GetPureSkillValue(skillId) || !sScriptMgr->OnPlayerCanUpdateSkill(this, skillId))
+        return;
+
+    PlayerProfessionXP::Difficulty const difficulty = PlayerProfessionXP::DifficultyFor(current, gray, green, yellow);
+    if (!PlayerProfessionXP::ShouldReward(difficulty, skillIncreased))
         return;
 
     ServerConfigs profession;
@@ -864,12 +869,15 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
         default: return;
     }
 
-    ServerConfigs const difficulty = current >= gray ? RATE_XP_PROFESSION_GRAY
-        : current >= green ? RATE_XP_PROFESSION_GREEN
-        : current >= yellow ? RATE_XP_PROFESSION_YELLOW : RATE_XP_PROFESSION_ORANGE;
+    ServerConfigs difficultyRate = RATE_XP_PROFESSION_ORANGE;
+    if (difficulty == PlayerProfessionXP::Difficulty::Green)
+        difficultyRate = RATE_XP_PROFESSION_GREEN;
+    else if (difficulty == PlayerProfessionXP::Difficulty::Yellow)
+        difficultyRate = RATE_XP_PROFESSION_YELLOW;
+
     double const rates = double(sObjectMgr->GetXPForLevel(GetLevel()))
         * sWorld->getRate(RATE_XP_PROFESSION_BASE_FRACTION) * sWorld->getRate(RATE_XP_PROFESSION)
-        * sWorld->getRate(profession) * sWorld->getRate(difficulty);
+        * sWorld->getRate(profession) * sWorld->getRate(difficultyRate);
     bool const noBonusExperience = sScriptMgr->OnPlayerHasNoBonusExperience(this);
     double const auraMultiplier = GetTotalAuraMultiplier(SPELL_AURA_MOD_XP_PCT, [noBonusExperience](AuraEffect const* effect)
     {
@@ -880,9 +888,7 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
         return !noBonusExperience || effect->GetAmount() <= 0;
     });
     double const reward = rates * auraMultiplier;
-    uint32 xp = reward > 0.0
-        ? std::max<uint32>(1u, static_cast<uint32>(std::min(reward, double(std::numeric_limits<uint32>::max()))))
-        : 0;
+    uint32 xp = PlayerProfessionXP::Award(reward);
     sScriptMgr->OnPlayerGiveXP(this, xp, nullptr, XPSOURCE_PROFESSION);
     GiveXP(xp, nullptr, 1.0f, false, XPSOURCE_PROFESSION);
 }
@@ -898,7 +904,7 @@ bool Player::UpdateGatherSkill(uint32 SkillId, uint32 SkillValue,
         sWorld->getIntConfig(CONFIG_SKILL_GAIN_GATHERING);
     sScriptMgr->OnPlayerUpdateGatheringSkill(this, SkillId, SkillValue, RedLevel + 100, RedLevel + 50, RedLevel + 25, gathering_skill_gain);
 
-    RewardProfessionXP(SkillId, SkillValue, RedLevel + 100, RedLevel + 50, RedLevel + 25);
+    bool skillIncreased = false;
 
     // For skinning and Mining chance decrease with level. 1-74 - no decrease,
     // 75-149 - 2 times, 225-299 - 8 times
@@ -909,21 +915,22 @@ bool Player::UpdateGatherSkill(uint32 SkillId, uint32 SkillValue,
     case SKILL_JEWELCRAFTING:
     case SKILL_INSCRIPTION:
     case SKILL_WOODCUTTING:
-        return UpdateSkillPro(SkillId,
-                              SkillGainChance(SkillValue, RedLevel + 100,
-                                              RedLevel + 50, RedLevel + 25) *
-                                  Multiplicator,
-                              gathering_skill_gain);
+        skillIncreased = UpdateSkillPro(SkillId,
+                                        SkillGainChance(SkillValue, RedLevel + 100,
+                                                        RedLevel + 50, RedLevel + 25) *
+                                            Multiplicator,
+                                        gathering_skill_gain);
+        break;
     case SKILL_SKINNING:
         if (sWorld->getIntConfig(CONFIG_SKILL_CHANCE_SKINNING_STEPS) == 0)
-            return UpdateSkillPro(SkillId,
-                                  SkillGainChance(SkillValue, RedLevel + 100,
-                                                  RedLevel + 50,
-                                                  RedLevel + 25) *
-                                      Multiplicator,
-                                  gathering_skill_gain);
+            skillIncreased = UpdateSkillPro(SkillId,
+                                            SkillGainChance(SkillValue, RedLevel + 100,
+                                                            RedLevel + 50,
+                                                            RedLevel + 25) *
+                                                Multiplicator,
+                                            gathering_skill_gain);
         else
-            return UpdateSkillPro(
+            skillIncreased = UpdateSkillPro(
                 SkillId,
                 (SkillGainChance(SkillValue, RedLevel + 100, RedLevel + 50,
                                  RedLevel + 25) *
@@ -931,16 +938,17 @@ bool Player::UpdateGatherSkill(uint32 SkillId, uint32 SkillValue,
                     (SkillValue /
                      sWorld->getIntConfig(CONFIG_SKILL_CHANCE_SKINNING_STEPS)),
                 gathering_skill_gain);
+        break;
     case SKILL_MINING:
         if (sWorld->getIntConfig(CONFIG_SKILL_CHANCE_MINING_STEPS) == 0)
-            return UpdateSkillPro(SkillId,
-                                  SkillGainChance(SkillValue, RedLevel + 100,
-                                                  RedLevel + 50,
-                                                  RedLevel + 25) *
-                                      Multiplicator,
-                                  gathering_skill_gain);
+            skillIncreased = UpdateSkillPro(SkillId,
+                                            SkillGainChance(SkillValue, RedLevel + 100,
+                                                            RedLevel + 50,
+                                                            RedLevel + 25) *
+                                                Multiplicator,
+                                            gathering_skill_gain);
         else
-            return UpdateSkillPro(
+            skillIncreased = UpdateSkillPro(
                 SkillId,
                 (SkillGainChance(SkillValue, RedLevel + 100, RedLevel + 50,
                                  RedLevel + 25) *
@@ -948,8 +956,13 @@ bool Player::UpdateGatherSkill(uint32 SkillId, uint32 SkillValue,
                     (SkillValue /
                      sWorld->getIntConfig(CONFIG_SKILL_CHANCE_MINING_STEPS)),
                 gathering_skill_gain);
+        break;
+    default:
+        return false;
     }
-    return false;
+
+    RewardProfessionXP(SkillId, SkillValue, RedLevel + 100, RedLevel + 50, RedLevel + 25, false, false, skillIncreased);
+    return skillIncreased;
 }
 
 bool Player::UpdateCraftSkill(uint32 spellid)
@@ -979,13 +992,7 @@ bool Player::UpdateCraftSkill(uint32 spellid)
                 sWorld->getIntConfig(CONFIG_SKILL_GAIN_CRAFTING);
             sScriptMgr->OnPlayerUpdateCraftingSkill(this, _spell_idx->second, SkillValue, craft_skill_gain);
 
-            RewardProfessionXP(_spell_idx->second->SkillLine, SkillValue,
-                _spell_idx->second->TrivialSkillLineRankHigh,
-                (_spell_idx->second->TrivialSkillLineRankHigh + _spell_idx->second->TrivialSkillLineRankLow) / 2,
-                _spell_idx->second->TrivialSkillLineRankLow,
-                spellInfo && spellInfo->HasEffect(SPELL_EFFECT_DISENCHANT), true);
-
-            return UpdateSkillPro(
+            bool const skillIncreased = UpdateSkillPro(
                 _spell_idx->second->SkillLine,
                 SkillGainChance(SkillValue,
                                 _spell_idx->second->TrivialSkillLineRankHigh,
@@ -994,6 +1001,14 @@ bool Player::UpdateCraftSkill(uint32 spellid)
                                     2,
                                 _spell_idx->second->TrivialSkillLineRankLow),
                 craft_skill_gain);
+
+            RewardProfessionXP(_spell_idx->second->SkillLine, SkillValue,
+                _spell_idx->second->TrivialSkillLineRankHigh,
+                (_spell_idx->second->TrivialSkillLineRankHigh + _spell_idx->second->TrivialSkillLineRankLow) / 2,
+                _spell_idx->second->TrivialSkillLineRankLow,
+                spellInfo && spellInfo->HasEffect(SPELL_EFFECT_DISENCHANT), true, skillIncreased);
+
+            return skillIncreased;
         }
     }
     return false;

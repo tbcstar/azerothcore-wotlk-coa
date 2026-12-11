@@ -841,7 +841,8 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
         return;
 
     PlayerProfessionXP::Difficulty const difficulty = PlayerProfessionXP::DifficultyFor(current, gray, green, yellow);
-    if (!PlayerProfessionXP::ShouldReward(difficulty, skillIncreased))
+    double const grayRate = sWorld->getRate(RATE_XP_PROFESSION_GRAY);
+    if (!PlayerProfessionXP::ShouldReward(difficulty, skillIncreased, grayRate))
         return;
 
     ServerConfigs profession;
@@ -869,15 +870,15 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
         default: return;
     }
 
-    ServerConfigs difficultyRate = RATE_XP_PROFESSION_ORANGE;
-    if (difficulty == PlayerProfessionXP::Difficulty::Green)
-        difficultyRate = RATE_XP_PROFESSION_GREEN;
-    else if (difficulty == PlayerProfessionXP::Difficulty::Yellow)
-        difficultyRate = RATE_XP_PROFESSION_YELLOW;
+    double const difficultyRate = PlayerProfessionXP::DifficultyRate(difficulty,
+        grayRate,
+        sWorld->getRate(RATE_XP_PROFESSION_GREEN),
+        sWorld->getRate(RATE_XP_PROFESSION_YELLOW),
+        sWorld->getRate(RATE_XP_PROFESSION_ORANGE));
 
     double const rates = double(sObjectMgr->GetXPForLevel(GetLevel()))
         * sWorld->getRate(RATE_XP_PROFESSION_BASE_FRACTION) * sWorld->getRate(RATE_XP_PROFESSION)
-        * sWorld->getRate(profession) * sWorld->getRate(difficultyRate);
+        * sWorld->getRate(profession) * difficultyRate;
     bool const noBonusExperience = sScriptMgr->OnPlayerHasNoBonusExperience(this);
     double const auraMultiplier = GetTotalAuraMultiplier(SPELL_AURA_MOD_XP_PCT, [noBonusExperience](AuraEffect const* effect)
     {

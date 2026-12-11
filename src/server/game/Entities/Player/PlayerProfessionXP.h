@@ -44,9 +44,28 @@ namespace PlayerProfessionXP
         return Difficulty::Orange;
     }
 
-    inline bool ShouldReward(Difficulty difficulty, bool skillIncreased)
+    inline bool ShouldReward(Difficulty difficulty, bool skillIncreased, double grayRate = 0.0)
     {
-        return skillIncreased && difficulty != Difficulty::Gray;
+        if (!skillIncreased)
+            return false;
+
+        return difficulty != Difficulty::Gray || grayRate > 0.0;
+    }
+
+    inline double DifficultyRate(Difficulty difficulty, double gray, double green, double yellow, double orange)
+    {
+        switch (difficulty)
+        {
+            case Difficulty::Gray:
+                return gray;
+            case Difficulty::Green:
+                return green;
+            case Difficulty::Yellow:
+                return yellow;
+            case Difficulty::Orange:
+            default:
+                return orange;
+        }
     }
 
     inline uint32 Award(double amount)

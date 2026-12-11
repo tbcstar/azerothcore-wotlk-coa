@@ -115,9 +115,9 @@ namespace
             else
                 handler->PSendSysMessage("  当前状态：未生效，{} 后开始", CoAWeekendXp::Mgr::FormatDuration(remaining));
 
-            handler->PSendSysMessage("  经验来源：击杀 {}，任务 {}，探索 {}，其它 {}",
+            handler->PSendSysMessage("  经验来源：击杀 {}，任务 {}，探索 {}，专业 {}，其它 {}",
                 settings.Kill ? "开" : "关", settings.Quest ? "开" : "关",
-                settings.Explore ? "开" : "关", settings.Other ? "开" : "关");
+                settings.Explore ? "开" : "关", settings.Profession ? "开" : "关", settings.Other ? "开" : "关");
             handler->PSendSysMessage("  机器人（前缀 \"{}\"）：{}", settings.BotAccountPrefix,
                 settings.ApplyToBots ? "同样加成" : "不生效");
             handler->PSendSysMessage("  登录提醒 {}，开始/结束广播 {}", settings.LoginNotice ? "开" : "关",

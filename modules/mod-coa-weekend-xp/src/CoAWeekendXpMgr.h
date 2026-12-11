@@ -3,8 +3,10 @@
 
 #include "CoAWeekendXpWindow.h"
 #include "Define.h"
+#include "Player.h"
 
 #include <ctime>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -23,6 +25,7 @@ namespace CoAWeekendXp
         bool Kill = true;
         bool Quest = true;
         bool Explore = true;
+        bool Profession = true;
         bool Other = false;
         bool ApplyToBots = false;
         bool LoginNotice = true;
@@ -33,6 +36,37 @@ namespace CoAWeekendXp
         std::string BroadcastEndText;
         Window Schedule;
     };
+
+    inline bool SourceEnabled(Settings const& settings, uint8 xpSource)
+    {
+        switch (xpSource)
+        {
+            case PlayerXPSource::XPSOURCE_KILL:
+                return settings.Kill;
+            case PlayerXPSource::XPSOURCE_QUEST:
+            case PlayerXPSource::XPSOURCE_QUEST_DF:
+                return settings.Quest;
+            case PlayerXPSource::XPSOURCE_EXPLORE:
+                return settings.Explore;
+            case PlayerXPSource::XPSOURCE_PROFESSION:
+            case PlayerXPSource::XPSOURCE_PROFESSION_SKILL:
+                return settings.Profession;
+            default:
+                return settings.Other;
+        }
+    }
+
+    inline uint32 ScaleAmount(uint32 amount, float multiplier)
+    {
+        if (!amount || multiplier <= 1.0f)
+            return amount;
+
+        double const scaled = double(amount) * double(multiplier);
+        if (scaled >= double(std::numeric_limits<uint32>::max()))
+            return std::numeric_limits<uint32>::max();
+
+        return uint32(scaled);
+    }
 
     // Single owner of the loaded configuration and of the "is the bonus on right now" answer.
     // Configuration is replaced as one immutable snapshot, so the map threads that award XP never

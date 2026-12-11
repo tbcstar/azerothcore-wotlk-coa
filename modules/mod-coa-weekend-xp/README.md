@@ -18,8 +18,11 @@ server changes behaviour when the window closes.
   numbering) selects weekdays; `StartHour`/`EndHour` (0-24, end exclusive) select the daily window.
   A window that ends after midnight spills into the following day and is split at the week boundary,
   so midnight, week rollover and equal start/end hours all behave.
-- Only the XP sources enabled by `Kill.Enable` / `Quest.Enable` / `Explore.Enable` / `Other.Enable`
-  are scaled. Battleground, profession and skill experience land in `Other`, which is off by default.
+- Only the XP sources enabled by `Kill.Enable` / `Quest.Enable` / `Explore.Enable` /
+  `Profession.Enable` / `Other.Enable` are scaled. Battleground experience stays in `Other`, which is
+  off by default. Profession experience comes from `Player::RewardProfessionXP` and is only awarded
+  for a real skill-up on a non-gray (not yet trivial) node or recipe, so a weekend cannot turn one
+  gathering node or one recipe into repeatable experience.
 - Bots are exempt by default (`CoA.WeekendXP.ApplyToBots = 0`). A session is treated as a bot when
   `WorldSession::IsBot()` is set or the account name starts with `CoA.WeekendXP.BotAccountPrefix`
   (`rndbot`, the same prefix `src/server/coa/AscensionCompat.cpp` and mod-playerbots use).
@@ -46,6 +49,7 @@ server changes behaviour when the window closes.
 | `src/CoAWeekendXpScripts.cpp` | `PlayerScript`, `WorldScript`, `.weekendxp status` command |
 | `src/CoAWeekendXp_loader.cpp` | `Addmod_coa_weekend_xpScripts()` entry point |
 | `tests/CoAWeekendXpWindowTest.cpp` | GoogleTest for the window arithmetic |
+| `tests/CoAWeekendXpSourceTest.cpp` | GoogleTest for source routing and the profession multiplier |
 | `mod-coa-weekend-xp.cmake` | Registers the test source with the module test target |
 
 ## Operator notes

@@ -45,7 +45,12 @@ CoA.WeekendXP.Kill.Enable = 1
 CoA.WeekendXP.Quest.Enable = 1
 CoA.WeekendXP.Explore.Enable = 1
 
-# 其它经验来源（战场结算、专业/技能经验等）。
+# 专业技能经验（采矿/采药/剥皮/钓鱼与各制造业提升熟练度时由核心发放的经验）。
+#   默认 1 = 同样纳入周末加成。
+#   专业经验只在本次动作真正涨点、且节点/配方不是灰色（trivial）时发放。
+CoA.WeekendXP.Profession.Enable = 1
+
+# 其它经验来源（战场结算等）。
 #   默认 0 = 不纳入周末加成，只有确认要一并加速时才打开。
 CoA.WeekendXP.Other.Enable = 0
 

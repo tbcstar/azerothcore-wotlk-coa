@@ -98,22 +98,6 @@ namespace
 
         return uint8(value);
     }
-
-    bool SourceEnabled(CoAWeekendXp::Settings const& settings, uint8 xpSource)
-    {
-        switch (xpSource)
-        {
-            case PlayerXPSource::XPSOURCE_KILL:
-                return settings.Kill;
-            case PlayerXPSource::XPSOURCE_QUEST:
-            case PlayerXPSource::XPSOURCE_QUEST_DF:
-                return settings.Quest;
-            case PlayerXPSource::XPSOURCE_EXPLORE:
-                return settings.Explore;
-            default:
-                return settings.Other;
-        }
-    }
 }
 
 namespace CoAWeekendXp
@@ -151,6 +135,7 @@ namespace CoAWeekendXp
         settings->Kill = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Kill.Enable", true);
         settings->Quest = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Quest.Enable", true);
         settings->Explore = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Explore.Enable", true);
+        settings->Profession = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Profession.Enable", true);
         settings->Other = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Other.Enable", false);
         settings->ApplyToBots = sConfigMgr->GetOption<bool>("CoA.WeekendXP.ApplyToBots", false);
         settings->LoginNotice = sConfigMgr->GetOption<bool>("CoA.WeekendXP.LoginNotice", true);
@@ -327,11 +312,7 @@ namespace CoAWeekendXp
         if (sScriptMgr->OnPlayerHasNoBonusExperience(player))
             return;
 
-        double const scaled = double(amount) * double(settings->Multiplier);
-        if (scaled >= double(std::numeric_limits<uint32>::max()))
-            amount = std::numeric_limits<uint32>::max();
-        else
-            amount = uint32(scaled);
+        amount = ScaleAmount(amount, settings->Multiplier);
     }
 
     void Mgr::OnUpdate(uint32 diff)

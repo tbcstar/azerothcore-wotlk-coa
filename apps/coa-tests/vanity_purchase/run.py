@@ -96,10 +96,124 @@ int main()
     compile_and_run(code, "coa-vanity-patch-wire-")
 
 
+def check_shipped_default(source):
+    match = re.search(r'UNLOCK_ALL_VANITY,\s*"CoA\.UnlockAllVanity",\s*(\w+)\)', source)
+    assert match, "CoA.UnlockAllVanity is not registered"
+    assert match.group(1) == "false", (
+        "CoA.UnlockAllVanity must default to false: true sends the whole vanity catalog as owned, "
+        "so the collections UI shows unowned items and purchases are refused")
+    dist = ROOT.joinpath("src/server/coa/conf/coa.conf.dist").read_text(encoding="utf-8")
+    shipped = re.search(r'^CoA\.UnlockAllVanity\s*=\s*(\S+)\s*$', dist, re.M)
+    assert shipped, "CoA.UnlockAllVanity is missing from coa.conf.dist"
+    assert shipped.group(1) == "0", f"coa.conf.dist ships CoA.UnlockAllVanity = {shipped.group(1)}, must be 0"
+
+
+def check_collection_list(source):
+    code = r"""
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+using uint8=std::uint8_t; using uint16=std::uint16_t; using uint32=std::uint32_t;
+constexpr uint16 SMSG_VANITY_COLLECTION_INFO = 0x06F7;
+struct VanityInfo { uint32 CategoryMask=0; uint32 Flags=0; uint32 LearnedSpell=0; };
+enum class AscensionCompatConfig { UNLOCK_ALL_VANITY };
+struct Config
+{
+    bool unlockAll=false;
+    template<class T> T GetConfigValue(AscensionCompatConfig key) const
+    {
+        assert(key==AscensionCompatConfig::UNLOCK_ALL_VANITY);
+        return unlockAll;
+    }
+} ascensionCompatConfig;
+struct WorldPacket
+{
+    uint16 opcode; std::vector<uint8> bytes;
+    WorldPacket(uint16 o, std::size_t) : opcode(o) {}
+    template<class T> WorldPacket& operator<<(T v)
+    {
+        auto p=reinterpret_cast<uint8*>(&v); bytes.insert(bytes.end(), p, p+sizeof v); return *this;
+    }
+};
+std::vector<uint32> sentIds; uint16 sentOpcode=0;
+struct Session
+{
+    void SendPacket(WorldPacket const* packet)
+    {
+        sentOpcode=packet->opcode;
+        std::size_t pos=0; uint32 count;
+        assert(pos+4<=packet->bytes.size());
+        std::memcpy(&count, packet->bytes.data(), 4); pos=4;
+        sentIds.clear();
+        for (uint32 i=0; i<count; ++i)
+        {
+            uint32 id; assert(pos+4<=packet->bytes.size());
+            std::memcpy(&id, packet->bytes.data()+pos, 4); pos+=4; sentIds.push_back(id);
+        }
+        assert(pos==packet->bytes.size());
+    }
+};
+struct Player { Session session; Session* GetSession() { return &session; } };
+struct PlayerCollectionState { std::unordered_set<uint32> OwnedVanityItems; };
+"""
+    code += constant(source, "VANITY_CATEGORY_CONSUMABLE")
+    code += r"""
+struct Cosmetics
+{
+    std::vector<uint32> _allVanityItemIds;
+    std::unordered_map<uint32, VanityInfo> _vanityItems;
+    static bool IsWithheldVanityItem(uint32 itemId) { return itemId==700; }
+    static bool IsBankVanityItem(uint32 itemId) { return itemId==800; }
+    static bool IsConsumableVanityItem(VanityInfo const& vanity)
+    {
+        return (vanity.CategoryMask & VANITY_CATEGORY_CONSUMABLE) != 0;
+    }
+"""
+    code += method(source, "void SendVanityCollection(Player *player,") + ";\n"
+    code += r"""
+};
+std::vector<uint32> Run(bool unlockAll, std::unordered_set<uint32> owned)
+{
+    Cosmetics cosmetics;
+    cosmetics._allVanityItemIds={100, 200, 300, 700, 800, 900};
+    cosmetics._vanityItems[900].CategoryMask=VANITY_CATEGORY_CONSUMABLE;
+    ascensionCompatConfig.unlockAll=unlockAll;
+    Player player; PlayerCollectionState state; state.OwnedVanityItems=std::move(owned);
+    sentIds.clear();
+    cosmetics.SendVanityCollection(&player, state);
+    assert(sentOpcode==SMSG_VANITY_COLLECTION_INFO);
+    ascensionCompatConfig.unlockAll=false;
+    return sentIds;
+}
+int main()
+{
+    // A character that owns nothing sees an empty collection: no catalog is pushed.
+    assert(Run(false, {}).empty());
+    // Only the owned items are sent; the order is ascending and each id appears once.
+    assert(Run(false, {200, 100, 200})==(std::vector<uint32>{100, 200}));
+    // Bank items are included when the account owns them, withheld and consumable entries never are.
+    assert(Run(false, {100, 800})==(std::vector<uint32>{100, 800}));
+    assert(Run(false, {700}).empty());
+    assert(Run(false, {900}).empty());
+    // The convenience switch still exposes the catalog, which is what this fix turns off by default.
+    assert(Run(true, {})==(std::vector<uint32>{100, 200, 300}));
+    assert(Run(true, {800})==(std::vector<uint32>{100, 200, 300, 800}));
+}
+"""
+    compile_and_run(code, "coa-vanity-collection-list-")
+
+
 def main():
     parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.parse_args()
     source = ROOT.joinpath("src/server/coa/AscensionCompat.cpp").read_text(encoding="utf-8")
+    check_shipped_default(source)
+    check_collection_list(source)
 
     collect = method(source, "void CollectItem(Player *player, PlayerCollectionState &state, uint32 itemId,")
     assert "!IsConsumableVanityItem(_vanityItems.at(itemId))" in collect
@@ -176,7 +290,8 @@ struct ChatHandler
 enum InventoryResult { EQUIP_ERR_OK, EQUIP_ERR_INVENTORY_FULL };
 using ItemPosCountVec=std::vector<int>;
 constexpr uint8 NULL_BAG=0, NULL_SLOT=255;
-struct Item { uint32 entry; bool bound=false; void SetBinding(bool value) { bound=value; } };
+struct ItemGuid { uint64 counter=0; uint64 GetCounter() const { return counter; } };
+struct Item { uint32 entry; bool bound=false; void SetBinding(bool value) { bound=value; } ItemGuid GetGUID() const { return {}; } };
 struct Player
 {
     Session session; uint8 cls=10, race=1; bool full=false;
@@ -196,6 +311,10 @@ struct Player
 struct Templates { std::unordered_set<uint32> known; Item const* GetItemTemplate(uint32 id) const { static Item row{}; return known.contains(id) ? &row : nullptr; } } templates;
 auto sObjectMgr=&templates;
 struct PlayerCollectionState { std::unordered_set<uint32> OwnedVanityItems; };
+enum class CoAEconomyEvent { VanityCollect, VanityStoreBuy };
+struct CoAEconomyRow { CoAEconomyEvent event=CoAEconomyEvent::VanityCollect; uint32 itemEntry=0; uint64 itemGuid=0; uint32 itemCount=0; int32 tokens=0; };
+struct CoAEconomyLog { static void Queue(Player*, CoAEconomyRow const&) {} };
+namespace AscensionRealmLevelPurchase { inline bool Refuse(Player*, uint32) { return false; } }
 """
     for name in CONSTANTS:
         code += constant(source, name)
@@ -212,8 +331,8 @@ struct Cosmetics
     static bool IsBankVanityItem(uint32 itemId) { return itemId==800; }
     void RejectClientPacket(uint32 account, WorldPacket const&, std::string_view) { assert(account==9); ++rejected; }
     void DeliverVanityItem(Player*, uint32 itemId) { delivered.push_back(itemId); }
-    void CollectItem(Player*, PlayerCollectionState& owner, uint32 itemId, bool notify, bool bound)
-    { assert(&owner==state.get() && notify); collected.emplace_back(itemId, bound); }
+    void CollectItem(Player*, PlayerCollectionState& owner, uint32 itemId, bool notify, bool bound, bool storePurchase=false)
+    { (void)storePurchase; assert(&owner==state.get() && notify); collected.emplace_back(itemId, bound); }
 """
     for signature in ("void HandlePointSpendRequest(Player* player, WorldPacket& packet)",
                       "[[nodiscard]] static bool IsVanityItemForPlayer(Player const* player, VanityInfo const& vanity)",
@@ -280,7 +399,8 @@ int main()
 """
     compile_and_run(code, "coa-vanity-purchase-")
     print("PASS: token purchases, ownership, price, offer gates, unlock-all, repeatable soulbound consumables, "
-          "full bags, other currencies, malformed requests, the collection-added event and the price stream")
+          "full bags, other currencies, malformed requests, the collection-added event, the price stream, "
+          "the owned-only collection list and the shipped CoA.UnlockAllVanity default")
 
 
 if __name__ == "__main__":

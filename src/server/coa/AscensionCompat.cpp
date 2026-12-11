@@ -564,7 +564,7 @@ public:
         AscensionCompatConfig::APPEARANCE_CATALOG_PER_CATEGORY,
         "CoA.AppearanceCatalogPerCategory", 500);
     SetConfigValue<bool>(AscensionCompatConfig::UNLOCK_ALL_VANITY,
-                         "CoA.UnlockAllVanity", true);
+                         "CoA.UnlockAllVanity", false);
     SetConfigValue<std::string>(AscensionCompatConfig::STARTER_VANITY_ITEMS,
                                 "CoA.StarterVanityItems", "");
     SetConfigValue<std::string>(AscensionCompatConfig::REALM_TYPE,

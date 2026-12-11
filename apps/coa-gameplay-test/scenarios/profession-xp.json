@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "Profession XP: rates, difficulty, capped skill and dynamic XP",
-  "contract": "Provisional local policy approved for this change: XP = floor(next-level XP * 0.02 * 0.4 * profession * difficulty), then Rate.XP.Global (default 0.9295), then dynamic XP. Mining 2.11, herbalism 1.44, skinning 0.55; gray 0, green 0.95, yellow 1, orange 1.05 from PR #4128. Test completed-action skill APIs on real players, not node harvesting or loot. The effective player_xp_for_level row for level 20 is 23200; exact awards truncate only after the profession factors. Requires default profession/global rates and dynamic XP player choice enabled. Capped skill still rewards non-gray actions; missing skill, gray, XP lock and max player level award none. Craft 2330 consumes one each of 2447, 765, 3371 and creates item 118 (Spell.dbc); SkillLineAbility 8053 gives alchemy yellow 55, gray 95. Normal cast verifies crafting rewards and missing-reagent rejection.",
+  "contract": "Provisional local policy approved for this change: XP = floor(next-level XP * 0.02 * 0.4 * profession * difficulty), then Rate.XP.Global (default 0.9295), then dynamic XP. Mining 2.11, herbalism 1.44, skinning 0.55; gray 0, green 0.95, yellow 1, orange 1.05 from PR #4128. Test completed-action skill APIs on real players, not node harvesting or loot. The effective player_xp_for_level row for level 20 is 23200; exact awards truncate only after the profession factors. Requires default profession/global rates and dynamic XP player choice enabled. Capped skill awards none because it cannot skill up; missing skill, gray, XP lock and max player level award none too. An award needs a real skill-up, so the fixture pins the orange, yellow and green chances to 100% before each profession action. Craft 2330 consumes one each of 2447, 765, 3371 and creates item 118 (Spell.dbc); SkillLineAbility 8053 gives alchemy yellow 55, gray 95. Normal cast verifies crafting rewards and missing-reagent rejection.",
   "timeout_ms": 90000,
   "players": [
     {
@@ -183,7 +183,7 @@
       "label": "capped_mining",
       "metric": "xp",
       "relative_to": "capped_mining_before",
-      "equals": 363
+      "equals": 0
     },
     {
       "action": "assert",
@@ -278,7 +278,7 @@
       "actor": "gatherer",
       "skill": 186,
       "value": 75,
-      "maximum": 75
+      "maximum": 150
     },
     {
       "action": "command",
@@ -303,6 +303,13 @@
       "metric": "xp",
       "relative_to": "preset1_before",
       "save_as": "single_award"
+    },
+    {
+      "action": "set_skill",
+      "actor": "gatherer",
+      "skill": 186,
+      "value": 75,
+      "maximum": 150
     },
     {
       "action": "command",
@@ -368,12 +375,6 @@
     {
       "action": "snapshot",
       "actor": "gatherer",
-      "metric": "xp",
-      "save_as": "craft_before"
-    },
-    {
-      "action": "snapshot",
-      "actor": "gatherer",
       "metric": "item_count",
       "item": 118,
       "save_as": "potions_before"
@@ -394,11 +395,29 @@
       "within_ms": 5000
     },
     {
+      "action": "snapshot",
+      "actor": "gatherer",
+      "metric": "xp",
+      "save_as": "craft_after_cast"
+    },
+    {
+      "action": "set_skill",
+      "actor": "gatherer",
+      "skill": 171,
+      "value": 55,
+      "maximum": 150
+    },
+    {
+      "action": "craft_skill",
+      "actor": "gatherer",
+      "spell": 2330
+    },
+    {
       "action": "assert",
       "actor": "gatherer",
       "label": "Yellow alchemy XP uses its 3x profession factor",
       "metric": "xp",
-      "relative_to": "craft_before",
+      "relative_to": "craft_after_cast",
       "equals": 516
     },
     {

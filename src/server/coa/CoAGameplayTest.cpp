@@ -668,6 +668,35 @@ private:
     std::map<ServerConfigs, bool> _original;
 };
 
+class SkillChancePin
+{
+public:
+    explicit SkillChancePin(uint32 pinned)
+    {
+        Pin(CONFIG_SKILL_CHANCE_ORANGE, pinned);
+        Pin(CONFIG_SKILL_CHANCE_YELLOW, pinned);
+        Pin(CONFIG_SKILL_CHANCE_GREEN, pinned);
+    }
+
+    SkillChancePin(SkillChancePin const&) = delete;
+    SkillChancePin& operator=(SkillChancePin const&) = delete;
+
+    ~SkillChancePin()
+    {
+        for (auto const& [config, value] : _original)
+            sWorld->setIntConfig(config, value);
+    }
+
+private:
+    void Pin(ServerConfigs config, uint32 value)
+    {
+        _original.try_emplace(config, sWorld->getIntConfig(config));
+        sWorld->setIntConfig(config, value);
+    }
+
+    std::map<ServerConfigs, uint32> _original;
+};
+
 class ChatLogConfig
 {
 public:
@@ -10475,10 +10504,16 @@ private:
             if (step.get<bool>("refresh_stats", false))
                 player->UpdateAllStats();
         }
-        else if (action == "gather_skill")
+        else if (action == "gather_skill" || action == "craft_skill")
         {
-            uint32 const skill = step.get<uint32>("skill");
-            player->UpdateGatherSkill(skill, player->GetPureSkillValue(skill), step.get<uint32>("required"));
+            SkillChancePin const pin(100);
+            if (action == "craft_skill")
+                player->UpdateCraftSkill(step.get<uint32>("spell"));
+            else
+            {
+                uint32 const skill = step.get<uint32>("skill");
+                player->UpdateGatherSkill(skill, player->GetPureSkillValue(skill), step.get<uint32>("required"));
+            }
         }
         else if (action == "give_xp")
             player->GiveXP(step.get<uint32>("amount"), nullptr);

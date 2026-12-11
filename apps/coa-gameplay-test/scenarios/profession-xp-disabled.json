@@ -16,7 +16,7 @@
       "actor": "miner",
       "skill": 186,
       "value": 75,
-      "maximum": 75
+      "maximum": 150
     },
     {
       "action": "command",

@@ -747,6 +747,8 @@ class RunnerTests(unittest.TestCase):
             {'action': 'set_skill', 'actor': 'gatherer', 'skill': 186, 'value': 76, 'maximum': 75},
             {'action': 'gather_skill', 'actor': 'gatherer', 'skill': 171, 'required': 1},
             {'action': 'gather_skill', 'actor': 'gatherer', 'skill': 186, 'required': -1},
+            {'action': 'craft_skill', 'actor': 'gatherer', 'spell': 0},
+            {'action': 'craft_skill', 'actor': 'gatherer', 'spell': True},
             {'action': 'set_xp_enabled', 'actor': 'gatherer', 'enabled': 1},
             {'action': 'assert', 'actor': 'gatherer', 'metric': 'skill_value', 'equals': 0},
             {'action': 'assert', 'actor': 'gatherer', 'metric': 'health', 'ratio_to': 'level_xp', 'equals': 1},

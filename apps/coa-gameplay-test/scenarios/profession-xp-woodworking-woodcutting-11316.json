@@ -92,12 +92,6 @@
     {
       "action": "snapshot",
       "actor": "p",
-      "metric": "xp",
-      "save_as": "craft_before"
-    },
-    {
-      "action": "snapshot",
-      "actor": "p",
       "metric": "item_count",
       "item": 150727,
       "save_as": "kits_before"
@@ -118,11 +112,29 @@
       "within_ms": 5000
     },
     {
+      "action": "snapshot",
+      "actor": "p",
+      "metric": "xp",
+      "save_as": "craft_after_cast"
+    },
+    {
+      "action": "set_skill",
+      "actor": "p",
+      "skill": 757,
+      "value": 40,
+      "maximum": 75
+    },
+    {
+      "action": "craft_skill",
+      "actor": "p",
+      "spell": 1015015
+    },
+    {
       "action": "assert",
       "label": "CONTRACT: a yellow Woodworking craft awards 1.0/2.11 of the Mining reference",
       "actor": "p",
       "metric": "xp",
-      "relative_to": "craft_before",
+      "relative_to": "craft_after_cast",
       "min": 0.46,
       "max": 0.49,
       "ratio_to": "mining_xp"

@@ -678,6 +678,7 @@ assert stable maximums and final levels when testing damage coefficients.
 | `mapless_loot_hook` | Player `actor`, `store` (`mail`/`gameobject`): test registered loot hooks without a map. |
 | `set_skill` | `actor`, `skill`, `value`, `maximum`: fixture a native profession skill. |
 | `gather_skill` | `actor`, gathering `skill`, `required`: native gathering XP and skill-up attempt. |
+| `craft_skill` | Player `actor`, `spell`: one native `UpdateCraftSkill` attempt for that craft spell, with the orange, yellow and green skill-up chances pinned to 100% so the step is deterministic. It creates no item, spends no reagent and starts no cast, and a recipe that is gray for the current skill still gains nothing. |
 | `give_xp` | `actor`, `amount` (1..2^31-1): grant experience through native `Player::GiveXP` without a victim, so XP hooks and level gates apply. |
 | `set_xp_enabled` | `actor`, boolean `enabled`: fixture the native XP-lock flag. |
 | `set_level` | `actor`, `value` (1..80): fixture level change through native `GiveLevel`, including level-change hooks. |
@@ -697,7 +698,10 @@ assert stable maximums and final levels when testing damage coefficients.
 `set_health` also accepts an explicit `maximum` for a player or their pet, using native `SetMaxHealth`.
 This fixture supports exact health-percentage boundaries without granting GM permissions.
 
-`gather_skill` calls `UpdateGatherSkill`; it does not harvest a node or prove loot delivery.
+`gather_skill` calls `UpdateGatherSkill`; it does not harvest a node or prove loot delivery. `craft_skill` calls
+`UpdateCraftSkill`; it does not craft an item. Both pin the orange, yellow and green skill-up chances to 100% for the
+step, so a scenario can assert the profession XP that a real skill-up pays; gray keeps its configured chance, so gray
+nodes, gray resources and gray recipes never pay, and a capped skill cannot rise, so it never pays there either.
 
 `xp` and `next_level_xp` read the player's XP fields; `skill_value` and `skill_maximum` require `skill` and read
 the pure skill value and maximum. `skill_bonus` requires `skill` and reads the line's permanent plus temporary bonus

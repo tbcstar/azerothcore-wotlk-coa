@@ -25,7 +25,10 @@
 function(CollectSourceFiles current_dir variable)
   list(FIND ARGN "${current_dir}" IS_EXCLUDED)
   if(IS_EXCLUDED EQUAL -1)
-    file(GLOB COLLECTED_SOURCES
+    # CONFIGURE_DEPENDS: modules (and core code) frequently add or remove files without
+    # re-running CMake by hand. Without it a stale build directory keeps linking the old
+    # source list and fails with "undefined reference" for every newly added .cpp.
+    file(GLOB COLLECTED_SOURCES CONFIGURE_DEPENDS
       ${current_dir}/*.c
       ${current_dir}/*.cc
       ${current_dir}/*.cpp
@@ -36,7 +39,7 @@ function(CollectSourceFiles current_dir variable)
       ${current_dir}/*.hpp)
     list(APPEND ${variable} ${COLLECTED_SOURCES})
 
-    file(GLOB SUB_DIRECTORIES ${current_dir}/*)
+    file(GLOB SUB_DIRECTORIES CONFIGURE_DEPENDS ${current_dir}/*)
     foreach(SUB_DIRECTORY ${SUB_DIRECTORIES})
       if (IS_DIRECTORY ${SUB_DIRECTORY})
         CollectSourceFiles("${SUB_DIRECTORY}" "${variable}" "${ARGN}")
@@ -62,7 +65,7 @@ function(CollectIncludeDirectories current_dir variable)
   list(FIND ARGN "${current_dir}" IS_EXCLUDED)
   if(IS_EXCLUDED EQUAL -1)
     list(APPEND ${variable} ${current_dir})
-    file(GLOB SUB_DIRECTORIES ${current_dir}/*)
+    file(GLOB SUB_DIRECTORIES CONFIGURE_DEPENDS ${current_dir}/*)
     foreach(SUB_DIRECTORY ${SUB_DIRECTORIES})
       if (IS_DIRECTORY ${SUB_DIRECTORY})
         CollectIncludeDirectories("${SUB_DIRECTORY}" "${variable}" "${ARGN}")

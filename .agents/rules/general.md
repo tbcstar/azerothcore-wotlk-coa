@@ -13,6 +13,10 @@
   are separate scopes. Repeat passing checks only after changes or a specific unresolved concern.
 - Everything written to the repository or GitHub (code, commits, branch names, PR titles and bodies, issue
   comments) is English. Talk to the user in their language.
+- **Distributed config defaults are gated.** Before changing any `*.conf.dist` default or shipping configs, run
+  `python .agents/scripts/check_config_defaults.py`. `CoA.Enable` and `CoA.AllowRemoteClients` must stay `1`:
+  the Ascension client connects remotely, and the upstream value disconnects live players
+  (`.agents/docs/config-defaults.md`).
 
 ## Comments
 

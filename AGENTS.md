@@ -26,6 +26,7 @@ workflow, gameplay scenarios, PR descriptions, the CoA Knowledge MCP and the opt
 Read the relevant sections when needed for the work. Do not read every guide or turn examples into extra tasks.
 
 - CMake configuration/build → `.agents/docs/build.md`
+- Distributed config default changes or shipping configs → `.agents/docs/config-defaults.md`
 - Verification setup, stages, selection, outputs and gameplay queue-mode limits → `docs/coa/verification.md`
 - Writing or modifying C++ → `.agents/docs/cpp-guidelines.md`
   - Script work (under `src/server/scripts/`) → also `.agents/docs/cpp-scripts.md`

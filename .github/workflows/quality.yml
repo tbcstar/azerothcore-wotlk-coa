@@ -39,4 +39,5 @@ jobs:
           python -B apps/coa-tests/client_compat/run.py
           python -B apps/coa-tests/core_integration/run.py
       - run: python -B tools/check_repository.py
+      - run: python -B .agents/scripts/check_config_defaults.py
       - run: git diff --check HEAD^ HEAD

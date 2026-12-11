@@ -5,6 +5,7 @@ Source of truth for this repo's agent rules, skill and docs:
 - `rules/` — rules that apply to every task, linked from `AGENTS.md`
 - `skills/coa-development/` — the repository's development skill; `SKILL.md` routes to `references/`
 - `docs/` — task-scoped agent docs; taxonomy and placement policy in `docs/README.md`
+- `scripts/` — runnable repository checks referenced from `rules/` and `docs/`
 - `plans/` — per-task plans, specs and investigation notes, gitignored
 
 Agent-specific files point here instead of restating it, so there is one copy to keep current.

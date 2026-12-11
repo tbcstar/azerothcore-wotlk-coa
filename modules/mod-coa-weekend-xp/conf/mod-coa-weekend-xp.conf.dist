@@ -63,12 +63,16 @@ CoA.WeekendXP.ApplyToBots = 0
 # 判定口径：会话标记为机器人，或账号名以此前缀开头（不区分大小写）。
 CoA.WeekendXP.BotAccountPrefix = "rndbot"
 
-# 登录提醒。1 = 玩家在加成生效期间登录时，弹一条中文提示（默认）；0 = 不提示。
-CoA.WeekendXP.LoginNotice = 1
+# 登录提醒（黄字系统消息，每次登录最多一条，只发给真实玩家）。
+#   默认 1 = 玩家在加成实际生效期间登录时提示；0 = 不提示。
+#   窗口未开启、倍率不超过 1 或已关闭时都不发，避免玩家以为双倍开着却没效果。
+#   机器人永远不发，即使 CoA.WeekendXP.ApplyToBots 打开。
+#   旧键 CoA.WeekendXP.LoginNotice 仍会被读取，作为本键缺失时的回退。
+CoA.WeekendXP.LoginNotice.Enable = 1
 
-# 登录提醒文案。支持两个占位符，可自行删掉：
-#   {rate} = 当前倍率（保留一位小数），{time} = 距离本次加成结束还有多久
-CoA.WeekendXP.LoginNoticeText = "周末双倍经验进行中：经验 x{rate}，剩余 {time}。"
+# 登录提醒文案。支持三个占位符，可自行删掉：
+#   {name} = 角色名，{rate} = 当前倍率（保留一位小数），{time} = 距离本次加成结束还有多久
+CoA.WeekendXP.LoginNoticeText = "{name}，你好，周末啦，已为你开启了双倍经验，祝你玩得愉快！"
 
 # 加成开始/结束时，是否向全服在线玩家广播一条系统消息。
 #   默认 0 = 不广播（只在生效状态翻转时写一条服务器日志）。

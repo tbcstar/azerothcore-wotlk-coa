@@ -29,9 +29,12 @@ server changes behaviour when the window closes.
 - Players keep the `NO_BONUS_EXPERIENCE` challenge: when
   `ScriptMgr::OnPlayerHasNoBonusExperience` is true the bonus is skipped, matching the core's own
   aura multipliers.
-- A logged-in player inside the window gets one `SendNotification` in Chinese
-  (`CoA.WeekendXP.LoginNoticeText`, placeholders `{rate}` and `{time}`). Start/end broadcasts to all
-  online players are off unless `CoA.WeekendXP.Broadcast` is set.
+- A logged-in player inside the window gets one yellow system message
+  (`Player::SendSystemMessage`) per login, and only while the bonus is actually paying; bots never
+  receive it. The text is `CoA.WeekendXP.LoginNoticeText` (placeholders `{name}`, `{rate}` and
+  `{time}`), switched by `CoA.WeekendXP.LoginNotice.Enable` (default 1; the older
+  `CoA.WeekendXP.LoginNotice` key is still read as a fallback). Start/end broadcasts to all online
+  players are off unless `CoA.WeekendXP.Broadcast` is set.
 
 ## Commands
 
@@ -50,6 +53,7 @@ server changes behaviour when the window closes.
 | `src/CoAWeekendXp_loader.cpp` | `Addmod_coa_weekend_xpScripts()` entry point |
 | `tests/CoAWeekendXpWindowTest.cpp` | GoogleTest for the window arithmetic |
 | `tests/CoAWeekendXpSourceTest.cpp` | GoogleTest for source routing and the profession multiplier |
+| `tests/CoAWeekendXpLoginNoticeTest.cpp` | GoogleTest for the login notice: window, bots, once-per-login, `{name}` |
 | `mod-coa-weekend-xp.cmake` | Registers the test source with the module test target |
 
 ## Operator notes

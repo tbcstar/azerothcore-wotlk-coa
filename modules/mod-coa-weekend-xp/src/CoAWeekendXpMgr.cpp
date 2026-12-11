@@ -1,7 +1,6 @@
 #include "CoAWeekendXpMgr.h"
 
 #include "AccountMgr.h"
-#include "Chat.h"
 #include "Config.h"
 #include "Log.h"
 #include "Player.h"
@@ -138,11 +137,12 @@ namespace CoAWeekendXp
         settings->Profession = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Profession.Enable", true);
         settings->Other = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Other.Enable", false);
         settings->ApplyToBots = sConfigMgr->GetOption<bool>("CoA.WeekendXP.ApplyToBots", false);
-        settings->LoginNotice = sConfigMgr->GetOption<bool>("CoA.WeekendXP.LoginNotice", true);
+        settings->LoginNotice = sConfigMgr->GetOption<bool>("CoA.WeekendXP.LoginNotice.Enable",
+            sConfigMgr->GetOption<bool>("CoA.WeekendXP.LoginNotice", true));
         settings->Broadcast = sConfigMgr->GetOption<bool>("CoA.WeekendXP.Broadcast", false);
         settings->BotAccountPrefix = sConfigMgr->GetOption<std::string>("CoA.WeekendXP.BotAccountPrefix", "rndbot");
         settings->LoginNoticeText = sConfigMgr->GetOption<std::string>("CoA.WeekendXP.LoginNoticeText",
-            "周末双倍经验进行中：经验 x{rate}，剩余 {time}。");
+            DefaultLoginNoticeText);
         settings->BroadcastStartText = sConfigMgr->GetOption<std::string>("CoA.WeekendXP.BroadcastStartText",
             "周末双倍经验已开始：经验 x{rate}。");
         settings->BroadcastEndText = sConfigMgr->GetOption<std::string>("CoA.WeekendXP.BroadcastEndText",
@@ -205,7 +205,8 @@ namespace CoAWeekendXp
         return Acore::StringFormat("{} 分钟", std::max<uint32>(1u, minutes));
     }
 
-    std::string Mgr::ExpandText(std::string const& text, float multiplier, uint32 remainingSeconds)
+    std::string Mgr::ExpandText(std::string const& text, float multiplier, uint32 remainingSeconds,
+        std::string const& playerName)
     {
         if (text.empty())
             return text;
@@ -223,6 +224,10 @@ namespace CoAWeekendXp
 
         replace("{rate}", Acore::StringFormat("{:.1f}", multiplier));
         replace("{time}", FormatDuration(remainingSeconds));
+
+        if (!playerName.empty())
+            replace("{name}", playerName);
+
         return result;
     }
 
@@ -269,23 +274,37 @@ namespace CoAWeekendXp
             return;
 
         auto const settings = Current();
-        if (!settings->Enabled || !settings->LoginNotice || settings->Multiplier <= 1.0f
-            || settings->Schedule.Empty())
-            return;
-
         std::tm const now = LocalNow();
-        if (!settings->Schedule.Contains(uint8(now.tm_wday), uint8(now.tm_hour)))
+        if (!LoginNoticeApplies(*settings, player->IsBot(), uint8(now.tm_wday), uint8(now.tm_hour)))
             return;
 
-        if (!settings->ApplyToBots && IsBotAccount(player, *settings))
-            return;
+        uint32 const guid = player->GetGUID().GetCounter();
+        {
+            std::lock_guard<std::mutex> lock(_mutex);
+            if (!_loginNoticeSessions.Claim(guid))
+                return;
+        }
 
         std::string const notice = ExpandText(settings->LoginNoticeText, settings->Multiplier,
-            RemainingSeconds(*settings, now));
+            RemainingSeconds(*settings, now), player->GetName());
         if (notice.empty())
+        {
+            std::lock_guard<std::mutex> lock(_mutex);
+            _loginNoticeSessions.Release(guid);
+            return;
+        }
+
+        player->SendSystemMessage(notice);
+    }
+
+    void Mgr::OnPlayerLogout(Player* player)
+    {
+        if (!player)
             return;
 
-        ChatHandler(player->GetSession()).SendNotification(notice);
+        uint32 const guid = player->GetGUID().GetCounter();
+        std::lock_guard<std::mutex> lock(_mutex);
+        _loginNoticeSessions.Release(guid);
     }
 
     void Mgr::OnPlayerGiveXP(Player* player, uint32& amount, Unit* /*victim*/, uint8 xpSource)

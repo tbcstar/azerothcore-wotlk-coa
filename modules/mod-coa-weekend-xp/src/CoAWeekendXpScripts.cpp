@@ -33,12 +33,18 @@ namespace
     public:
         CoAWeekendXpPlayerScript() : PlayerScript("coa_weekend_xp_player", {
             PLAYERHOOK_ON_LOGIN,
+            PLAYERHOOK_ON_LOGOUT,
             PLAYERHOOK_ON_GIVE_EXP
         }) { }
 
         void OnPlayerLogin(Player* player) override
         {
             CoAWeekendXp::Mgr::Instance().OnPlayerLogin(player);
+        }
+
+        void OnPlayerLogout(Player* player) override
+        {
+            CoAWeekendXp::Mgr::Instance().OnPlayerLogout(player);
         }
 
         void OnPlayerGiveXP(Player* player, uint32& amount, Unit* victim, uint8 xpSource) override

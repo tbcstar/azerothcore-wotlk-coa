@@ -2748,8 +2748,9 @@ Rate.XP.Global = 1.5
 #        将 Profession 设为 0 可禁用普通专业奖励。所有速率可通过 .reload config 重载。
 #        仅专业挑战保留其独立的每次技能提升公式和队伍共享；
 #        这些奖励也使用 Global 和动态 XP。
-#        熔炼属于采矿制造，使用 Rate.XP.Profession.Smelting 而非采矿速率，因此
-#        矿石在开采时只支付一次；0（默认）使熔炼不获得经验。
+#        熔炼是采矿的制造动作，单独结算 Rate.XP.Profession.Smelting（默认 1.0）：
+#        矿石开采付采矿经验，熔炼付熔炼经验；两者之和为采矿橙字的 1.47 倍，仍在
+#        「不超过同等级采矿单次 1.5 倍」的本地口径内。
 Rate.XP.Profession = 0.2
 Rate.XP.Profession.BaseFraction = 0.02
 Rate.XP.Profession.Gray = 0
@@ -2759,7 +2760,7 @@ Rate.XP.Profession.Orange = 1.05
 Rate.XP.Profession.Mining = 2.11
 Rate.XP.Profession.Herbalism = 1.44
 Rate.XP.Profession.Disenchanting = 1.44
-Rate.XP.Profession.Smelting = 0
+Rate.XP.Profession.Smelting = 1.0
 Rate.XP.Profession.Skinning = 0.55
 Rate.XP.Profession.Fishing = 1.0
 Rate.XP.Profession.Blacksmithing = 3.77

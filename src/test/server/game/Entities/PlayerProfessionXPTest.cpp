@@ -17,6 +17,8 @@
 
 #include "IntegrationTestFixture.h"
 #include "PlayerProfessionXP.h"
+#include "SharedDefines.h"
+#include "WorldConfig.h"
 
 namespace
 {
@@ -132,4 +134,30 @@ TEST_F(ProfessionXPLevelCapTest, MaxLevelCharacterReceivesNoProfessionExperience
     EXPECT_EQ(player->GetLevel(), 80);
     EXPECT_EQ(player->GetUInt32Value(PLAYER_XP), 0u);
     EXPECT_EQ(player->GetUInt32Value(PLAYER_NEXT_LEVEL_XP), 10000u);
+}
+
+TEST(PlayerProfessionXPTest, CraftedSkillUpReusesTheGatherRewardChain)
+{
+    using PlayerProfessionXP::DifficultyFor;
+    using PlayerProfessionXP::RateConfigFor;
+    using PlayerProfessionXP::ShouldReward;
+
+    EXPECT_EQ(RateConfigFor(SKILL_MINING, false, false), RATE_XP_PROFESSION_MINING);
+    EXPECT_EQ(RateConfigFor(SKILL_MINING, false, true), RATE_XP_PROFESSION_SMELTING);
+    EXPECT_EQ(RateConfigFor(SKILL_BLACKSMITHING, false, true), RATE_XP_PROFESSION_BLACKSMITHING);
+    EXPECT_EQ(RateConfigFor(SKILL_ENCHANTING, true, true), RATE_XP_PROFESSION_DISENCHANTING);
+    EXPECT_EQ(RateConfigFor(SKILL_ENCHANTING, false, true), RATE_XP_PROFESSION_ENCHANTING);
+    EXPECT_FALSE(RateConfigFor(0, false, true).has_value());
+
+    PlayerProfessionXP::Difficulty const yellow = DifficultyFor(30, Gray, Green, Yellow);
+    EXPECT_TRUE(ShouldReward(yellow, true));
+    EXPECT_FALSE(ShouldReward(yellow, false));
+}
+
+TEST(PlayerProfessionXPTest, CappedCraftNeverRewards)
+{
+    using PlayerProfessionXP::DifficultyFor;
+    using PlayerProfessionXP::ShouldReward;
+
+    EXPECT_FALSE(ShouldReward(DifficultyFor(75, 75, 75, 75), false));
 }

@@ -19,9 +19,12 @@
 #define PLAYER_PROFESSION_XP_H
 
 #include "Define.h"
+#include "SharedDefines.h"
+#include "WorldConfig.h"
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 
 namespace PlayerProfessionXP
 {
@@ -65,6 +68,49 @@ namespace PlayerProfessionXP
             case Difficulty::Orange:
             default:
                 return orange;
+        }
+    }
+
+    inline std::optional<ServerConfigs> RateConfigFor(uint32 skillId, bool disenchanting, bool crafted)
+    {
+        switch (skillId)
+        {
+            case SKILL_MINING:
+                return crafted ? RATE_XP_PROFESSION_SMELTING : RATE_XP_PROFESSION_MINING;
+            case SKILL_HERBALISM:
+                return RATE_XP_PROFESSION_HERBALISM;
+            case SKILL_SKINNING:
+                return RATE_XP_PROFESSION_SKINNING;
+            case SKILL_FISHING:
+                return RATE_XP_PROFESSION_FISHING;
+            case SKILL_BLACKSMITHING:
+                return RATE_XP_PROFESSION_BLACKSMITHING;
+            case SKILL_JEWELCRAFTING:
+                return RATE_XP_PROFESSION_JEWELCRAFTING;
+            case SKILL_ALCHEMY:
+                return RATE_XP_PROFESSION_ALCHEMY;
+            case SKILL_LEATHERWORKING:
+                return RATE_XP_PROFESSION_LEATHERWORKING;
+            case SKILL_FIRST_AID:
+                return RATE_XP_PROFESSION_FIRST_AID;
+            case SKILL_COOKING:
+                return RATE_XP_PROFESSION_COOKING;
+            case SKILL_ENGINEERING:
+                return RATE_XP_PROFESSION_ENGINEERING;
+            case SKILL_TAILORING:
+                return RATE_XP_PROFESSION_TAILORING;
+            case SKILL_LOCKPICKING:
+                return RATE_XP_PROFESSION_LOCKPICKING;
+            case SKILL_INSCRIPTION:
+                return RATE_XP_PROFESSION_INSCRIPTION;
+            case SKILL_WOODCUTTING:
+                return RATE_XP_PROFESSION_WOODCUTTING;
+            case SKILL_WOODWORKING:
+                return RATE_XP_PROFESSION_WOODWORKING;
+            case SKILL_ENCHANTING:
+                return disenchanting ? RATE_XP_PROFESSION_DISENCHANTING : RATE_XP_PROFESSION_ENCHANTING;
+            default:
+                return std::nullopt;
         }
     }
 

@@ -845,30 +845,9 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
     if (!PlayerProfessionXP::ShouldReward(difficulty, skillIncreased, grayRate))
         return;
 
-    ServerConfigs profession;
-    switch (skillId)
-    {
-        case SKILL_MINING: profession = crafted ? RATE_XP_PROFESSION_SMELTING : RATE_XP_PROFESSION_MINING; break;
-        case SKILL_HERBALISM: profession = RATE_XP_PROFESSION_HERBALISM; break;
-        case SKILL_SKINNING: profession = RATE_XP_PROFESSION_SKINNING; break;
-        case SKILL_FISHING: profession = RATE_XP_PROFESSION_FISHING; break;
-        case SKILL_BLACKSMITHING: profession = RATE_XP_PROFESSION_BLACKSMITHING; break;
-        case SKILL_JEWELCRAFTING: profession = RATE_XP_PROFESSION_JEWELCRAFTING; break;
-        case SKILL_ALCHEMY: profession = RATE_XP_PROFESSION_ALCHEMY; break;
-        case SKILL_LEATHERWORKING: profession = RATE_XP_PROFESSION_LEATHERWORKING; break;
-        case SKILL_FIRST_AID: profession = RATE_XP_PROFESSION_FIRST_AID; break;
-        case SKILL_COOKING: profession = RATE_XP_PROFESSION_COOKING; break;
-        case SKILL_ENGINEERING: profession = RATE_XP_PROFESSION_ENGINEERING; break;
-        case SKILL_TAILORING: profession = RATE_XP_PROFESSION_TAILORING; break;
-        case SKILL_LOCKPICKING: profession = RATE_XP_PROFESSION_LOCKPICKING; break;
-        case SKILL_INSCRIPTION: profession = RATE_XP_PROFESSION_INSCRIPTION; break;
-        case SKILL_WOODCUTTING: profession = RATE_XP_PROFESSION_WOODCUTTING; break;
-        case SKILL_WOODWORKING: profession = RATE_XP_PROFESSION_WOODWORKING; break;
-        case SKILL_ENCHANTING:
-            profession = disenchanting ? RATE_XP_PROFESSION_DISENCHANTING : RATE_XP_PROFESSION_ENCHANTING;
-            break;
-        default: return;
-    }
+    std::optional<ServerConfigs> const profession = PlayerProfessionXP::RateConfigFor(skillId, disenchanting, crafted);
+    if (!profession)
+        return;
 
     double const difficultyRate = PlayerProfessionXP::DifficultyRate(difficulty,
         grayRate,
@@ -878,7 +857,7 @@ void Player::RewardProfessionXP(uint32 skillId, uint32 current, uint32 gray, uin
 
     double const rates = double(sObjectMgr->GetXPForLevel(GetLevel()))
         * sWorld->getRate(RATE_XP_PROFESSION_BASE_FRACTION) * sWorld->getRate(RATE_XP_PROFESSION)
-        * sWorld->getRate(profession) * difficultyRate;
+        * sWorld->getRate(*profession) * difficultyRate;
     bool const noBonusExperience = sScriptMgr->OnPlayerHasNoBonusExperience(this);
     double const auraMultiplier = GetTotalAuraMultiplier(SPELL_AURA_MOD_XP_PCT, [noBonusExperience](AuraEffect const* effect)
     {

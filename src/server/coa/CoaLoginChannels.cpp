@@ -12,10 +12,6 @@
 
 namespace
 {
-    // Joins the GLOBAL chat channels (General/Trade/WorldDefense equivalents such as
-    // "世界" and "新手") when a player logs in. The stock core only joins channels on a
-    // zone change (Player::UpdateLocalChannels is called from SetZone while the player is
-    // already loaded), so a player who logs into an unchanged zone never receives them.
     class CoaLoginChannels final : public PlayerScript
     {
     public:
@@ -48,8 +44,6 @@ namespace
                     continue;
 
                 Channel* channel = channelMgr->GetJoinChannel(name, entry->ChannelID);
-                // JoinChannel already no-ops (silently, for constant channels) when the player
-                // is a member, so the membership test is not repeated here.
                 if (channel)
                 {
                     channel->JoinChannel(player, "");

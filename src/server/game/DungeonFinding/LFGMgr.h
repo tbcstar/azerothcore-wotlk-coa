@@ -584,6 +584,10 @@ namespace lfg
         static uint8 CheckGroupRoles(LfgRolesMap& groles);
         /// Checks if given players are ignoring each other
         static bool HasIgnore(ObjectGuid guid1, ObjectGuid guid2);
+        /// Whether a member's battleground state should block joining the dungeon finder.
+        /// Bots are queued for battlegrounds by the playerbots fill module, not by their owner,
+        /// so their battleground state must not reject a real group from the dungeon finder.
+        static bool MemberBlocksLfgForBattlegroundState(bool isBot, bool inBattleground, bool inBattlegroundQueue, bool allowJoinBgAndLfg);
         /// Sends queue status to player
         static void SendLfgQueueStatus(ObjectGuid guid, LfgQueueStatusData const& data);
         // debug lfg command

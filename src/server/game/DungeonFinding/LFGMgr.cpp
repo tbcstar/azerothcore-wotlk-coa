@@ -720,7 +720,7 @@ namespace lfg
             {
                 joinData.result = LFG_JOIN_NOT_MEET_REQS;
             }
-            else if (player->InBattleground() || (player->InBattlegroundQueue() && !sWorld->getBoolConfig(CONFIG_ALLOW_JOIN_BG_AND_LFG)))
+            else if (MemberBlocksLfgForBattlegroundState(player->GetSession()->IsBot(), player->InBattleground(), player->InBattlegroundQueue(), sWorld->getBoolConfig(CONFIG_ALLOW_JOIN_BG_AND_LFG)))
             {
                 joinData.result = LFG_JOIN_USING_BG_SYSTEM;
             }
@@ -751,7 +751,7 @@ namespace lfg
                             {
                                 joinData.result = LFG_JOIN_PARTY_DESERTER;
                             }
-                            else if (plrg->InBattleground() || (plrg->InBattlegroundQueue() && !sWorld->getBoolConfig(CONFIG_ALLOW_JOIN_BG_AND_LFG)))
+                            else if (MemberBlocksLfgForBattlegroundState(plrg->GetSession()->IsBot(), plrg->InBattleground(), plrg->InBattlegroundQueue(), sWorld->getBoolConfig(CONFIG_ALLOW_JOIN_BG_AND_LFG)))
                             {
                                 joinData.result = LFG_JOIN_USING_BG_SYSTEM;
                             }
@@ -2841,6 +2841,14 @@ namespace lfg
         Player* plr1 = ObjectAccessor::FindConnectedPlayer(guid1);
         Player* plr2 = ObjectAccessor::FindConnectedPlayer(guid2);
         return plr1 && plr2 && (plr1->GetSocial()->HasIgnore(guid2) || plr2->GetSocial()->HasIgnore(guid1));
+    }
+
+    bool LFGMgr::MemberBlocksLfgForBattlegroundState(bool isBot, bool inBattleground, bool inBattlegroundQueue, bool allowJoinBgAndLfg)
+    {
+        if (isBot)
+            return false;
+
+        return inBattleground || (inBattlegroundQueue && !allowJoinBgAndLfg);
     }
 
     void LFGMgr::SendLfgRoleChosen(ObjectGuid guid, ObjectGuid pguid, uint8 roles)

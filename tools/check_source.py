@@ -347,6 +347,7 @@ def run_command(arguments, root, environment):
     record = {'command': [sys.executable, '-B', *arguments], 'status': 'failed'}
     try:
         result = subprocess.run(record['command'], cwd=root, capture_output=True, text=True,
+                                encoding='utf-8', errors='replace',
                                 timeout=HEAVY_TIMEOUT if is_heavy(arguments) else COMMAND_TIMEOUT, env=environment)
         record.update(status='passed' if result.returncode == 0 else 'failed', returncode=result.returncode,
                       output=(result.stdout + result.stderr)[-20000:])

@@ -1557,6 +1557,10 @@ enum AcoreStrings
     LANG_ACCOUNT_INFO_NO_CHARS          = 35477,
     LANG_ACCOUNT_INFO_CURRENT_IP        = 35478,
     LANG_ACCOUNT_INFO_CHAR_OFFLINE      = 35479,
-    LANG_COMMAND_CHEAT_SPELLCHARGES     = 35480
+    LANG_COMMAND_CHEAT_SPELLCHARGES     = 35480,
+
+    // Channel owner notice fallback strings
+    LANG_CHANNEL_OWNER_NOBODY            = 35481,
+    LANG_CHANNEL_OWNER_NOT_FOUND         = 35482
 };
 #endif

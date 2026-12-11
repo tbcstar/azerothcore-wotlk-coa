@@ -15,12 +15,14 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "Channel.h"
 #include "AccountMgr.h"
 #include "ChannelMgr.h"
 #include "CharacterCache.h"
 #include "Chat.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
+#include "Language.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "RBAC.h"
@@ -161,13 +163,13 @@ void Channel::JoinChannel(Player* player, std::string const& pass)
     ObjectGuid guid = player->GetGUID();
     if (IsOn(guid))
     {
-        // Do not send error message for built-in channels
+        WorldPacket data;
         if (!IsConstant())
-        {
-            WorldPacket data;
             MakePlayerAlreadyMember(&data, guid);
-            SendToOne(&data, guid);
-        }
+        else
+            MakeYouJoined(&data);
+
+        SendToOne(&data, guid);
         return;
     }
 
@@ -248,7 +250,7 @@ void Channel::JoinChannel(Player* player, std::string const& pass)
     }
 }
 
-void Channel::LeaveChannel(Player* player, bool send)
+void Channel::LeaveChannel(Player* player, bool send, bool suspend)
 {
     ObjectGuid guid = player->GetGUID();
     if (!IsOn(guid))
@@ -265,7 +267,7 @@ void Channel::LeaveChannel(Player* player, bool send)
     if (send)
     {
         WorldPacket data;
-        MakeYouLeft(&data);
+        MakeYouLeft(&data, suspend);
         SendToOne(&data, guid);
         player->LeftChannel(this);
         data.clear();
@@ -679,12 +681,17 @@ void Channel::SetOwner(Player const* player, std::string const& newname)
 
 void Channel::SendWhoOwner(ObjectGuid guid)
 {
+    Player* player = ObjectAccessor::FindConnectedPlayer(guid);
+    if (!player)
+        return;
+
     WorldPacket data;
     if (IsOn(guid))
-        MakeChannelOwner(&data);
+        MakeChannelOwner(&data, player->GetSession());
     else
         MakeNotMember(&data);
-    SendToOne(&data, guid);
+
+    player->SendDirectMessage(&data);
 }
 
 void Channel::List(Player const* player)
@@ -979,11 +986,11 @@ void Channel::MakeYouJoined(WorldPacket* data)
     *data << uint32(0);
 }
 
-void Channel::MakeYouLeft(WorldPacket* data)
+void Channel::MakeYouLeft(WorldPacket* data, bool suspend)
 {
     MakeNotifyPacket(data, CHAT_YOU_LEFT_NOTICE);
     *data << uint32(GetChannelId());
-    *data << uint8(IsConstant());
+    *data << uint8(suspend);
 }
 
 void Channel::MakeWrongPassword(WorldPacket* data)
@@ -1024,15 +1031,17 @@ void Channel::MakeNotOwner(WorldPacket* data)
     MakeNotifyPacket(data, CHAT_NOT_OWNER_NOTICE);
 }
 
-void Channel::MakeChannelOwner(WorldPacket* data)
+void Channel::MakeChannelOwner(WorldPacket* data, WorldSession const* session)
 {
-    std::string name = "";
+    std::string name;
 
-    if (!sCharacterCache->GetCharacterNameByGuid(_ownerGUID, name) || name.empty())
-        name = "PLAYER_NOT_FOUND";
+    if (IsConstant() || !_ownerGUID)
+        name = session->GetAcoreString(LANG_CHANNEL_OWNER_NOBODY);
+    else if (!sCharacterCache->GetCharacterNameByGuid(_ownerGUID, name) || name.empty())
+        name = session->GetAcoreString(LANG_CHANNEL_OWNER_NOT_FOUND);
 
     MakeNotifyPacket(data, CHAT_CHANNEL_OWNER_NOTICE);
-    *data << ((IsConstant() || !_ownerGUID) ? "Nobody" : name);
+    *data << name;
 }
 
 void Channel::MakeModeChange(WorldPacket* data, ObjectGuid guid, uint8 oldflags)

@@ -20,73 +20,180 @@
 #include "Player.h"
 #include "Language.h"
 #include "TC9Sidecar.h"
+#include "World.h"
 #include <cctype>
+#include <cstring>
+#include <string_view>
+
+namespace
+{
+constexpr std::size_t MAX_CHANNEL_NAME_BYTES = 127;
+
+void SendChannelNotify(WorldSession* session, uint8 notifyType, std::string_view channelName)
+{    std::size_t len = channelName.size();
+    if (len > MAX_CHANNEL_NAME_BYTES)
+    {
+        len = MAX_CHANNEL_NAME_BYTES;
+        if ((static_cast<unsigned char>(channelName[len]) & 0xC0) == 0x80)
+        {
+            while (len > 0 && (static_cast<unsigned char>(channelName[len - 1]) & 0xC0) == 0x80)
+                --len;
+
+            if (len > 0)
+                --len;
+        }
+    }
+
+    std::string name(channelName.substr(0, len));
+    WorldPacket data(SMSG_CHANNEL_NOTIFY, 1 + name.size() + 1);
+    data << uint8(notifyType);
+    data << name;
+    session->SendPacket(&data);
+}
+
+// A player must not create a custom channel under the name of a built-in one.
+bool IsBuiltInChannelName(std::string_view name)
+{
+    std::wstring wname;
+    if (!Utf8toWStr(name, wname))
+        return false;
+
+    wstrToLower(wname);
+
+    for (auto const& entry : sChatChannelsStore)
+    {
+        for (uint8 loc = 0; loc < TOTAL_LOCALES; ++loc)
+        {
+            char const* pattern = entry->pattern[loc];
+            if (!pattern || !*pattern || std::strstr(pattern, "%s"))
+                continue;
+
+            std::wstring wpattern;
+            if (!Utf8toWStr(pattern, wpattern))
+                continue;
+
+            wstrToLower(wpattern);
+            if (wpattern == wname)
+                return true;
+        }
+    }
+
+    return false;
+}
+}
 
 void WorldSession::HandleJoinChannel(WorldPacket& recvPacket)
 {
     uint32 channelId;
-    uint8 unknown1, unknown2;
+    uint8 silent, hasVoice;
     std::string channelName, password;
 
-    recvPacket >> channelId >> unknown1 >> unknown2 >> channelName >> password;
+    recvPacket >> channelId >> silent >> hasVoice >> channelName >> password;
 
-    LOG_DEBUG("chat.system", "CMSG_JOIN_CHANNEL {} Channel: {}, unk1: {}, unk2: {}, channel: {}, password: {}", GetPlayerInfo(), channelId, unknown1, unknown2, channelName, password);
+    LOG_DEBUG("chat.system", "CMSG_JOIN_CHANNEL {} Channel: {}, silent: {}, hasVoice: {}, channel: {}, password: {}", GetPlayerInfo(), channelId, silent, hasVoice, channelName, password);
     if (channelId)
     {
         ChatChannelsEntry const* channel = sChatChannelsStore.LookupEntry(channelId);
         if (!channel)
+        {
+            SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
             return;
+        }
 
         AreaTableEntry const* zone = sAreaTableStore.LookupEntry(GetPlayer()->GetZoneId());
         if (!zone || !GetPlayer()->CanJoinConstantChannelInZone(channel, zone))
-            return;
+        {
+            bool const lfgRestricted = (channel->flags & CHANNEL_DBC_FLAG_LFG) &&
+                sWorld->getBoolConfig(CONFIG_RESTRICTED_LFG_CHANNEL) && !GetPlayer()->IsUsingLfg();
+            if (silent && !lfgRestricted)
+                GetPlayer()->SetBuiltInChannelJoined(channelId, true);
+            else if (!silent)
+                SendChannelNotify(this, CHAT_NOT_IN_AREA_NOTICE, channelName);
 
+            return;
+        }
+
+        auto const locale = GetSessionDbcLocale();
+        char const* pattern = channel->pattern[locale];
+        // CoA ships a single-locale DBC on some realms; fall back to the DBC's first pattern
+        // before rejecting the join, so a missing locale column cannot lock players out.
+        if (!pattern || !*pattern)
+            pattern = channel->pattern[0];
+        if (!pattern || !*pattern)
+        {
+            SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
+            return;
+        }
+
+        if (char const* placeholder = std::strstr(pattern, "%s"))
+        {
+            std::string nameExt = (channel->flags & CHANNEL_DBC_FLAG_CITY_ONLY)
+                ? sObjectMgr->GetAcoreStringForDBCLocale(LANG_CHANNEL_CITY)
+                : std::string(zone->area_name[locale]);
+            if (nameExt.empty())
+                nameExt = zone->area_name[0];
+            if (nameExt.empty())
+            {
+                SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
+                return;
+            }
+
+            channelName.assign(pattern, placeholder);
+            channelName += nameExt;
+        }
         // Cluster mode rebuilds the localized channel name so nodes agree on it;
         // stock servers keep the client-supplied name.
-        if (sToCloud9Sidecar->ClusterModeEnabled())
+        else if (sToCloud9Sidecar->ClusterModeEnabled())
         {
-            auto const locale = GetSessionDbcLocale();
-            std::string const& zoneName = zone->area_name[locale];
-            std::string const cityName = sObjectMgr->GetAcoreStringForDBCLocale(LANG_CHANNEL_CITY);
-            char const* nameExt = (channel->flags & CHANNEL_DBC_FLAG_CITY_ONLY) ? cityName.c_str() : zoneName.c_str();
-
-            std::array<char, 128> buffer{};
-            if (char const* pattern = channel->pattern[locale])
-            {
-                std::snprintf(buffer.data(), buffer.size(), pattern, nameExt);
-                channelName = buffer.data();
-            }
+            channelName = pattern;
         }
     }
-
-    if (channelName.empty())
+    else if (IsBuiltInChannelName(channelName))
+    {
+        SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
         return;
+    }
 
-    if (isdigit(channelName[0]))
+    if (channelName.empty() || std::isdigit(static_cast<unsigned char>(channelName[0])) ||
+        channelName.size() > MAX_CHANNEL_NAME_BYTES || !DisallowHyperlinksAndMaybeKick(channelName))
+    {
+        SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
         return;
-
-    if (channelName.size() >= 100 || !DisallowHyperlinksAndMaybeKick(channelName))
-        return;
+    }
 
     if (ChannelMgr* cMgr = ChannelMgr::forTeam(GetPlayer()->GetTeamId()))
+    {
         if (Channel* channel = cMgr->GetJoinChannel(channelName, channelId))
             channel->JoinChannel(GetPlayer(), password);
+        else
+            SendChannelNotify(this, CHAT_INVALID_NAME_NOTICE, channelName);
+    }
 }
 
 void WorldSession::HandleLeaveChannel(WorldPacket& recvPacket)
 {
-    uint32 unk;
+    uint32 channelId;
     std::string channelName;
-    recvPacket >> unk >> channelName;
+    recvPacket >> channelId >> channelName;
 
-    LOG_DEBUG("chat.system", "CMSG_LEAVE_CHANNEL {} Channel: {}, unk1: {}",
-                   GetPlayerInfo(), channelName, unk);
+    LOG_DEBUG("chat.system", "CMSG_LEAVE_CHANNEL {} Channel: {}, id: {}",
+                   GetPlayerInfo(), channelName, channelId);
+
+    if (channelId)
+        GetPlayer()->SetBuiltInChannelJoined(channelId, false);
+
     if (channelName.empty())
         return;
 
     if (ChannelMgr* cMgr = ChannelMgr::forTeam(GetPlayer()->GetTeamId()))
         if (Channel* channel = cMgr->GetChannel(channelName, GetPlayer()))
+        {
+            if (channel->GetChannelId())
+                GetPlayer()->SetBuiltInChannelJoined(channel->GetChannelId(), false);
+
             channel->LeaveChannel(GetPlayer(), true);
+            // CoA keeps channels alive after the last member leaves; no ChannelMgr::LeftChannel cleanup exists here.
+        }
 }
 
 void WorldSession::HandleChannelList(WorldPacket& recvPacket)

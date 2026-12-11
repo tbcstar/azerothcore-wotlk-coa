@@ -2192,6 +2192,8 @@ public:
 
     void JoinedChannel(Channel* c);
     void LeftChannel(Channel* c);
+    void SetBuiltInChannelJoined(uint32 channelId, bool joined);
+    [[nodiscard]] bool HasBuiltInChannelJoined(uint32 channelId) const;
     bool IsInChannel(Channel const* c);
     void CleanupChannels();
     void ClearChannelWatch();
@@ -3325,6 +3327,9 @@ private:
     bool _hasParkedLook = false;
     std::array<uint8, CharacterRetailLook::PayloadSize> _parkedLook{};
     uint64 _extraAppearance = 0;
+
+    // Built-in channel membership the client asked for at login, kept across zone changes
+    uint32 _builtInChannelMask = 0;
 };
 
 void AddItemsSetItem(Player* player, Item* item);

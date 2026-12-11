@@ -164,7 +164,30 @@ void WriteFaulted(int fileDescriptor, char const* text, size_t length)
     }
 }
 
-char sCrashLogPath[PATH_MAX] = "/tmp/worldserver-crash-backtrace.log";
+char sCrashLogPath[PATH_MAX] = "crash-backtrace.log";
+char sCrashLogFallbackPath[PATH_MAX] = "/tmp/worldserver-crash-backtrace.log";
+
+void StoreCrashLogPath(char* destination, size_t capacity, std::string const& path)
+{
+    if (path.size() < capacity)
+        std::memcpy(destination, path.c_str(), path.size() + 1);
+}
+
+std::string ExecutableDirectory()
+{
+    char executable[PATH_MAX];
+    ssize_t const length = ::readlink("/proc/self/exe", executable, sizeof(executable) - 1);
+    if (length <= 0)
+        return {};
+
+    executable[length] = '\0';
+    std::string path(executable);
+    size_t const separator = path.find_last_of('/');
+    if (separator == std::string::npos)
+        return {};
+
+    return path.substr(0, separator + 1);
+}
 
 std::string ResolveCrashLogPath(std::string const& logsDirectory)
 {
@@ -176,25 +199,15 @@ std::string ResolveCrashLogPath(std::string const& logsDirectory)
         return path + "crash-backtrace.log";
     }
 
-    char executable[PATH_MAX];
-    ssize_t const length = ::readlink("/proc/self/exe", executable, sizeof(executable) - 1);
-    if (length > 0)
-    {
-        executable[length] = '\0';
-        std::string path(executable);
-        size_t const separator = path.find_last_of('/');
-        if (separator != std::string::npos)
-            return path.substr(0, separator + 1) + "crash-backtrace.log";
-    }
-
-    return "/tmp/worldserver-crash-backtrace.log";
+    return "crash-backtrace.log";
 }
 
 std::string ConfigureCrashLogPath(std::string const& logsDirectory)
 {
-    std::string const path = ResolveCrashLogPath(logsDirectory);
-    if (path.size() < sizeof(sCrashLogPath))
-        std::memcpy(sCrashLogPath, path.c_str(), path.size() + 1);
+    std::string const executableDirectory = ExecutableDirectory();
+    StoreCrashLogPath(sCrashLogPath, sizeof(sCrashLogPath), ResolveCrashLogPath(logsDirectory));
+    StoreCrashLogPath(sCrashLogFallbackPath, sizeof(sCrashLogFallbackPath),
+        executableDirectory.empty() ? std::string("/tmp/worldserver-crash-backtrace.log") : executableDirectory + "crash-backtrace.log");
 
     return sCrashLogPath;
 }
@@ -210,7 +223,9 @@ std::string ConfigureCrashLogPath(std::string const& logsDirectory)
     int const frameCount = ::backtrace(frames, CrashBacktraceFrames);
     size_t const panicLength = AcoreAssertionFailedMessage ? std::strlen(AcoreAssertionFailedMessage) : 0;
 
-    int const crashLog = ::open(sCrashLogPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    int crashLog = ::open(sCrashLogPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (crashLog < 0)
+        crashLog = ::open(sCrashLogFallbackPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
     for (int const fileDescriptor : { STDERR_FILENO, crashLog })
     {
         if (fileDescriptor < 0)
@@ -327,7 +342,8 @@ int main(int argc, char** argv)
     // If logs are supposed to be handled async then we need to pass the IoContext into the Log singleton
     sLog->Initialize(sConfigMgr->GetOption<bool>("Log.Async.Enable", false) ? ioContext.get() : nullptr);
 
-    std::string const crashLogPath = ConfigureCrashLogPath(sConfigMgr->GetOption<std::string>("LogsDir", "", false));
+    std::string const logsDirectory = sConfigMgr->GetOption<std::string>("LogsDir", "", false);
+    std::string const crashLogPath = ConfigureCrashLogPath(logsDirectory);
 
     Acore::Banner::Show("worldserver-daemon",
         [](std::string_view text)
@@ -342,7 +358,12 @@ int main(int argc, char** argv)
         });
 
     if (!crashLogPath.empty())
-        LOG_INFO("server.worldserver", "> Crash backtraces and panic messages are appended to {}", crashLogPath);
+    {
+        if (logsDirectory.empty())
+            LOG_WARN("server.worldserver", "> LogsDir is empty; crash backtraces go to the working directory as {} and are lost on restart", crashLogPath);
+        else
+            LOG_INFO("server.worldserver", "> Crash backtraces and panic messages are appended to {}", crashLogPath);
+    }
 
     // Cluster.Enabled is known from config here. Fail before DB/network if the
     // loaded libsidecar is the stub or does not match the headers we built with.

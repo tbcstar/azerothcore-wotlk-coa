@@ -131,6 +131,10 @@ void ShutdownCLIThread(std::thread* cliThread);
 void WorldUpdateLoop();
 variables_map GetConsoleArguments(int argc, char** argv, fs::path& configFile, [[maybe_unused]] std::string& cfg_service);
 
+#if AC_PLATFORM == AC_PLATFORM_UNIX
+extern "C" char const* AcoreAssertionFailedMessage;
+#endif
+
 namespace
 {
 #if AC_PLATFORM == AC_PLATFORM_UNIX
@@ -160,46 +164,64 @@ void WriteFaulted(int fileDescriptor, char const* text, size_t length)
     }
 }
 
-char const* CrashLogPath()
+char sCrashLogPath[PATH_MAX] = "/tmp/worldserver-crash-backtrace.log";
+
+std::string ResolveCrashLogPath(std::string const& logsDirectory)
 {
-    static char path[PATH_MAX] = "/tmp/worldserver-crash-backtrace.log";
-
-    ssize_t const length = ::readlink("/proc/self/exe", path, sizeof(path) - 1);
-    if (length <= 0)
-        return path;
-
-    path[length] = '\0';
-    for (ssize_t index = length; index > 0; --index)
+    if (!logsDirectory.empty())
     {
-        if (path[index - 1] == '/')
-        {
-            char const suffix[] = "crash-backtrace.log";
-            if (size_t(index) + sizeof(suffix) <= sizeof(path))
-                std::memcpy(path + index, suffix, sizeof(suffix));
-            return path;
-        }
+        std::string path = logsDirectory;
+        if (path.back() != '/' && path.back() != '\\')
+            path.push_back('/');
+        return path + "crash-backtrace.log";
+    }
+
+    char executable[PATH_MAX];
+    ssize_t const length = ::readlink("/proc/self/exe", executable, sizeof(executable) - 1);
+    if (length > 0)
+    {
+        executable[length] = '\0';
+        std::string path(executable);
+        size_t const separator = path.find_last_of('/');
+        if (separator != std::string::npos)
+            return path.substr(0, separator + 1) + "crash-backtrace.log";
     }
 
     return "/tmp/worldserver-crash-backtrace.log";
+}
+
+std::string ConfigureCrashLogPath(std::string const& logsDirectory)
+{
+    std::string const path = ResolveCrashLogPath(logsDirectory);
+    if (path.size() < sizeof(sCrashLogPath))
+        std::memcpy(sCrashLogPath, path.c_str(), path.size() + 1);
+
+    return sCrashLogPath;
 }
 
 [[noreturn]] void CrashSignalHandler(int signalNumber, siginfo_t* info, void* /*context*/)
 {
     char header[192];
     int const headerLength = std::snprintf(header, sizeof(header),
-        "\n######################## FATAL %s at address %p ########################\n",
-        CrashSignalName(signalNumber), info ? info->si_addr : nullptr);
+        "\n######################## %s %s at address %p ########################\n",
+        AcoreAssertionFailedMessage ? "PANIC" : "FATAL", CrashSignalName(signalNumber), info ? info->si_addr : nullptr);
 
     void* frames[CrashBacktraceFrames];
     int const frameCount = ::backtrace(frames, CrashBacktraceFrames);
+    size_t const panicLength = AcoreAssertionFailedMessage ? std::strlen(AcoreAssertionFailedMessage) : 0;
 
-    int const crashLog = ::open(CrashLogPath(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+    int const crashLog = ::open(sCrashLogPath, O_WRONLY | O_CREAT | O_APPEND, 0644);
     for (int const fileDescriptor : { STDERR_FILENO, crashLog })
     {
         if (fileDescriptor < 0)
             continue;
 
         WriteFaulted(fileDescriptor, header, size_t(headerLength));
+        if (panicLength)
+        {
+            WriteFaulted(fileDescriptor, AcoreAssertionFailedMessage, panicLength);
+            WriteFaulted(fileDescriptor, "\n", 1);
+        }
         ::backtrace_symbols_fd(frames, frameCount, fileDescriptor);
     }
 
@@ -213,6 +235,8 @@ char const* CrashLogPath()
 
 void InstallCrashHandlers()
 {
+    ConfigureCrashLogPath({});
+
     struct sigaction action = {};
     action.sa_sigaction = &CrashSignalHandler;
     action.sa_flags = SA_SIGINFO | SA_RESETHAND;
@@ -222,6 +246,7 @@ void InstallCrashHandlers()
         ::sigaction(signalNumber, &action, nullptr);
 }
 #else
+std::string ConfigureCrashLogPath(std::string const&) { return {}; }
 void InstallCrashHandlers() { }
 #endif
 }
@@ -302,6 +327,8 @@ int main(int argc, char** argv)
     // If logs are supposed to be handled async then we need to pass the IoContext into the Log singleton
     sLog->Initialize(sConfigMgr->GetOption<bool>("Log.Async.Enable", false) ? ioContext.get() : nullptr);
 
+    std::string const crashLogPath = ConfigureCrashLogPath(sConfigMgr->GetOption<std::string>("LogsDir", "", false));
+
     Acore::Banner::Show("worldserver-daemon",
         [](std::string_view text)
         {
@@ -313,6 +340,9 @@ int main(int argc, char** argv)
             LOG_INFO("server.worldserver", "> Using SSL version:             {} (library: {})", OPENSSL_VERSION_TEXT, OpenSSL_version(OPENSSL_VERSION));
             LOG_INFO("server.worldserver", "> Using Boost version:           {}.{}.{}", BOOST_VERSION / 100000, BOOST_VERSION / 100 % 1000, BOOST_VERSION % 100);
         });
+
+    if (!crashLogPath.empty())
+        LOG_INFO("server.worldserver", "> Crash backtraces and panic messages are appended to {}", crashLogPath);
 
     // Cluster.Enabled is known from config here. Fail before DB/network if the
     // loaded libsidecar is the stub or does not match the headers we built with.

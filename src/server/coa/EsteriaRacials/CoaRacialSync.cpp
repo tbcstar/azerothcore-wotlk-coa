@@ -1,5 +1,6 @@
 #include "AscensionRacialAbilities.h"
 #include "CoaCustomRacials.h"
+#include "CoaRacialSyncRules.h"
 #include "DBCEnums.h"
 #include "DBCStores.h"
 #include "Player.h"
@@ -36,18 +37,13 @@ namespace
         return false;
     }
 
-    bool RaceKeepsVanillaRacial(SkillLineAbilityEntry const* ability, uint8 raceId, uint8 classId)
+    bool IsOwnRaceRacialSpell(uint32 spellId, uint8 raceId)
     {
-        if (!ability || !raceId || !classId)
-            return false;
-        if (AscensionRacialAbilities::GetRace(ability->SkillLine) != raceId)
-            return false;
-
-        return ability->AcquireMethod == SKILL_LINE_ABILITY_LEARNED_ON_SKILL_LEARN &&
-            ability->MinSkillLineRank <= 1 && !ability->SupercededBySpell &&
-            (!ability->RaceMask || (ability->RaceMask & (uint32(1) << (raceId - 1)))) &&
-            (AscensionRacialAbilities::IsClassVariantOutsideDbcMask(ability->Spell, classId) ||
-                !ability->ClassMask || (ability->ClassMask & (uint32(1) << (classId - 1))));
+        auto bounds = sSpellMgr->GetSkillLineAbilityMapBounds(spellId);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+            if (CoaRacialSyncRules::IsOwnRaceAbility(*itr->second, raceId))
+                return true;
+        return false;
     }
 
     std::unordered_set<uint32> CollectRaceRacials(Player* player, uint8 raceId)
@@ -63,21 +59,24 @@ namespace
         }
 
         uint8 const classId = player->getClass();
+        bool const ascensionClass = IsAscensionClass(classId);
         for (uint32 i = 0; i < sSkillLineAbilityStore.GetNumRows(); ++i)
         {
             SkillLineAbilityEntry const* ability = sSkillLineAbilityStore.LookupEntry(i);
-            if (RaceKeepsVanillaRacial(ability, raceId, classId))
+            if (ability && CoaRacialSyncRules::KeepsVanillaRacial(*ability, raceId, classId, ascensionClass))
                 wanted.insert(ability->Spell);
         }
         return wanted;
     }
 
-    uint32 RemoveForeignRacials(Player* player, std::unordered_set<uint32> const& wanted)
+    uint32 RemoveForeignRacials(Player* player, std::unordered_set<uint32> const& wanted, uint8 raceId)
     {
         std::vector<uint32> stale;
         for (auto const& [spellId, spell] : player->GetSpellMap())
         {
             if (!spell || spell->State == PLAYERSPELL_REMOVED || wanted.count(spellId))
+                continue;
+            if (IsOwnRaceRacialSpell(spellId, raceId))
                 continue;
             if (IsCoaManagedRacialSpell(spellId) || IsOnVanillaRacialSkillLine(spellId))
                 stale.push_back(spellId);
@@ -101,21 +100,35 @@ namespace
         return learned;
     }
 
-    void SyncVanillaRacialSkillLines(Player* player, std::unordered_set<uint32> const& wanted)
+    void SyncVanillaRacialSkillLines(Player* player, std::unordered_set<uint32> const& wanted, uint8 raceId)
     {
         for (uint32 skillId : VanillaRacialSkillLines)
         {
-            bool const owned = std::any_of(wanted.begin(), wanted.end(),
-                [skillId](uint32 spellId) { return IsOnSkillLine(spellId, skillId); });
-            if (!owned)
+            if (AscensionRacialAbilities::GetRace(skillId) != raceId)
             {
                 if (player->HasSkill(skillId))
                     player->SetSkill(uint16(skillId), 0, 0, 0);
+                continue;
             }
-            else if (!player->GetSkillValue(skillId))
+
+            bool owned = std::any_of(wanted.begin(), wanted.end(),
+                [skillId](uint32 spellId) { return IsOnSkillLine(spellId, skillId); });
+            if (!owned)
             {
-                player->SetSkill(uint16(skillId), 0, 1, 1);
+                for (auto const& [spellId, spell] : player->GetSpellMap())
+                {
+                    if (spell && spell->State != PLAYERSPELL_REMOVED && IsOnSkillLine(spellId, skillId))
+                    {
+                        owned = true;
+                        break;
+                    }
+                }
             }
+
+            if (owned && !player->GetSkillValue(skillId))
+                player->SetSkill(uint16(skillId), 0, 1, 1);
+            else if (!owned && player->HasSkill(skillId))
+                player->SetSkill(uint16(skillId), 0, 0, 0);
         }
     }
 
@@ -134,9 +147,9 @@ namespace
             if (wanted.empty() && raceId <= RACE_DRAENEI)
                 return;
 
-            uint32 const removed = RemoveForeignRacials(player, wanted);
+            uint32 const removed = RemoveForeignRacials(player, wanted, raceId);
             uint32 const learned = GrantMissingRacials(player, wanted);
-            SyncVanillaRacialSkillLines(player, wanted);
+            SyncVanillaRacialSkillLines(player, wanted, raceId);
 
             if (removed || learned)
                 LOG_INFO("entities.player", "CoaRacialSync: {} (race {}): wanted {}, removed {}, learned {}",

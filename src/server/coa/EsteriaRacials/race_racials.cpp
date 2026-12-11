@@ -21,6 +21,7 @@
 #include "SpellScript.h"
 
 #include "race_racials_generated.h"
+#include "CoaPlayerSettingsSource.h"
 
 #include <algorithm>
 #include <cmath>
@@ -221,7 +222,7 @@ namespace
         TRICK_COUNT,
     };
 
-    char const* const SettingsSource = "race_racials";
+    char const* const SettingsSource = CoaPlayerSettingsSource::EsteriaRacials;
 
     uint32 Setting(Player* player, uint32 index)
     {

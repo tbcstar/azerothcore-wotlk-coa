@@ -2,6 +2,7 @@ from dataclasses import asdict
 from functools import lru_cache
 import json
 from pathlib import Path
+import re
 import subprocess
 
 from behaviours import cleaned_tooltip
@@ -77,10 +78,15 @@ def scripted_hooks(spell_id: int, src_dir: Path = COA_SRC) -> list[str]:
     lines = [line for line in result.stdout.splitlines() if line]
     relative = []
     for line in lines:
-        path, _, rest = line.partition(':')
+        match = re.match(r'^(?P<path>.*?):(?P<line>\d+):(?P<rest>.*)$', line)
+        if match:
+            path = match['path']
+            rest = f"{match['line']}:{match['rest']}"
+        else:
+            path, _, rest = line.partition(':')
         try:
-            relative.append(f'{Path(path).resolve().relative_to(REPO_ROOT)}:{rest}')
-        except ValueError:
+            relative.append(f'{Path(path).resolve().relative_to(REPO_ROOT).as_posix()}:{rest}')
+        except (ValueError, OSError):
             relative.append(line)
     return sorted(relative)
 

@@ -1316,13 +1316,16 @@ class EvidenceTablesTest(unittest.TestCase):
                 self.assertNotRegex(text, rf'(?i)\b(?:{words})\b')
         ok = Verdict('500692 behaviour_metric_delta roll', 'ok', 1.0, 1.0, 1.0, 1.0, '', 's', 500692, 500692,
                      BEHAVIOUR_METRIC_DELTA, build=BUILD, detail={'metric': 'forced_forward', 'contrast': 'learned'})
+        isolated_streamed = frozenset()
         for text in ('you roll forward at 100% increased movement speed', 'forces you forward'):
             with self.subTest(positive=text):
-                self.assertEqual(evidence_of([claim(text, ok.label, spell=500692)], [ok])[0], [BEHAVIOUR])
+                result = clause_coverage([claim(text, ok.label, spell=500692)], [ok], BUILD, streamed=isolated_streamed)
+                self.assertEqual([status for _, status in result.evidence], [BEHAVIOUR])
         for text in ('Increases movement speed by 100%.', 'Unleashes a force of nature that charges forward.',
                      'Forces the target to attack you while you leap forward.'):
             with self.subTest(negative=text):
-                self.assertEqual(evidence_of([claim(text, ok.label, spell=500692)], [ok])[0], [DATA])
+                result = clause_coverage([claim(text, ok.label, spell=500692)], [ok], BUILD, streamed=isolated_streamed)
+                self.assertEqual([status for _, status in result.evidence], [DATA])
 
     def test_every_state_metric_names_its_promise(self):
         states = {metric for metric, kind in METRIC_EVIDENCE.items() if kind == STATE}

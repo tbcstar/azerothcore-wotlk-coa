@@ -25,6 +25,16 @@ INVARIANTS = {
     ),
 }
 
+# Defaults that must stay in the player-facing mode: the value must not be the convenience value.
+DISABLED_INVARIANTS = {
+    'CoA.UnlockAllVanity': (
+        '0',
+        'With 1 the server sends the whole VanityCollection.dbc as owned, so the collections UI shows every '
+        'collectible, mount and companion, and every purchase is rejected as already owned.',
+    ),
+}
+
+
 ASSIGNMENT = re.compile(r'^\s*([A-Za-z0-9_.]+)\s*=\s*(\S.*?)\s*$')
 
 
@@ -44,7 +54,7 @@ def check(path):
     if not path.is_file():
         return [(str(path), 'config file does not exist')]
     values = parse(path)
-    for key, (required, reason) in sorted(INVARIANTS.items()):
+    for key, (required, reason) in sorted({**INVARIANTS, **DISABLED_INVARIANTS}.items()):
         if key not in values:
             findings.append((key, f'missing from {path}; must be {required}. {reason}'))
         elif values[key] != required:
@@ -70,7 +80,7 @@ def main(argv=None):
         return 1
 
     targets = ', '.join(str(p) for p in [args.dist, *args.conf])
-    print(f'config defaults OK ({len(INVARIANTS)} invariants checked: {targets})')
+    print(f'config defaults OK ({len(INVARIANTS) + len(DISABLED_INVARIANTS)} invariants checked: {targets})')
     return 0
 
 

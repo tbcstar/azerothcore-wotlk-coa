@@ -55,6 +55,7 @@
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "World.h"
@@ -87,6 +88,7 @@ namespace
     std::atomic<bool> g_enabled{ true };
     std::atomic<uint32> g_requiredLevel{ 0 };
     std::atomic<uint32> g_experienceBonusPercent{ 300 };
+    std::atomic<bool> g_professionDailyAura{ false };
 
     std::mutex g_rewardsLock;
     std::vector<RewardItem> g_rewards;
@@ -194,6 +196,7 @@ namespace
         g_enabled = sConfigMgr->GetOption<bool>("CoAPrestige.Enable", true);
         g_requiredLevel = ResolveRequiredLevel(sWorld->getIntConfig(CONFIG_MAX_PLAYER_LEVEL));
         g_experienceBonusPercent = sConfigMgr->GetOption<uint32>("CoAPrestige.ExperienceBonusPercent", 300);
+        g_professionDailyAura = sConfigMgr->GetOption<bool>("CoAPrestige.ProfessionDailyAura", false);
 
         std::string const text = sConfigMgr->GetOption<std::string>("CoAPrestige.Rewards", DefaultRewards);
         std::optional<std::vector<RewardItem>> rewards = ParseRewards(text);
@@ -956,7 +959,7 @@ public:
         PLAYERHOOK_ON_BEFORE_LOGOUT, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_UPDATE, PLAYERHOOK_ON_LEVEL_CHANGED,
         PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST, PLAYERHOOK_ON_QUEST_ABANDON, PLAYERHOOK_ON_LEARN_SPELL,
         PLAYERHOOK_ON_MAP_CHANGED, PLAYERHOOK_ON_SEND_INITIAL_PACKETS_BEFORE_ADD_TO_MAP,
-        PLAYERHOOK_CAN_GIVE_MAIL_REWARD_AT_GIVE_LEVEL }) { }
+        PLAYERHOOK_CAN_GIVE_MAIL_REWARD_AT_GIVE_LEVEL, PLAYERHOOK_ON_PROFESSION_XP_AURA_IGNORED }) { }
 
     // A prestige cycle relevels the character through thresholds it already passed in a
     // previous cycle; sObjectMgr->GetMailLevelReward has no per-character idempotency of its
@@ -964,6 +967,13 @@ public:
     bool OnPlayerCanGiveMailRewardAtGiveLevel(Player* player, uint8 /*level*/) override
     {
         return !LoadState(player).active;
+    }
+
+    // The daily's own aura pays for the content it was earned for. Professions are
+    // played anywhere, so by default the aura is left out of profession experience.
+    bool OnPlayerProfessionXPAuraIgnored(Player* /*player*/, AuraEffect const* aura) override
+    {
+        return aura && !g_professionDailyAura && IsPrestigeDailyAura(aura->GetId());
     }
 
     // A client that reconnects to a character still in the world gets its initial packets again but

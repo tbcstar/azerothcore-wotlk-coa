@@ -42,6 +42,15 @@ CoAPrestige.ExperienceBonusPercent = 300
 #        Default:     0 - (profession experience ignores the prestige bonus)
 CoAPrestige.ProfessionBonus = 0
 
+#    CoAPrestige.ProfessionDailyAura
+#        描述：转生每日任务自带的光环（84783 战场 / 84784 地下城 /
+#                     84788 开放世界，SPELL_AURA_MOD_XP_PCT）是否也加成
+#                     专业技能经验。0 表示不作用于专业经验（只加成本来
+#                     该内容内的杀怪 / 任务等奖励），1 表示恢复旧行为。
+#                     不影响传家宝、节日等其它经验光环。
+#        默认值：     0
+CoAPrestige.ProfessionDailyAura = 0
+
 #    CoAPrestige.Rewards
 #        描述：每次激活支付的物品，以 物品:数量 对表示。装不进
 #                     角色背包的都会邮寄。

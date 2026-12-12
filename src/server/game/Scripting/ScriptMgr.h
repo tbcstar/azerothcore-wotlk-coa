@@ -72,6 +72,7 @@ class ScriptMgr;
 class Spell;
 class SpellCastTargets;
 class SpellInfo;
+class AuraEffect;
 class SpellScript;
 class StaticTransport;
 class Transport;
@@ -343,6 +344,7 @@ public: /* PlayerScript */
         double groupAverageLevel = 0.0);
     uint8 GetMaxAllowedLevel(Player* player);
     bool OnPlayerHasNoBonusExperience(Player* player);
+    bool OnPlayerProfessionXPAuraIgnored(Player* player, AuraEffect const* aura);
     bool OnPlayerHoldsTankOrHealerRole(Player const* player);
     void OnPlayerHonorableKillingBlow(Player* killer, Player* victim);
     bool OnPlayerReputationChange(Player* player, uint32 factionID, int32& standing, bool incremental);

@@ -370,6 +370,14 @@ namespace CoAPrestige
                 return true;
         return false;
     }
+
+    inline bool IsPrestigeDailyAura(uint32_t spellId)
+    {
+        for (PrestigeDaily const& daily : PrestigeDailies)
+            if (daily.auraId == spellId)
+                return true;
+        return false;
+    }
 }
 
 #endif

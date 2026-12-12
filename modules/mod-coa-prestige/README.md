@@ -58,6 +58,8 @@ While Prestige Mode is active:
 - The Prestige Challenge aura multiplies every non-profession experience gain by
   `CoAPrestige.ExperienceBonusPercent / 100` (the default 300 is three times the base gain). Profession
   experience takes `CoAPrestige.ProfessionBonus` instead, whose default 0 leaves profession gains unboosted.
+  The daily quest's own aura (84783/84784/84788) does not boost profession experience either unless
+  `CoAPrestige.ProfessionDailyAura` is set to 1; heirlooms and holiday buffs still apply.
 - Reaching level 15 replaces War Mode with PvE Mode. From there the player chooses High-Risk or War
   Mode again in a rested area.
 

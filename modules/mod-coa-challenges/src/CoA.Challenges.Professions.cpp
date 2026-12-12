@@ -12,6 +12,24 @@ namespace CoAChallenges
     std::mutex CraftRarityMutex;
     std::unordered_map<uint32, uint32> CraftRarity; // player guid -> rarity multiplier
 
+    std::mutex ProfessionPartyMutex;
+    std::unordered_map<uint32, uint32> ProfessionPartyLastGrant; // player guid -> ms
+    std::atomic<uint64> ProfessionPartyRejections{ 0 };
+
+    bool ProfessionPartyMemberOnCooldown(uint32 guidLow, uint32 nowMs, uint32 cooldownMs)
+    {
+        std::lock_guard<std::mutex> lock(ProfessionPartyMutex);
+        auto it = ProfessionPartyLastGrant.find(guidLow);
+        return it != ProfessionPartyLastGrant.end()
+            && !ProfessionPartyCooldownElapsed(int64_t(nowMs), int64_t(it->second), cooldownMs);
+    }
+
+    void MarkProfessionPartyPaid(uint32 guidLow, uint32 nowMs)
+    {
+        std::lock_guard<std::mutex> lock(ProfessionPartyMutex);
+        ProfessionPartyLastGrant[guidLow] = nowMs;
+    }
+
     uint32 CraftedItemRarity(SkillLineAbilityEntry const* ability)
     {
         if (!ability)

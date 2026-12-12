@@ -32,11 +32,13 @@
 #include "CoAChallengeParse.h"
 #include "CoAChallengeInternal.h"
 #include "CoAChallengeFastFlags.h"
+#include "CoAChallengesProfessionParty.h"
 #include "MiscScript.h"
 #include "TaskScheduler.h"
 #include "StringFormat.h"
 #include "SmartEnum.h"
 #include "Timer.h"
+#include "GameTime.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -313,6 +315,11 @@ extern std::mutex ObjectiveCacheMutex; // defined in CoA.Challenges.Lifecycle.cp
 extern std::unordered_map<uint32, std::vector<Objective>> ObjectiveCache; // defined in CoA.Challenges.Lifecycle.cpp
 extern std::mutex CraftRarityMutex; // defined in CoA.Challenges.Professions.cpp
 extern std::unordered_map<uint32, uint32> CraftRarity; // defined in CoA.Challenges.Professions.cpp
+extern std::mutex ProfessionPartyMutex; // defined in CoA.Challenges.Professions.cpp
+extern std::unordered_map<uint32, uint32> ProfessionPartyLastGrant; // defined in CoA.Challenges.Professions.cpp
+extern std::atomic<uint64> ProfessionPartyRejections; // defined in CoA.Challenges.Professions.cpp
+bool ProfessionPartyMemberOnCooldown(uint32 guidLow, uint32 nowMs, uint32 cooldownMs);
+void MarkProfessionPartyPaid(uint32 guidLow, uint32 nowMs);
 extern std::mutex PendingSyncMutex; // defined in CoA.Challenges.Core.cpp
 extern std::unordered_map<uint32, PendingSync> PendingSyncByGuid; // CoA.Challenges.Core.cpp
 extern std::atomic<bool> g_suppressSyncBroadcast; // defined in CoA.Challenges.Core.cpp

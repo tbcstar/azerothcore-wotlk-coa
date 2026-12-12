@@ -309,6 +309,14 @@ CoAChallenges.OutsideInteractionGate = 1
 # Default: 50
 CoAChallenges.ProfessionXP.PointsPerLevel = 50
 
+# 组队共享专业经验时，队友必须与触发者处于同一地图实例，且距离不超过 PartyRadius 码。
+# 每名队友在 PartyCooldownMs 毫秒内最多获得一次共享经验；0 表示不限制。
+# 不满足条件的共享请求会被拒绝并计入日志（module.coa_challenges DEBUG）。
+# 范围：1-500 / 0-60000。
+# Default: 30 / 4000
+CoAChallenges.ProfessionXP.PartyRadius = 30
+CoAChallenges.ProfessionXP.PartyCooldownMs = 4000
+
 
 ############################################################################
 # 规则（CHALLENGE_RULES_TYPE_*）可调参数

@@ -29,6 +29,7 @@
 
 class Object;
 class Pet;
+class AuraEffect;
 struct Mail;
 
 enum PlayerHook
@@ -283,6 +284,7 @@ enum PlayerHook
     PLAYERHOOK_ON_AFTER_TRADE_MONEY,
     PLAYERHOOK_ON_GET_QUEST_RACE_MASK,
     PLAYERHOOK_ON_PETITION_OFFERED,
+    PLAYERHOOK_ON_PROFESSION_XP_AURA_IGNORED,
     PLAYERHOOK_END
 };
 
@@ -409,6 +411,11 @@ public:
     // multiplier sites (kills, quests, professions). A NO_BONUS_EXPERIENCE challenge
     // returns true.
     virtual bool OnPlayerHasNoBonusExperience(Player* /*player*/) { return false; }
+
+    // Whether this aura's experience bonus must be dropped from a profession award.
+    // Player::RewardProfessionXP only consults auras whose MOD_XP_PCT mask names
+    // professions; heirlooms, holiday buffs and other generic auras must still apply.
+    virtual bool OnPlayerProfessionXPAuraIgnored(Player* /*player*/, AuraEffect const* /*aura*/) { return false; }
 
     // Whether the player's active specialization tanks or heals. Vanilla 5-player dungeon bosses never use
     // sleep, charm or possession on such a player (BossControlTargeting.h).

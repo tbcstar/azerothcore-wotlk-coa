@@ -2027,6 +2027,9 @@ namespace CoAChallenges
                 return;
             if (Group* group = player->GetGroup())
             {
+                float const radius = sConfigMgr->GetOption<float>("CoAChallenges.ProfessionXP.PartyRadius", 30.0f);
+                uint32 const cooldownMs = sConfigMgr->GetOption<uint32>("CoAChallenges.ProfessionXP.PartyCooldownMs", 4000);
+                uint32 const nowMs = uint32(GameTime::GetGameTimeMS().count());
                 for (Group::MemberSlot const& slot : group->GetMemberSlots())
                 {
                     if (slot.guid == player->GetGUID())
@@ -2036,7 +2039,21 @@ namespace CoAChallenges
                         continue;
                     if (!PlayerHasRule(member, "CHALLENGE_RULES_TYPE_NO_EXPERIENCE_EXCEPT_PROFESSIONS"))
                         continue;
+                    bool const sameInstance = SameProfessionPartyInstance(member->GetMapId(), member->GetInstanceId(),
+                        player->GetMapId(), player->GetInstanceId());
+                    float const distance = member->GetDistance(player);
+                    bool const inRange = WithinProfessionPartyRadius(distance, radius);
+                    bool const onCooldown = ProfessionPartyMemberOnCooldown(member->GetGUID().GetCounter(), nowMs, cooldownMs);
+                    if (!sameInstance || !inRange || onCooldown)
+                    {
+                        ++ProfessionPartyRejections;
+                        LOG_DEBUG("module.coa_challenges",
+                            "Shared profession experience for {} skipped: same instance {}, distance {} (limit {}), cooldown {}.",
+                            member->GetName(), sameInstance, distance, radius, onCooldown);
+                        continue;
+                    }
                     GrantProfessionXP(member, mult);
+                    MarkProfessionPartyPaid(member->GetGUID().GetCounter(), nowMs);
                 }
             }
         }

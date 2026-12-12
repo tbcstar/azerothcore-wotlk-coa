@@ -177,6 +177,15 @@ bool ScriptMgr::OnPlayerHasNoBonusExperience(Player* player)
     return suppress;
 }
 
+bool ScriptMgr::OnPlayerProfessionXPAuraIgnored(Player* player, AuraEffect const* aura)
+{
+    bool ignored = false;
+    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_PROFESSION_XP_AURA_IGNORED,
+        if (script->OnPlayerProfessionXPAuraIgnored(player, aura))
+            ignored = true;);
+    return ignored;
+}
+
 bool ScriptMgr::OnPlayerHoldsTankOrHealerRole(Player const* player)
 {
     CALL_ENABLED_BOOLEAN_HOOKS_WITH_DEFAULT_FALSE(PlayerScript, PLAYERHOOK_ON_HOLDS_TANK_OR_HEALER_ROLE,

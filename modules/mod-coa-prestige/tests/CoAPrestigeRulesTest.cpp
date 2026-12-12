@@ -281,3 +281,13 @@ TEST(CoAPrestige, RealmCapControlsActivationAndCompletionThreshold)
     }
     EXPECT_EQ(ResolveRequiredLevel(1), 2u);
 }
+
+TEST(CoAPrestige, OnlyTheDailyAurasAreRecognised)
+{
+    EXPECT_TRUE(IsPrestigeDailyAura(84783));
+    EXPECT_TRUE(IsPrestigeDailyAura(84784));
+    EXPECT_TRUE(IsPrestigeDailyAura(84788));
+    EXPECT_FALSE(IsPrestigeDailyAura(0));
+    EXPECT_FALSE(IsPrestigeDailyAura(9930831));
+    EXPECT_FALSE(IsPrestigeDailyAura(12345));
+}

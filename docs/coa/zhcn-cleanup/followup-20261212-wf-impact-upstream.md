@@ -73,7 +73,7 @@
 | # | 类型 | ID | 字段 | 英文原文 | 现有译文 | 三词库匹配 | 建议 | 游戏内界面 |
 |---|---|---|---|---|---|---|---|---|
 | 1 | coa_client_spell_description | 712459 | Description | Increase the spell power of all party and raid members within $a1 yds by $s1 for $d. | 与一名盟友缔结魔法法令，使其法术强度提高 62。 | 无 | 待人工——旧译是单体且数值写死，新语义为团队范围 | 法术书·毒素术士 Greater Toxic Pheromones 提示 |
-| 2 | coa_client_spell_description | 680456 | Description + ToolTip | Surround yourself with restorative magic for $d, allows $s2% of your mana regeneration to continue during combat and increases your mana regeneration by $s1% of your Spirit. / ToolTip: "$?s574312[${$s2*(100+$574312s1)/100}][$s2]% of your mana regeneration continues in combat. Mana regeneration increased by $?s574312[${$s1*(100+$574312s1)/100}][$s1]% of your Spirit." | 以恢复球法环绕自身，持续30秒钟，使你在战斗中保持35%的法力恢复速度，并使你的法力恢复速度提高相当于精神25%的数值。 | 无 | 待人工——旧译把 $d/$s1/$s2 解算成 30 秒/25%，新行仍用占位符 | 法术书/buff·时空法师 Temporal Restoration（Infinite Guard 加成） |
+| 2 | coa_client_spell_description | 680456 | Description + ToolTip | Surround yourself with restorative magic for $d, allows $s2% of your mana regeneration to continue during combat and increases your mana regeneration by $s1% of your Spirit. / ToolTip: "$?s574312[${$s2*(100+$574312s1)/100}][$s2]% of your mana regeneration continues in combat. Mana regeneration increased by $?s574312[${$s1*(100+$574312s1)/100}][$s1]% of your Spirit." | 以恢复魔法环绕自身，持续30 分钟，使你在战斗中保持25%的法力恢复速度，并使你的法力恢复速度提高相当于精神25%的数值。 | 无 | 待人工——旧译把 $d/$s1/$s2 解算成 30 秒/25%，新行仍用占位符 | 法术书/buff·时空法师 Temporal Restoration（Infinite Guard 加成） |
 | 3 | gameobject_template（2 行） | 194109 / 194112 | name | Chromatic Orb / Chromatic Hourglass | 时间仪式沙漏 / 时间沙漏 | 无 | 保留现有中文名（仅悬停名；若要贴英文需人工定为「多彩宝珠/多彩沙漏」） | 世界物体·时光沙漏仪式物体与完成体悬停名 |
 | 4 | spell_dbc | 30758 | Name_Lang_enUS | aedm | 无（新增行，DB 现无此 ID） | 无 | 留英文占位，人工确认 aedm 是否笔误/内部标记 | 客户端 spell_dbc 行（Rexxar 系列），法术书/工具提示回退用 |
 
@@ -104,11 +104,12 @@ ev_20261212_07_wf_cover_b1_items_zhcn.sql）已删除，避免重复。
 | # | ID | 字段 | 英文原文 | 现译 | 拟译 | 理由 | 游戏内界面 |
 |---|---|---|---|---|---|---|---|
 | 1 | 712459 | Description | Increase the spell power of all party and raid members within $a1 yds by $s1 for $d. | 与一名盟友缔结魔法法令，使其法术强度提高 62。 | 使 $a1 码内所有小队与团队成员的法术强度提高 $s1，持续 $d。 | 旧译把团队范围写成单体、且把 $s1/$d 解算成 62；新译保留占位符，语义按英文改为小队/团队范围 | 法术书 · 毒素术士（Greater Toxic Pheromones）被动提示 |
-| 2a | 680456 | Description | Surround yourself with restorative magic for $d, allows $s2% of your mana regeneration to continue during combat and increases your mana regeneration by $s1% of your Spirit. | 以恢复球法环绕自身，持续30秒钟，使你在战斗中保持35%的法力恢复速度，并使你的法力恢复速度提高相当于精神25%的数值。 | 以恢复魔法环绕自身，持续 $d，使你在战斗中保留 $s2% 的法力恢复速度，并使你的法力恢复速度提高相当于精神 $s1% 的数值。 | 旧译把 $d/$s1/$s2 解算成 30 秒/25%/35%；新译仅保留占位符与原有句式 | 法术书 · 时空法师 Temporal Restoration（含 Infinite Guard 加成） |
+| 2a | 680456 | Description | Surround yourself with restorative magic for $d, allows $s2% of your mana regeneration to continue during combat and increases your mana regeneration by $s1% of your Spirit. | 以恢复魔法环绕自身，持续30 分钟，使你在战斗中保持25%的法力恢复速度，并使你的法力恢复速度提高相当于精神25%的数值。 | 以恢复魔法环绕自身，持续 $d，使你在战斗中保留 $s2% 的法力恢复速度，并使你的法力恢复速度提高相当于精神 $s1% 的数值。 | 旧译把 $d/$s1/$s2 解算成 30 秒/25%/35%；新译仅保留占位符与原有句式 | 法术书 · 时空法师 Temporal Restoration（含 Infinite Guard 加成） |
 | 2b | 680456 | ToolTip | $?s574312[${$s2*(100+$574312s1)/100}][$s2]% of your mana regeneration continues in combat. Mana regeneration increased by $?s574312[${$s1*(100+$574312s1)/100}][$s1]% of your Spirit. | （同上，数值写死） | $?s574312[${$s2*(100+$574312s1)/100}][$s2]% 的法力恢复速度在战斗中继续生效。法力恢复速度提高相当于精神 $?s574312[${$s1*(100+$574312s1)/100}][$s1]% 的数值。 | 占位符、条件分支与算式一字不动，仅翻译外层文字 | 同上，法术书/增益提示 |
 | 3a | 194109 | gameobject_template.name | Chromatic Orb | 时间仪式沙漏 | 多彩宝珠 | 按用户指定「多彩宝珠/多彩沙漏」；Chromatic=多彩，Orb=宝珠 | 世界物体悬停名 · 时光沙漏仪式 |
 | 3b | 194112 | gameobject_template.name | Chromatic Hourglass | 时间沙漏 | 多彩沙漏 | 同上，Hourglass=沙漏 | 世界物体悬停名 · 时光沙漏仪式完成体 |
 | 4 | 30758 | spell_dbc.Name_Lang_enUS | aedm | 无（DB 新增行，无中文） | （留空） | aedm 不构成英文词，判为上游笔误/占位；不造译名，建议上游修数据 | 客户端 spell_dbc 行（Rexxar 系列），无对应中文法术书文本 |
 
 - 硬要求核对：712459 保留 $a1/$s1/$d；680456 保留 $d/$s1/$s2 与 $?s574312[${$s2*(100+$574312s1)/100}][$s2] 形式，未写死任何数值。
-- 4 条均为 lead 授权拟译，非 IT/WF/LC 词库来源；用户复核通过后落 `pending_db_world` SQL（单独批次 + 回滚）。
+- 4 条均为 lead 授权拟译，非 IT/WF/LC 词库来源；用户 2026-12-12 复核通过，已落 `rev_20261212_08_upstream_texts_zhcn.sql`（5 字段 + 2 locale 行，30758 不写），详见 `B4-upstream-report.md`。
+- 更正：680456 现译实际为「持续30 分钟…保持25%」（旧表误写 30 秒钟/35%），守卫已按实际值生成。

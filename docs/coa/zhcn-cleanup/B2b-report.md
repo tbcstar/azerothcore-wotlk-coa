@@ -1,37 +1,40 @@
-# B2b NPC 名与任务标题（ItemTranslator 扩大采纳，用户 2026-12-12 裁决）
+# B2b NPC 名与任务标题（仅术语归一，2026-12-12 用户裁决重做）
 
-复核状态：用户已授权扩大采纳（2026-12-12），本批为 IT 词库口径替换，**抽样请抽查**；「双表打架」以主表为准、「疑 ID 错位」按 ID 覆盖并在 review-SKIPPED.tsv 标「已按授权替换，请抽查」。
+复核状态：按用户 2026-12-12 逐类裁决重做——**仅保留术语冲突**，待用户复核。原 2,018 条（双表打架 1,662、疑 ID 错位 347、字符重叠 4）已作废并移出。
 
-- 来源：ItemTranslator 词库（`Quest_Name_Map`/`Name-*` 主表优先，`QuestData_CN`/`Name-enUS` 为辅）；ID 按当前 DB 行取。
-- 范围：`creature_template.name`、`quest_template.LogTitle` 的 base 值 + 对应 locale `zhCN`（`creature_template_locale.Name`、`quest_template_locale.Title`）同源双写。
-- 总量：**2018 条** = creature 271 + quest 标题 1747；locale 已有 zhCN 行 2,005 条（ON DUPLICATE KEY UPDATE），本批新建 18 条（creature 2 + 标题 16）；未回填 0。
-- 排除：术语归一经替换后与现值相同 11 条（盗贼→潜行者等，见 B2-report 例外），坏条目/缺条目/ID 不可信按 review-SKIPPED.tsv。
-- 守卫：base 用当前 DB 中文名；locale 的 INSERT..SELECT 以 base 旧值/新值为条件，先 locale 后 base；重复执行第二次 0 行。
-- 回滚：`docs/coa/zhcn-cleanup/B2b-rollback.sql.txt`（base 与 locale 同时回滚；locale 原无行则删除）。
-- 抽样 20 条：
+- 来源：ItemTranslator 词库；`creature_template.name`、`quest_template.LogTitle` 的 base + locale `zhCN`（`creature_template_locale.Name`、`quest_template_locale.Title`）双写。
+- 总量：**5 条**（creature 1 + 任务标题 4）。术语冲突共 18 条：本批 5 条有实际变化，B3b 2 条，其余 11 条归一后与现译完全一致（见文末），不写入。
+- 术语归一规则：盗贼→潜行者、食人妖→巨魔、哥布林→地精、石颚→石腭。（依据列记录「现译→词库」的冲突方向；写入时统一归一到游戏标准术语：潜行者/巨魔/地精/石腭）
+- 守卫：base 用当前 DB 值，locale INSERT..SELECT 以 base 旧值/新值为条件；重复执行 0 行变化。
+- 回滚：`rev_20261212_05_b2b_npc_questtitle_itemtranslator_zhcn-rollback.sql.txt`（原无 locale 行则删除）。
+- 已移出：2,013 条（双表打架 1,662 + 疑ID错位零共有字 347 + 字符重叠 4），按用户裁决保持库现中文，`review-SKIPPED.tsv` 已回退为「按用户裁决保留现状」。
 
-| # | 类别 | 表 | ID | 旧译文（现库） | 新译文（词库） |
+## 本批 5 条
+
+| # | 表 | ID | 旧译文（现库） | 词库原译 | 归一后写入 | 依据 |
+|---|---|---|---|---|---|---|
+| 1 | creature_template | 34482 | 欢快的巨魔灵魂 | 兴奋的食人妖灵魂 | 兴奋的巨魔灵魂 | 巨魔→食人妖 |
+| 2 | quest_template | 1099 | 地精获胜！ | 哥布林获胜! | 地精获胜! | 地精→哥布林 |
+| 3 | quest_template | 12846 | 一个地精也不能少 | 一个哥布林都不能少 | 一个地精都不能少 | 地精→哥布林 |
+| 4 | quest_template | 12861 | 巨魔疯啦！ | 食人妖发疯啦! | 巨魔发疯啦! | 巨魔→食人妖 |
+| 5 | quest_template | 12969 | 这是你的地精吗？ | 那是你的哥布林吗? | 那是你的地精吗? | 地精→哥布林 |
+
+## 术语冲突 18 条中「归一后与现译一致」的 11 条（不写入）
+
+| # | 表 | ID | 现译 | 词库原译 | 归一后 |
 |---|---|---|---|---|---|
-| 1 | 双表打架 | creature_template | 261 | 卫兵托马斯 | 卫兵拖马斯 |
-| 2 | 双表打架 | creature_template | 18408 | 监护者莫布吉尔 | 监护者埃欧罗 |
-| 3 | 双表打架 | creature_template | 33548 | 安妮拉·索隆 | 安妮拉·修伦 |
-| 4 | 双表打架 | quest_template | 9257 | 埃提耶什，守护者的传说之杖 | 阿泰丝，守护者之杖 |
-| 5 | 双表打架 | quest_template | 10561 | 时光守护者：崇敬 | 时光守望者的崇敬 |
-| 6 | 双表打架 | quest_template | 11319 | 暗魂守护者的种子 | 黑魂看守者种子 |
-| 7 | 双表打架 | quest_template | 11519 | 失落的古神之盾 | 失落的阿萨瑞特之盾 |
-| 8 | 双表打架 | quest_template | 11675 | 死亡的解脱 | 合宜的死 |
-| 9 | 双表打架 | quest_template | 11972 | 埃霍恩的碎片 | 艾胡恩裂片 |
-| 10 | 双表打架 | quest_template | 12178 | 给克雷娜送货 | 交货给克莲娜 |
-| 11 | 双表打架 | quest_template | 12444 | 黑水伐木场的战斗 | 黑河前哨战 |
-| 12 | 双表打架 | quest_template | 12669 | 当前为止，一切很糟 | 目前为止一切都很糟 |
-| 13 | 双表打架 | quest_template | 12889 | 原型机控制台 | 标准控制台 |
-| 14 | 双表打架 | quest_template | 13087 | 诺森德的厨师 | 北方厨艺 |
-| 15 | 双表打架 | quest_template | 13331 | 盲目的联盟 | 别让联盟重见天日 |
-| 16 | 双表打架 | quest_template | 14032 | 清剿狗头人营地 | 清理狗头人营地 |
-| 17 | 双表打架 | quest_template | 24614 | 为大酋长准备的礼物 | 给大酋长的礼物 |
-| 18 | 疑ID错位(零共有字) | creature_template | 38558 | 内线米查尔 | 渗透者敏加 |
-| 19 | 疑ID错位(零共有字) | quest_template | 11574 | 危在旦夕 | 千钧一发 |
-| 20 | 疑ID错位(零共有字) | quest_template | 12683 | 燃烧的唾液 | 十万火急 |
+| 1 | creature_template | 2260 | 辛迪加潜行者 | 辛迪加盗贼 | 辛迪加潜行者（同现译） |
+| 2 | creature_template | 3752 | 萨维亚潜行者 | 萨维亚盗贼 | 萨维亚潜行者（同现译） |
+| 3 | creature_template | 3759 | 魔草潜行者 | 魔草盗贼 | 魔草潜行者（同现译） |
+| 4 | creature_template | 4670 | 怨怒潜行者 | 怨怒盗贼 | 怨怒潜行者（同现译） |
+| 5 | creature_template | 6201 | 雷加斯潜行者 | 雷加斯盗贼 | 雷加斯潜行者（同现译） |
+| 6 | creature_template | 7106 | 碧火潜行者 | 碧火盗贼 | 碧火潜行者（同现译） |
+| 7 | quest_template | 8 | 潜行者的交易 | 盗贼的交易 | 潜行者的交易（同现译） |
+| 8 | quest_template | 18 | 潜行者兄弟会 | 盗贼兄弟会 | 潜行者兄弟会（同现译） |
+| 9 | quest_template | 134 | 食人魔潜行者 | 食人魔盗贼 | 食人魔潜行者（同现译） |
+| 10 | quest_template | 432 | 该死的石腭怪！ | 该死的石颚怪！ | 该死的石腭怪！（同现译） |
+| 11 | quest_template | 505 | 杀死12个辛迪加劫匪和8个辛迪加潜行者，然后回到南海镇向赫尼·马雷布镇长报到。 | 杀死12个辛迪加劫匪和8个辛迪加盗贼，然后回到南海镇向赫尼·马雷布镇长报到。 | 杀死12个辛迪加劫匪和8个辛迪加潜行者，然后回到南海镇向赫尼·马雷布镇长报到。（同现译） |
 
-变更记录：
-- 2026-12-12 新建。用户裁决扩大授权后生成；「疑 ID 错位」25 条任务标题为按 ID 覆盖，请抽查是否误配。
+验证（10.10.10.253 acore_test_world）：执行前=旧值、执行后=新值、复跑 0 变化、回滚=旧值，全部通过；DB 已复原。
+
+变更记录：2026-12-12 按用户裁决重做（2,018→5）；旧报告内容作废。

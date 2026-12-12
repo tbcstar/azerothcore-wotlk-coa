@@ -55,8 +55,9 @@ its old button the next time the character learns any rank of it, if that button
 While Prestige Mode is active:
 - CoA refuses a switch to another specialization through the guard this module registers with
   `AddAscensionSpecializationSwitchGuard`.
-- The Prestige Challenge aura multiplies every experience gain by
-  `100% + CoAPrestige.ExperienceBonusPercent`.
+- The Prestige Challenge aura multiplies every non-profession experience gain by
+  `100% + CoAPrestige.ExperienceBonusPercent`. Profession experience is multiplied by
+  `CoAPrestige.ProfessionBonus` instead, whose default 0 leaves profession gains unboosted.
 - Reaching level 15 replaces War Mode with PvE Mode. From there the player chooses High-Risk or War
   Mode again in a rested area.
 

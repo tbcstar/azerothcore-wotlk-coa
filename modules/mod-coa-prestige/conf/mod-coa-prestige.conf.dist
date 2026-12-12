@@ -31,6 +31,15 @@ CoAPrestige.Enable = 1
 #        Default:     300 - (3 times the experience)
 CoAPrestige.ExperienceBonusPercent = 300
 
+#    CoAPrestige.ProfessionBonus
+#        描述：处于活跃转生周期（转生挑战光环 9930831）的角色从
+#                     专业技能升级（采集 / 制造）获得的经验倍率，以
+#                     百分比表示，与 ExperienceBonusPercent 相互独立，
+#                     不作用于杀怪 / 任务 / 探索 / 战场经验。0 表示
+#                     不加成，300 表示三倍。
+#        Default:     0 - (profession experience ignores the prestige bonus)
+CoAPrestige.ProfessionBonus = 0
+
 #    CoAPrestige.Rewards
 #        描述：每次激活支付的物品，以 物品:数量 对表示。装不进
 #                     角色背包的都会邮寄。

@@ -13,6 +13,7 @@
 #include "AscensionHighRisk.h"
 #include "LocalLevelScaling.h"
 #include "AscensionRulesets.h"
+#include "CoAChallengesPrestigeXP.h"
 
 using namespace Acore::ChatCommands;
 
@@ -21,6 +22,8 @@ namespace CoAChallenges
 
     constexpr uint32 CHALLENGE_SLOW_AND_STEADY = 601;
     constexpr uint32 CHALLENGE_PRESTIGE_SLOW_AND_STEADY = 602;
+
+    std::atomic<uint32> PrestigeProfessionBonusPercent{0};
 
     bool ChallengeAllowsRuleset(Player* player, AscensionRulesets::Ruleset ruleset)
     {
@@ -2139,11 +2142,14 @@ namespace CoAChallenges
             // carries no mechanical XP effect, so this core applies it). The bonus
             // is flat, not per-cycle, and only below the cap. A challenge carrying
             // NO_BONUS_EXPERIENCE (Prestige - Resolute, Slow and Steady, Resolute
-            // Mode) ignores it.
+            // Mode) ignores it. Profession sources take CoAPrestige.ProfessionBonus
+            // instead, so the prestige bonus leaves profession gains alone by default.
             bool const noBonusExp = anyActive && amount
                 && PlayerHasRule(player, "CHALLENGE_RULES_TYPE_NO_BONUS_EXPERIENCE");
-            if (amount && CoAPrestige::IsActive(player) && !noBonusExp)
-                amount = uint32(uint64(amount) * CoAPrestige::ExperienceBonusPercent() / 100);
+            uint32 const prestigePercent = PrestigeBonusPercentForSource(xpSource,
+                CoAPrestige::ExperienceBonusPercent(), PrestigeProfessionBonusPercent.load());
+            if (amount && CoAPrestige::IsActive(player) && !noBonusExp && prestigePercent)
+                amount = uint32(uint64(amount) * prestigePercent / 100);
 
             // Prestige daily bonus: the content the held Prestige daily names earns extra
             // experience while it is played (Open World / Battlegrounds / Dungeons). A
@@ -2757,6 +2763,7 @@ namespace CoAChallenges
         void OnAfterConfigLoad(bool /*reload*/) override
         {
             LoadChallengesEnabled();
+            PrestigeProfessionBonusPercent = sConfigMgr->GetOption<uint32>("CoAPrestige.ProfessionBonus", 0);
         }
 
             void OnStartup() override

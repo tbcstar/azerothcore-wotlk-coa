@@ -347,6 +347,8 @@ void WorldSocket::OnClose()
         std::lock_guard<std::mutex> sessionGuard(_worldSessionLock);
         _worldSession = nullptr;
     }
+
+    ResetPingSpeedCounters();
 }
 
 SocketReadCallbackResult WorldSocket::ReadHandler()
@@ -941,6 +943,8 @@ void WorldSocket::CompleteAuthSession(std::shared_ptr<ClientAuthSession> authSes
 
     _authed = true;
 
+    ResetPingSpeedCounters();
+
     sScriptMgr->OnLastIpUpdate(account.Id, address);
 
     _worldSession = new WorldSession(account.Id, std::move(authSession->Account), account.Flags, shared_from_this(), account.Security,
@@ -1031,6 +1035,29 @@ void WorldSocket::SendAuthResponseError(uint8 code)
     SendPacketAndLogOpcode(packet);
 }
 
+void WorldSocket::RecordPingSpeed(bool overspeed)
+{
+    if (_OverSpeedWindow[_OverSpeedWindowCursor])
+        --_OverSpeedWindowCount;
+
+    _OverSpeedWindow[_OverSpeedWindowCursor] = overspeed;
+
+    if (overspeed)
+        ++_OverSpeedWindowCount;
+
+    _OverSpeedWindowCursor = (_OverSpeedWindowCursor + 1) % OVER_SPEED_WINDOW_SIZE;
+}
+
+void WorldSocket::ResetPingSpeedCounters()
+{
+    _LastPingTime = TimePoint();
+    _OverSpeedRunStart = TimePoint();
+    _OverSpeedPings = 0;
+    _OverSpeedWindow.fill(false);
+    _OverSpeedWindowCursor = 0;
+    _OverSpeedWindowCount = 0;
+}
+
 bool WorldSocket::HandlePing(WorldPacket& recvPacket)
 {
     using namespace std::chrono;
@@ -1042,33 +1069,49 @@ bool WorldSocket::HandlePing(WorldPacket& recvPacket)
     recvPacket >> ping;
     recvPacket >> latency;
 
-    if (_LastPingTime == steady_clock::time_point())
+    TimePoint const now = steady_clock::now();
+
+    if (_LastPingTime == TimePoint())
     {
-        _LastPingTime = steady_clock::now();
+        _LastPingTime = now;
     }
     else
     {
-        steady_clock::time_point now = steady_clock::now();
         steady_clock::duration diff = now - _LastPingTime;
 
         _LastPingTime = now;
 
-        if (diff < _minimumPingInterval)
+        bool const overspeed = diff < _minimumPingInterval;
+        RecordPingSpeed(overspeed);
+
+        if (overspeed)
         {
+            if (_OverSpeedPings == 0)
+                _OverSpeedRunStart = now;
+
             ++_OverSpeedPings;
 
             uint32 maxAllowed = sWorld->getIntConfig(CONFIG_MAX_OVERSPEED_PINGS);
 
-            if (maxAllowed && _OverSpeedPings > maxAllowed)
+            // Pings held back by a saturated link or an acceleration relay are drained back to back,
+            // so a burst alone reaches the strike limit with intervals of only a few milliseconds.
+            // Only a run that keeps over-speeding across a full minimum interval means the client is
+            // really pinging too fast; a burst that ends resets the run on its next regular ping.
+            bool const sustainedOverspeed = now - _OverSpeedRunStart >= _minimumPingInterval;
+
+            if (maxAllowed && sustainedOverspeed && _OverSpeedPings > maxAllowed)
             {
                 std::unique_lock<std::mutex> sessionGuard(_worldSessionLock);
 
                 if (_worldSession && !_worldSession->HasPermission(rbac::RBAC_PERM_SKIP_CHECK_OVERSPEED_PING))
                 {
                     LOG_ERROR("network", "WorldSocket::HandlePing: {} kicked for over-speed pings "
-                        "(address: {}, interval: {} ms, minimum: {} ms)", _worldSession->GetPlayerInfo(),
-                        GetRemoteIpAddress().to_string(), duration_cast<milliseconds>(diff).count(),
-                        duration_cast<milliseconds>(_minimumPingInterval).count());
+                        "(address: {}, interval: {} ms, minimum: {} ms, consecutive over-speed pings: {}, "
+                        "over-speed pings in last {} pings: {})",
+                        _worldSession->GetPlayerInfo(), GetRemoteIpAddress().to_string(),
+                        duration_cast<milliseconds>(diff).count(),
+                        duration_cast<milliseconds>(_minimumPingInterval).count(), _OverSpeedPings,
+                        OVER_SPEED_WINDOW_SIZE, _OverSpeedWindowCount);
 
                     return false;
                 }

@@ -140,11 +140,19 @@ private:
     void SendAuthResponseError(uint8 code);
 
     bool HandlePing(WorldPacket& recvPacket);
+    void RecordPingSpeed(bool overspeed);
+    void ResetPingSpeedCounters();
+
+    static constexpr std::size_t OVER_SPEED_WINDOW_SIZE = 10;
 
     std::array<uint8, 4> _authSeed;
     AuthCrypt _authCrypt;
 
     TimePoint _LastPingTime;
+    TimePoint _OverSpeedRunStart;
+    std::array<bool, OVER_SPEED_WINDOW_SIZE> _OverSpeedWindow{};
+    std::size_t _OverSpeedWindowCursor = 0;
+    uint32 _OverSpeedWindowCount = 0;
     uint32 _OverSpeedPings;
     std::chrono::seconds _minimumPingInterval{27};
     bool _ascensionCompatEnabled = false;

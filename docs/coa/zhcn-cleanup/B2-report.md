@@ -1,5 +1,7 @@
 # B2 批：NPC 名 + 任务标题按 ItemTranslator 词库校正 — 对账报告
 
+复核状态：用户已复核通过（2026-12-12），按词库新名替换执行
+
 - 批号：B2（2026-12-12）；范围：仅 `creature_template.name` 与 `quest_template.LogTitle`（base 表）
 - 载体：`data/sql/updates/pending_db_world/rev_20261212_02_npc_quest_titles_itemtranslator_zhcn.sql`
 - 权威源：`Name-zhCN.lua`（12,285）、`QuestData_CN.lua`（14,757）；并用同作者 `Name-enUS/NPC_Name_Map`、`QuestData_EN/Quest_Name_Map` 交叉校验
@@ -68,3 +70,14 @@
 
 - creature 14887、15370 与 `zzzz_coa_zhcn_display_name_restore.sql` 撞 ID：**以 restore 为准**（官方译名 伊森德雷 / 吞咽者布鲁，词库给 伊索德雷 / 『暴食者』布鲁），已从本批 SQL 与回滚剔除，由 restore 接管。
 - 补 `START TRANSACTION;`…`COMMIT;` 单事务；回滚指向 `B2-rollback.sql.txt` 并加时效声明。
+
+## 复核记录
+
+- 本批 1,092 条（NPC 368 + 任务 724）已按词库新名替换执行。
+- **未纳入本批、等 `review-SKIPPED.tsv` 勾选**：双表打架（NPC 225 / 任务 1,437）、疑 ID 错位（零共有字 347 + 重合低 21 + 字符重叠 4）、术语冲突、坏条目、DB 无此 ID 977 + 6,380 条。
+
+## 变更记录
+
+- 2026-12-12 初版：1,094 条（NPC 370 + 任务 724）。
+- 2026-12-12 第二轮：剔除与 restore 冲突的 2 条 → 1,092 条；补事务/换行/4 字节/回滚修正。
+- 2026-12-12 第四轮（本阶段）：base + `creature_template_locale`/`quest_template_locale` 双写；用户复核通过。

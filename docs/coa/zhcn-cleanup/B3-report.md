@@ -1,5 +1,7 @@
 # B3 批：任务目标描述按 ItemTranslator 词库校正 — 对账报告
 
+复核状态：待用户复核（2026-12-12 提交的 1,661 条），尚未纳入「已执行」口径
+
 - 批号：B3（2026-12-12）；范围：仅 `quest_template.LogDescription`（base 表）
 - 载体：`data/sql/updates/pending_db_world/rev_20261212_03_quest_logdescription_itemtranslator_zhcn.sql`
 - 权威源：ItemTranslator `QuestData_CN.lua` 每条数组第 3 段（14,730 条）；同一来源第 1/2/4 段分别是标题/长描述/完成对话
@@ -74,3 +76,15 @@
 - 补 `START TRANSACTION;`…`COMMIT;`；无 trailing whitespace 与连续空行；无 4 字节字符。
 - 跳过 6 条并登记：ID 5101、18055、1903512、1903520、1903569（当前库值含裸 CR/LF，行内字面量无法守卫）；ID 149187（词库第 3 段只有「击败敌人/交易获取卷轴」一条，DB 现有三条操作指引，采用会丢失两条）。
 - 回滚指向 `B3-rollback.sql.txt` 并加时效声明。
+
+## 复核记录
+
+- 本批 1,661 条任务「目标描述」（`quest_template.LogDescription`）为待复核状态。
+- **未纳入本批、等 `review-SKIPPED.tsv` 勾选**：与 B2 同口径的双表打架、疑 ID 错位、术语、坏条目、DB 无此 ID（6,367 条）等。
+
+## 变更记录
+
+- 2026-12-12 初版：1,667 条。
+- 2026-12-12 第二轮：剔除与 restore 冲突的 6 条（3483/5052/5053/5729/5730/8939）→ 1,661 条。
+- 2026-12-12 第三轮：补事务/换行/4 字节/回滚修正。
+- 2026-12-12 第四轮（本阶段）：base + `quest_template_locale.Objectives` 双写；报告留复核状态位。

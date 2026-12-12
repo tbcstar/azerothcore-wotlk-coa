@@ -1,5 +1,7 @@
 ﻿# B1 批：物品名按 ItemTranslator 词库校正 — 对账报告
 
+复核状态：用户已复核通过（2026-12-12），按新译名替换旧译名执行
+
 - 批号：B1（2026-12-12）；范围：仅 `item_template.name`（base 表），不含描述/法术/NPC/任务/成就
 - 载体：`data/sql/updates/pending_db_world/rev_20261212_01_item_names_itemtranslator_zhcn.sql`（新文件，未改历史迁移）
 - 权威源：ItemTranslator 物品 EN→ZH 唯一键 190,438 条；entry 由 `patch-M.MPQ DBFilesClient\ItemAddon.dbc`（英文名→entry）唯一化
@@ -74,3 +76,15 @@
 - 与 `zzzz_coa_zhcn_display_name_restore.sql` 撞 15 个 item ID，**以 restore 为准**（restore 为手工维护、与官方译名一致；词库在这 15 条给出 伊索德雷/《暴食者》布鲁/神话恩赐/灵能工具 等异名），已从本批 SQL 剔除并同步从回滚剔除，后续由 restore 接管。条目：414010、2104921/22/23/25/26/27/28/29/30/31/32/35、8263501、8263511。
 - 全文件补 `START TRANSACTION;`…`COMMIT;`；不含字面换行、无 4 字节字符（最高码位 U+FF1B）。
 - 回滚指向修正为 `B1-rollback.sql.txt`，并加时效声明。
+
+## 复核记录
+
+- 本批 12,740 条已按 ItemTranslator 新译名替换旧译名，不再逐条确认。
+- **未纳入本批、等 `review-SKIPPED.tsv` 勾选**：词库无英文对照 2,818 条、英文重名 2,727 条、DB 无此 ID 16,589 条、已一致 5,535 条。
+
+## 变更记录
+
+- 2026-12-12 初版：12,755 条（base）。
+- 2026-12-12 第二轮：剔除与 `zzzz_coa_zhcn_display_name_restore.sql` 冲突的 15 条 → 12,740 条。
+- 2026-12-12 第三轮：补 `START TRANSACTION`/`COMMIT`、去字面换行与 4 字节字符、修正回滚文件名。
+- 2026-12-12 第四轮（本阶段）：base + `item_template_locale.zhCN` 双写；用户复核通过，按新译名替换执行。

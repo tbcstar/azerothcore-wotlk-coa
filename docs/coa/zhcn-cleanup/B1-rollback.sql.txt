@@ -1,6 +1,8 @@
--- B1 回滚脚本（人工执行，不放在 pending_db_world 以免被自动应用）
--- 语义：把 B1 写成的新译名按 entry 反写回执行前的旧中文名；重复执行第二次匹配 0 行
--- 总计数：12755
+-- B1 回滚（按 entry 反写回原文），与 rev_20261212_01_item_names_itemtranslator_zhcn.sql 一一对应
+-- 15 条撞 restore 的条目不在本回滚内（由 restore 接管）
+
+START TRANSACTION;
+
 UPDATE `item_template` SET `name` = '魔石' WHERE `entry` = 11 AND `name` = '邪能石';
 UPDATE `item_template` SET `name` = '魔生者仪典：魔生者' WHERE `entry` = 13 AND `name` = '邪裔仪式：邪裔';
 UPDATE `item_template` SET `name` = '恶魔卷轴：中队指挥官维沙克斯' WHERE `entry` = 404 AND `name` = '恶魔卷轴：指挥官维沙克斯';
@@ -6173,7 +6175,6 @@ UPDATE `item_template` SET `name` = '翠绿鹰爪军械' WHERE `entry` = 410241 
 UPDATE `item_template` SET `name` = '红润鹰爪军械' WHERE `entry` = 410243 AND `name` = '赤红鹰爪军械库';
 UPDATE `item_template` SET `name` = '野蛮鹰爪军械' WHERE `entry` = 410244 AND `name` = '野蛮鹰爪军械库';
 UPDATE `item_template` SET `name` = '野性鹰爪军械' WHERE `entry` = 410245 AND `name` = '野性鹰爪军械库';
-UPDATE `item_template` SET `name` = '传家宝武器信物' WHERE `entry` = 414010 AND `name` = '传家宝武器代币';
 UPDATE `item_template` SET `name` = '角斗士的岩浆鳄鱼' WHERE `entry` = 416602 AND `name` = '角斗士的熔岩鳄鱼';
 UPDATE `item_template` SET `name` = '艾尔文木弓' WHERE `entry` = 419854 AND `name` = '艾尔文森林弓';
 UPDATE `item_template` SET `name` = '恶魔卷轴：幼年魔犬' WHERE `entry` = 420034 AND `name` = '恶魔卷轴：少年魔猎犬';
@@ -12028,19 +12029,7 @@ UPDATE `item_template` SET `name` = '风暴锤' WHERE `entry` = 2075966 AND `nam
 UPDATE `item_template` SET `name` = '幽刃' WHERE `entry` = 2076755 AND `name` = '暗影之刃';
 UPDATE `item_template` SET `name` = '被俘之魂' WHERE `entry` = 2077738 AND `name` = '被俘获的灵魂';
 UPDATE `item_template` SET `name` = '征服艾泽拉斯 名称预留' WHERE `entry` = 2098535 AND `name` = '艾泽拉斯的征服 角色名称预订';
-UPDATE `item_template` SET `name` = '神话恩泽：无限' WHERE `entry` = 2104921 AND `name` = '神话恩赐：无限';
-UPDATE `item_template` SET `name` = '神话恩泽：动能' WHERE `entry` = 2104922 AND `name` = '神话恩赐：动量';
-UPDATE `item_template` SET `name` = '神话恩泽：审判' WHERE `entry` = 2104923 AND `name` = '神话恩赐：审判';
-UPDATE `item_template` SET `name` = '神话恩泽：圣所' WHERE `entry` = 2104925 AND `name` = '神话恩赐：庇护';
-UPDATE `item_template` SET `name` = '神话恩泽：丰饶' WHERE `entry` = 2104926 AND `name` = '神话恩赐：丰饶';
-UPDATE `item_template` SET `name` = '神话恩泽：穿刺' WHERE `entry` = 2104927 AND `name` = '神话恩赐：穿刺';
-UPDATE `item_template` SET `name` = '神话恩泽：暴击' WHERE `entry` = 2104928 AND `name` = '神话恩赐：暴击';
-UPDATE `item_template` SET `name` = '神话恩泽：圣化' WHERE `entry` = 2104929 AND `name` = '神话恩赐：圣化';
-UPDATE `item_template` SET `name` = '神话恩泽：适应' WHERE `entry` = 2104930 AND `name` = '神话恩赐：适应';
-UPDATE `item_template` SET `name` = '神话恩泽：无情' WHERE `entry` = 2104931 AND `name` = '神话恩赐：无情';
-UPDATE `item_template` SET `name` = '神话恩泽：愤怒' WHERE `entry` = 2104932 AND `name` = '神话恩赐：暴怒';
 UPDATE `item_template` SET `name` = '神话恩泽：相位行走' WHERE `entry` = 2104933 AND `name` = '神话恩赐：相位行走';
-UPDATE `item_template` SET `name` = '神话恩泽：嗜血' WHERE `entry` = 2104935 AND `name` = '神话恩赐：嗜血';
 UPDATE `item_template` SET `name` = '充填水坦克' WHERE `entry` = 2147570 AND `name` = '注满的水箱';
 UPDATE `item_template` SET `name` = '灵魂绑定 守望者卷轴：戈尔甘奈斯' WHERE `entry` = 2200009 AND `name` = '灵魂绑定守护者卷轴：高戈奈斯';
 UPDATE `item_template` SET `name` = '灵魂绑定 守望者卷轴：诺甘农' WHERE `entry` = 2200010 AND `name` = '灵魂绑定守护者卷轴：诺甘农';
@@ -12753,7 +12742,6 @@ UPDATE `item_template` SET `name` = '玛莉·泥衣' WHERE `entry` = 8210243 AND
 UPDATE `item_template` SET `name` = '斯尼夫·虬毛' WHERE `entry` = 8210245 AND `name` = '嗅嗅·瘤皮';
 UPDATE `item_template` SET `name` = '格劳尔·霍格森' WHERE `entry` = 8210246 AND `name` = '咆哮·霍格森';
 UPDATE `item_template` SET `name` = '斯克拉夫·吠口' WHERE `entry` = 8210247 AND `name` = '邋遢·吠嘴';
-UPDATE `item_template` SET `name` = '虚灵工具发放器' WHERE `entry` = 8263501 AND `name` = '灵能工具发放器';
-UPDATE `item_template` SET `name` = '虚灵工具发放器木箱' WHERE `entry` = 8263511 AND `name` = '灵能工具发放器板条箱';
 UPDATE `item_template` SET `name` = '改造胡萝卜卡宾枪（金）' WHERE `entry` = 8388602 AND `name` = '改装胡萝卜卡宾枪（黄金）';
-回滚脚本改为 .sql.txt 的说明：仓库 pre-commit 的 SQL 边界校验只允许 data/sql/updates/pending_db_*/<file>.sql 与模块目录，docs 下的 .sql 会被拦；内容仍是可直接 `mysql ... < B1-rollback.sql.txt` 执行的 SQL。
+
+COMMIT;

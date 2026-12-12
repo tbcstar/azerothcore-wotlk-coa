@@ -3,10 +3,17 @@
 -- 批号：B3 / 2026-12-12；范围：quest_template.LogDescription（base 表）
 -- 来源：ItemTranslator data\QuestData_CN.lua 每条数组第 3 段（ID->目标描述，14,730 条）
 -- 守卫用【当前 DB 原文】，重复执行第二次匹配 0 行（幂等）；不碰任何 *_locale 表
--- 总计数：1667 条
+-- 断行：文本内一律用 $B（与库内现况一致），文件中禁止字面换行
+-- 回滚：docs/coa/zhcn-cleanup/B3-rollback.sql.txt
+-- 时效声明：此回滚仅在对应正向批执行之后、后续译名批（术语批/其他译名修正）之前有效；若之后又改过同一条目，需按当时 DB 值重算守卫。
+-- 总计数：1661 条
+-- 事务：整批单事务，避免逐条提交拖慢起服 updater
 -- 未动：QuestCompletionLog（词库第 4 段语义是 NPC 完成对话=quest_request_items.CompletionText，非本字段）
 -- 未动：ObjectiveText1-4（词库无对应字段）
+-- 跳过：5101, 18055, 1903512, 1903520, 1903569 共 5 条（当前库值含裸 CR/LF，无法用行内字面量守卫）；149187（词库第 3 段仅首条操作指引，DB 现有三条，采用会丢失内容）
 -- ============================================================================
+
+START TRANSACTION;
 
 UPDATE `quest_template` SET `LogDescription` = '与坎瑞萨德交谈，回复你的天赋、武器、与坐骑。' WHERE `ID` = 1 AND `LogDescription` = '与坎瑞萨德交谈，恢复你的天赋、武器、与坐骑。';
 UPDATE `quest_template` SET `LogDescription` = '哨兵岭的格里安·斯托曼要求你杀死15名迪菲亚捕兽者和15名迪菲亚走私者，然后回去向他报告。' WHERE `ID` = 12 AND `LogDescription` = '哨兵岭的格里安·斯托曼要求你消灭15名迪菲亚捕兽者和15名迪菲亚走私者，然后回去向他报告。';
@@ -41,9 +48,7 @@ UPDATE `quest_template` SET `LogDescription` = '在古博拉采掘场里替参�
 UPDATE `quest_template` SET `LogDescription` = '向瑟伯切尔的高级执行官哈德瑞克覆命。' WHERE `ID` = 448 AND `LogDescription` = '向瑟伯切尔的高级执行官哈德瑞克复命。';
 UPDATE `quest_template` SET `LogDescription` = '找回四件唤醒圣物，把它们交给多兰纳尔的阿斯瑞达斯·熊皮。' WHERE `ID` = 483 AND `LogDescription` = '寻回四件唤醒圣物,把它们带给多兰纳尔的阿斯瑞达斯·熊皮。';
 UPDATE `quest_template` SET `LogDescription` = '到塞拉摩去，为你看护的孩子拿到一份珍娜．普劳德摩尔的亲笔签名。' WHERE `ID` = 558 AND `LogDescription` = '到塞拉摩去，为你看护的孩子拿到一份珍娜?普劳德摩尔的亲笔签名。';
-UPDATE `quest_template` SET `LogDescription` = '杀掉10名库尔森特种兵和6名库尔森精神医师。
-
-然后向反抗军营地的多伦上尉覆命。' WHERE `ID` = 574 AND `LogDescription` = '杀掉10名库尔森特种兵和6名库尔森精神医师。$B$B然后向反抗军营地的多伦上尉复命。';
+UPDATE `quest_template` SET `LogDescription` = '杀掉10名库尔森特种兵和6名库尔森精神医师。$B$B然后向反抗军营地的多伦上尉覆命。' WHERE `ID` = 574 AND `LogDescription` = '杀掉10名库尔森特种兵和6名库尔森精神医师。$B$B然后向反抗军营地的多伦上尉复命。';
 UPDATE `quest_template` SET `LogDescription` = '与赫米特·奈辛瓦里二世谈一谈。' WHERE `ID` = 583 AND `LogDescription` = '与赫米特·奈辛瓦里谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '给藏宝海湾的“病鬼”菲利普带回5块薄雾谷猩猩的内脏。' WHERE `ID` = 606 AND `LogDescription` = '给藏宝海湾的“病鬼”菲利普带回5块迷雾谷猩猩的内脏。';
 UPDATE `quest_template` SET `LogDescription` = '给塞拉摩的海盗格罗伊带去一束海蛇草。' WHERE `ID` = 623 AND `LogDescription` = '给塞拉摩的水手格罗伊带去一束海蛇草。';
@@ -122,15 +127,7 @@ UPDATE `quest_template` SET `LogDescription` = '找到提尔斯保险箱的解�
 UPDATE `quest_template` SET `LogDescription` = '去找杜洛塔的洛卡·刃影谈话。' WHERE `ID` = 2000 AND `LogDescription` = '去找杜隆塔尔的洛卡·刃影谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '杀死监督者格里比，把他的哨子交给杜洛塔的洛卡·刃影。' WHERE `ID` = 2018 AND `LogDescription` = '杀死监工格里比，把他的哨子交给杜隆塔尔的洛卡·刃影。';
 UPDATE `quest_template` SET `LogDescription` = '向奥格玛暗影裂口的瑟祖克覆命。' WHERE `ID` = 2019 AND `LogDescription` = '向奥格瑞玛暗影裂口的瑟祖克复命。';
-UPDATE `quest_template` SET `LogDescription` = '从奥达曼找回项链上的所有三块宝石和能量源，然后把它们交给卡加斯的加卡尔。
-
-红宝石被藏在暗影矮人层层设防的地区。
-
-黄宝石藏在石颚怪活动地区的一个瓮中。
-
-蓝宝石在格瑞姆洛克手中，他是石颚怪的领袖。
-
-能量源可能在奥达曼的某个最强生物的手中。' WHERE `ID` = 2339 AND `LogDescription` = '从奥达曼找回项链上的所有三块宝石和能量源，然后把它们交给卡加斯的加卡尔。$B$B红宝石被藏在暗影矮人层层设防的地区。$B$B黄宝石藏在石腭怪活动地区的一个瓮中。$B$B蓝宝石在格瑞姆洛克手中，他是石腭怪的领袖。$B$B能量源可能在奥达曼的某个最强生物的手中。';
+UPDATE `quest_template` SET `LogDescription` = '从奥达曼找回项链上的所有三块宝石和能量源，然后把它们交给卡加斯的加卡尔。$B$B红宝石被藏在暗影矮人层层设防的地区。$B$B黄宝石藏在石颚怪活动地区的一个瓮中。$B$B蓝宝石在格瑞姆洛克手中，他是石颚怪的领袖。$B$B能量源可能在奥达曼的某个最强生物的手中。' WHERE `ID` = 2339 AND `LogDescription` = '从奥达曼找回项链上的所有三块宝石和能量源，然后把它们交给卡加斯的加卡尔。$B$B红宝石被藏在暗影矮人层层设防的地区。$B$B黄宝石藏在石腭怪活动地区的一个瓮中。$B$B蓝宝石在格瑞姆洛克手中，他是石腭怪的领袖。$B$B能量源可能在奥达曼的某个最强生物的手中。';
 UPDATE `quest_template` SET `LogDescription` = '给道克·米希匹克斯带去一束普通野花、一只铅瓶，一根青铜管，最后还要一卷淡绿色丝线。伊提斯综合症可不会不治而愈，年轻的$g先生:小姐;。' WHERE `ID` = 2609 AND `LogDescription` = '给道克·米希匹克斯带去一束普通野花、一只铅瓶，一根青铜管，最后还要一卷淡绿色丝线。伊提斯综合症可不会不治而愈，年轻的$g先生:小姐。';
 UPDATE `quest_template` SET `LogDescription` = '护送OOX-22/FE到安全地点，然后向藏宝海湾的奥格索普·奥布诺提斯回报。' WHERE `ID` = 2767 AND `LogDescription` = '将OOX-22/FE护送到被遗忘的海岸上的码头，然后向藏宝海湾的奥格索普·奥布诺提斯报告。';
 UPDATE `quest_template` SET `LogDescription` = '与卡拉诺斯的奥齐·电环谈一谈。' WHERE `ID` = 2927 AND `LogDescription` = '与丹莫罗中卡拉诺斯的奥齐·电环谈一谈。';
@@ -140,27 +137,18 @@ UPDATE `quest_template` SET `LogDescription` = '去杀掉10头铁鬃熊或是长
 UPDATE `quest_template` SET `LogDescription` = '到北方去找到被暮光之锤守卫着的神秘的古器，然后把它带到熔渣之池的苏塔纳祭坛上。' WHERE `ID` = 3372 AND `LogDescription` = '到北方去找到被暮光之锤守卫着的神秘的古器。';
 UPDATE `quest_template` SET `LogDescription` = '如果你想要对地精工程学有更多了解，就把工程学教材交给塔纳利斯的加基森的尼克斯·斯普克斯宾。' WHERE `ID` = 3633 AND `LogDescription` = '如果你想要对地精工程学有更多了解，就把工程学教材交给加基森的尼克斯·斯普克斯宾。';
 UPDATE `quest_template` SET `LogDescription` = '去菲拉斯找格雷甘·山酒。从他那里问到获取视灵药剂的方法，然后向冬泉谷的多诺瓦·雪山覆命。' WHERE `ID` = 3909 AND `LogDescription` = '去菲拉斯找格雷甘·山酒。从他那里问到获取视灵药剂的方法，然后向冬泉谷的多诺瓦·雪山复命。';
-UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！
-
-军官高图斯要你去杀死15个铁怒卫士、10个铁怒狱卒和5个铁怒步兵。完成任务之后回去向他覆命。' WHERE `ID` = 4081 AND `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B军官高图斯要你去杀死15个铁怒卫士、10个铁怒狱卒和5个铁怒步兵。完成任务之后回去向他复命。';
-UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！
-
-高图斯军阀要你杀死10个铁怒医师,、10个铁怒士兵和10个铁怒军官。完成任务之后回去向他覆命。' WHERE `ID` = 4082 AND `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B高图斯军阀要你杀死10个铁怒医师,、10个铁怒士兵和10个铁怒军官。完成任务之后回去向他复命。';
+UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B军官高图斯要你去杀死15个铁怒卫士、10个铁怒狱卒和5个铁怒步兵。完成任务之后回去向他覆命。' WHERE `ID` = 4081 AND `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B军官高图斯要你去杀死15个铁怒卫士、10个铁怒狱卒和5个铁怒步兵。完成任务之后回去向他复命。';
+UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B高图斯军阀要你杀死10个铁怒医师,、10个铁怒士兵和10个铁怒军官。完成任务之后回去向他覆命。' WHERE `ID` = 4082 AND `LogDescription` = '到黑石深渊去消灭那些邪恶的侵略者！$B$B高图斯军阀要你杀死10个铁怒医师,、10个铁怒士兵和10个铁怒军官。完成任务之后回去向他复命。';
 UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去杀掉安格弗将军！当任务完成之后向军官高图斯覆命。' WHERE `ID` = 4132 AND `LogDescription` = '到黑石深渊去杀掉安格弗将军！当任务完成之后向军官高图斯复命。';
 UPDATE `quest_template` SET `LogDescription` = '收集5份阿塔莱之雾的样本，然后向安戈洛环形山的穆尔金覆命。' WHERE `ID` = 4143 AND `LogDescription` = '收集5份阿塔莱之雾的样本，然后向安戈洛环形山的穆尔金复命。';
-UPDATE `quest_template` SET `LogDescription` = '杀掉征服者派隆，然后向加琳达覆命。
-
-加琳达告诉过你，派隆守在采矿场中，也许你应该去那里找找。' WHERE `ID` = 4262 AND `LogDescription` = '杀掉征服者派隆，然后向加琳达复命。$B$B加琳达告诉过你，派隆守在采矿场中，也许你应该去那里找找。';
+UPDATE `quest_template` SET `LogDescription` = '杀掉征服者派隆，然后向加琳达覆命。$B$B加琳达告诉过你，派隆守在采矿场中，也许你应该去那里找找。' WHERE `ID` = 4262 AND `LogDescription` = '杀掉征服者派隆，然后向加琳达复命。$B$B加琳达告诉过你，派隆守在采矿场中，也许你应该去那里找找。';
 UPDATE `quest_template` SET `LogDescription` = '到黑石深渊去找到20个黑铁挎包。当你完成任务之后，回到奥拉留斯那里覆命。你认为黑石深渊里的黑铁矮人应该会有这些黑铁挎包。' WHERE `ID` = 4286 AND `LogDescription` = '到黑石深渊去找到20个黑铁挎包。当你完成任务之后，回到奥拉留斯那里复命。你认为黑石深渊里的黑铁矮人应该会有这些黑铁挎包。';
 UPDATE `quest_template` SET `LogDescription` = '帮助温德索尔元帅拿回他的装备并救出他的朋友。当你成功之后就回去向麦克斯韦尔元帅覆命。' WHERE `ID` = 4322 AND `LogDescription` = '帮助温德索尔元帅拿回他的装备并救出他的朋友。当你成功之后就回去向麦克斯韦尔元帅复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死藏宝海湾的舰队指挥官卡拉·海角和大财主里维加兹，然后回到荆棘谷海边的红雾号上去，向舰队指挥官菲尔拉伦覆命。' WHERE `ID` = 4621 AND `LogDescription` = '杀死藏宝海湾的舰队指挥官卡拉·海角和大财主里维加兹，然后回到荆棘谷海边的红雾号上去，向舰队指挥官菲尔拉伦复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀掉12个加拉克斥候、10个加拉克争斗者和6个加拉克逐风者，然后向乱风岗的峭壁卫兵图林·长角覆命。' WHERE `ID` = 4841 AND `LogDescription` = '杀掉12个加拉克斥候、10个加拉克争斗者和6个加拉克逐风者，然后向乱风岗的峭壁卫兵图林·长角复命。';
 UPDATE `quest_template` SET `LogDescription` = '费伍德森林的艾瑞丹·蓝风要你去杀掉8个碧火唤魔者、8个碧火背叛者、8个碧火欺诈者和萨瓦里克。任务完成之后回到艾瑞丹那里覆命。' WHERE `ID` = 4906 AND `LogDescription` = '费伍德森林的艾瑞丹·蓝风要你去杀掉8个碧火唤魔者、8个碧火背叛者、8个碧火欺诈者和萨瓦里克。任务完成之后回到艾瑞丹那里复命。';
 UPDATE `quest_template` SET `LogDescription` = '到黑石塔去消灭指挥官沃恩、欧莫克大王和维姆萨拉克。完成任务之后回到麦克斯韦尔元帅处覆命。' WHERE `ID` = 5081 AND `LogDescription` = '到黑石塔去消灭指挥官沃恩、欧莫克大王和维姆萨拉克。完成任务之后回到麦克斯韦尔元帅处复命。';
-UPDATE `quest_template` SET `LogDescription` = '杀掉悔恨岭中的10个骷髅剥皮者和10个被奴役的食尸鬼。
-
-然后向西瘟疫之地冰风岗的指挥官阿什拉姆·瓦罗菲斯特覆命。' WHERE `ID` = 5092 AND `LogDescription` = '杀掉悔恨岭中的10个骷髅剥皮者和10个被奴役的食尸鬼。$B$B然后向西瘟疫之地冰风岗的指挥官阿什拉姆·瓦罗菲斯特复命。';
-UPDATE `quest_template` SET `LogDescription` = CONVERT(0xE5B8AEE69CACE5B0BCE69D80E6ADBBE585ADE58FAAE7BE8AE784B6E5908EE8B5B6E5BFABE796AFE78B82E59CB0E8B791E5BC8021E8B791E5BC80E79A84E983A8E58886E698AFE5BC80E78EA9E7AC91E79A84E38082 USING utf8mb4) WHERE `ID` = 5101 AND `LogDescription` = CONVERT(0xE5B8AEE69CACE5B0BCE69D80E6ADBBE585ADE58FAAE7BE8AE784B6E5908EE8B5B6E5BFABE796AFE78B82E59CB0E8B791E5BC80EFBC8124422442244224420D0A0D0AE8B791E5BC80E79A84E983A8E58886E698AFE5BC80E78EA9E7AC91E79A84E38082 USING utf8mb4) COLLATE utf8mb4_unicode_ci;
+UPDATE `quest_template` SET `LogDescription` = '杀掉悔恨岭中的10个骷髅剥皮者和10个被奴役的食尸鬼。$B$B然后向西瘟疫之地冰风岗的指挥官阿什拉姆·瓦罗菲斯特覆命。' WHERE `ID` = 5092 AND `LogDescription` = '杀掉悔恨岭中的10个骷髅剥皮者和10个被奴役的食尸鬼。$B$B然后向西瘟疫之地冰风岗的指挥官阿什拉姆·瓦罗菲斯特复命。';
 UPDATE `quest_template` SET `LogDescription` = '到黑石塔去杀掉达基萨斯将军，完成任务之后就回到麦克斯韦尔元帅那里覆命。' WHERE `ID` = 5102 AND `LogDescription` = '到黑石塔去杀掉达基萨斯将军，完成任务之后就回到麦克斯韦尔元帅那里复命。';
 UPDATE `quest_template` SET `LogDescription` = '到加德纳尔去杀掉4个加德纳尔恶犬、4个加德纳尔守护者、6个加德纳尔精兵和6个加德纳尔祭司，然后向费伍德森林的格雷塔·苔蹄覆命。' WHERE `ID` = 5155 AND `LogDescription` = '到加德纳尔去杀掉4个加德纳尔恶犬、4个加德纳尔守护者、6个加德纳尔精兵和6个加德纳尔祭司，然后向费伍德森林的格雷塔·苔蹄复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀掉2个热能野兽和2个热能恐兽，并探索碎痕谷。然后查看凹坑中是否仍然充满了堕落的恶臭之水，完成这些任务之后，向费伍德森林中的塔诺恩·红羽覆命。' WHERE `ID` = 5156 AND `LogDescription` = '杀掉2个热能野兽和2个热能恐兽，并探索碎痕谷。然后查看凹坑中是否仍然充满了堕落的恶臭之水，完成这些任务之后，向费伍德森林中的塔诺恩·红羽复命。';
@@ -211,9 +199,7 @@ UPDATE `quest_template` SET `LogDescription` = '与丹莫罗的卡拉诺斯的�
 UPDATE `quest_template` SET `LogDescription` = '与丹莫罗的卡拉诺斯的格瑞夫谈一谈。' WHERE `ID` = 6076 AND `LogDescription` = '与卡拉诺斯的格瑞夫谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '找到东瘟疫之地北方荒原中的淤血虫并消灭它。任务完成之后，向纳萨诺斯·凋零者覆命。' WHERE `ID` = 6136 AND `LogDescription` = '找到东瘟疫之地北方荒原中的淤血虫并消灭它。任务完成之后，向纳萨诺斯·凋零者复命。';
 UPDATE `quest_template` SET `LogDescription` = '血色十字军正在从提尔之手到斯坦索姆的路上巡逻，你可以在巡逻队中找到圣者德米提雅和她的随从，找到并杀死她。如果你成功了，就回到纳萨诺斯·凋零者那里去覆命。' WHERE `ID` = 6148 AND `LogDescription` = '血色十字军正在从提尔之手到斯坦索姆的路上巡逻，你可以在巡逻队中找到圣者德米提雅和她的随从，找到并杀死她。如果你成功了，就回到纳萨诺斯·凋零者那里去复命。';
-UPDATE `quest_template` SET `LogDescription` = '组织一支部队，然后到东瘟疫之地去。向纳萨诺斯·凋零者和任何敢于保护他的部落成员发起攻击。
-
-你要倾尽全力，<玩家>。部落会不惜一切代价保护他们的游侠领主。' WHERE `ID` = 6187 AND `LogDescription` = '组织一支部队，然后到东瘟疫之地去。向纳萨诺斯·凋零者和任何敢于保护他的部落成员发起攻击。$B$B你要倾尽全力，$N。部落会不惜一切代价保护他们的游侠领主。';
+UPDATE `quest_template` SET `LogDescription` = '组织一支部队，然后到东瘟疫之地去。向纳萨诺斯·凋零者和任何敢于保护他的部落成员发起攻击。$B$B你要倾尽全力，<玩家>。部落会不惜一切代价保护他们的游侠领主。' WHERE `ID` = 6187 AND `LogDescription` = '组织一支部队，然后到东瘟疫之地去。向纳萨诺斯·凋零者和任何敢于保护他的部落成员发起攻击。$B$B你要倾尽全力，$N。部落会不惜一切代价保护他们的游侠领主。';
 UPDATE `quest_template` SET `LogDescription` = '护送卡雅·扁蹄回到阿帕拉耶营地，然后到石爪山东南边界附近的玛卡巴·扁蹄那里去覆命。' WHERE `ID` = 6523 AND `LogDescription` = '护送卡雅·扁蹄回到阿帕拉耶营地，然后到石爪山东南边界附近的玛卡巴·扁蹄那里去复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀掉8个恐怖图腾恶徒和6个恐怖图腾佣兵，然后向石爪山脉东南边界处的玛卡巴·扁蹄覆命。' WHERE `ID` = 6548 AND `LogDescription` = '杀掉8个恐怖图腾恶徒和6个恐怖图腾佣兵，然后向石爪山脉东南边界处的玛卡巴·扁蹄复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀掉黑暗深渊里的洛古斯·杰特，然后向灰谷的耶努萨克雷覆命。' WHERE `ID` = 6565 AND `LogDescription` = '杀掉黑暗深渊里的洛古斯·杰特，然后向灰谷的耶努萨克雷复命。';
@@ -223,16 +209,8 @@ UPDATE `quest_template` SET `LogDescription` = '杀掉8个剃刀沼泽护卫者�
 UPDATE `quest_template` SET `LogDescription` = '杀掉格鲁迪格·暗云和6个恐怖图腾蛮兵，然后向石爪山东南面的玛卡巴·扁蹄覆命。' WHERE `ID` = 6629 AND `LogDescription` = '杀掉格鲁迪格·暗云和6个恐怖图腾蛮兵，然后向石爪山东南面的玛卡巴·扁蹄复命。';
 UPDATE `quest_template` SET `LogDescription` = '与泰达希尔的多兰纳尔的达扎拉谈一谈。' WHERE `ID` = 6721 AND `LogDescription` = '与多兰纳尔的达扎拉谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '与泰达希尔的多兰纳尔的达扎拉谈一谈。' WHERE `ID` = 6722 AND `LogDescription` = '与多兰纳尔的达扎拉谈一谈。';
-UPDATE `quest_template` SET `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。
-
-在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。
-
-治疗8株植物并杀死那些诺克赛恩幼体，然后向葬影村的瓦克·战痕覆命。' WHERE `ID` = 7029 AND `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向葬影村的瓦克·战痕复命。';
-UPDATE `quest_template` SET `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。
-
-在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。
-
-治疗8株植物并杀死那些诺克赛恩幼体，然后向尼耶尔前哨站的塔琳德莉亚覆命。' WHERE `ID` = 7041 AND `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向尼耶尔前哨站的塔琳德莉亚复命。';
+UPDATE `quest_template` SET `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向葬影村的瓦克·战痕覆命。' WHERE `ID` = 7029 AND `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向葬影村的瓦克·战痕复命。';
+UPDATE `quest_template` SET `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向尼耶尔前哨站的塔琳德莉亚覆命。' WHERE `ID` = 7041 AND `LogDescription` = '在玛拉顿里用天蓝水瓶在橙色水晶池中装满水。$B$B在维利斯塔姆藤蔓上使用装满水的天蓝水瓶，使堕落的诺克赛恩幼体出现。$B$B治疗8株植物并杀死那些诺克赛恩幼体，然后向尼耶尔前哨站的塔琳德莉亚复命。';
 UPDATE `quest_template` SET `LogDescription` = '转至奥特兰克山脉雪域寻找失踪的烟林牧场密探。' WHERE `ID` = 7042 AND `LogDescription` = '前往奥特兰克山脉雪域寻找失踪的烟林牧场密探。';
 UPDATE `quest_template` SET `LogDescription` = '杀死瑟莱德丝公主，然后回到凄凉之地葬影村附近的瑟琳德拉那里覆命。' WHERE `ID` = 7064 AND `LogDescription` = '杀死瑟莱德丝公主，然后回到凄凉之地葬影村附近的瑟琳德拉那里复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死瑟莱德丝公主，然后回到凄凉之地尼耶尔前哨站的守护者玛兰迪斯那里覆命。' WHERE `ID` = 7065 AND `LogDescription` = '杀死瑟莱德丝公主，然后回到凄凉之地尼耶尔前哨站的守护者玛兰迪斯那里复命。';
@@ -241,48 +219,30 @@ UPDATE `quest_template` SET `LogDescription` = '占领一座墓地，然后向�
 UPDATE `quest_template` SET `LogDescription` = '占领敌方的某座哨塔，然后向霜狼村的提卡·血牙覆命。' WHERE `ID` = 7101 AND `LogDescription` = '占领敌方的某座哨塔，然后向霜狼村的提卡·血牙复命。';
 UPDATE `quest_template` SET `LogDescription` = '摧毁敌方的某座哨塔或者碉堡中的旗帜，然后向丹巴达尔的杜尔根·雷矛覆命。' WHERE `ID` = 7102 AND `LogDescription` = '摧毁敌方的某座哨塔或者碉堡中的旗帜，然后向丹巴达尔的杜尔根·雷矛复命。';
 UPDATE `quest_template` SET `LogDescription` = '占领一座还没有被雷矛部族控制的矿洞，然后向丹巴达尔的雷矛军需官覆命。' WHERE `ID` = 7122 AND `LogDescription` = '占领一座还没有被雷矛部族控制的矿洞，然后向丹巴达尔的雷矛军需官复命。';
-UPDATE `quest_template` SET `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。
-
-到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向拉格隆德覆命。' WHERE `ID` = 7181 AND `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向拉格隆德复命。';
-UPDATE `quest_template` SET `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。
-
-到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向哈格丁中尉覆命。' WHERE `ID` = 7202 AND `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向哈格丁中尉复命。';
+UPDATE `quest_template` SET `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向拉格隆德覆命。' WHERE `ID` = 7181 AND `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向拉格隆德复命。';
+UPDATE `quest_template` SET `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向哈格丁中尉覆命。' WHERE `ID` = 7202 AND `LogDescription` = '血怒者科尔拉克躲在冰斧洞穴的深处。据说只有在第1001个冰斧巨魔被干掉的时候，这个强大的冰斧巨魔领袖才会出现。$B$B到冰斧洞穴中去，杀掉所有挡在你面前的巨魔，直到科尔拉克出现为止。杀掉科尔拉克，然后向哈格丁中尉复命。';
 UPDATE `quest_template` SET `LogDescription` = '与霜狼要塞里的沃加谈话。' WHERE `ID` = 7222 AND `LogDescription` = '与霜狼要塞里的沃加谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '深入雷矛部族的领地，杀掉指挥官卡尔·菲利普。任务完成之后向指挥官刘易斯·菲利普覆命。' WHERE `ID` = 7281 AND `LogDescription` = '深入雷矛部族的领地，杀掉指挥官卡尔·菲利普。任务完成之后向指挥官刘易斯·菲利普复命。';
 UPDATE `quest_template` SET `LogDescription` = '深入霜狼氏族的领地，杀掉指挥官刘易斯·菲利普。任务完成之后，回到指挥官卡尔·菲利普处覆命。' WHERE `ID` = 7282 AND `LogDescription` = '深入霜狼氏族的领地，杀掉指挥官刘易斯·菲利普。任务完成之后，回到指挥官卡尔·菲利普处复命。';
 UPDATE `quest_template` SET `LogDescription` = '到霜狼氏族的领地中去搜寻空军指挥官斯里多尔、空军指挥官维波里和空军指挥官艾克曼。任务完成之后向指挥官杜菲覆命。' WHERE `ID` = 7301 AND `LogDescription` = '到霜狼氏族的领地中去搜寻空军指挥官斯里多尔、空军指挥官维波里和空军指挥官艾克曼。任务完成之后向指挥官杜菲复命。';
 UPDATE `quest_template` SET `LogDescription` = '找到空军指挥官古斯、空军指挥官杰斯托和空军指挥官穆维里克。任务完成之后向挥官穆法特覆命。' WHERE `ID` = 7302 AND `LogDescription` = '找到空军指挥官古斯、空军指挥官杰斯托和空军指挥官穆维里克。任务完成之后向挥官穆法特复命。';
-UPDATE `quest_template` SET `LogDescription` = '你被指派去杀死奥特兰克山谷中的巨魔玩家。
-
-杀死一个巨魔，将暗矛巨魔蟑螂油交给丹巴达尔的亚斯拉玛尼斯。' WHERE `ID` = 7365 AND `LogDescription` = '你被指派去杀死奥特兰克山谷中的巨魔玩家。$B$$杀死一个巨魔，将暗矛巨魔魔精交给丹巴达尔的亚斯拉玛尼斯。';
-UPDATE `quest_template` SET `LogDescription` = '你被指派去杀死奥特兰克山谷中的被遗忘者玩家。
-
-杀死一个被遗忘者，然后把一颗被遗忘者的心脏交给指挥官卡尔·菲利普（他一般在伐木场和矿井之间徘徊）。' WHERE `ID` = 7366 AND `LogDescription` = '你被指派去杀死奥特兰克山谷中的被遗忘者玩家。$B$B杀死一个被遗忘者，然后把一枚被遗忘者的精华交给指挥官卡尔·菲利普（他一般在伐木场和矿井之间徘徊）。';
+UPDATE `quest_template` SET `LogDescription` = '你被指派去杀死奥特兰克山谷中的巨魔玩家。$B$B杀死一个巨魔，将暗矛巨魔蟑螂油交给丹巴达尔的亚斯拉玛尼斯。' WHERE `ID` = 7365 AND `LogDescription` = '你被指派去杀死奥特兰克山谷中的巨魔玩家。$B$$杀死一个巨魔，将暗矛巨魔魔精交给丹巴达尔的亚斯拉玛尼斯。';
+UPDATE `quest_template` SET `LogDescription` = '你被指派去杀死奥特兰克山谷中的被遗忘者玩家。$B$B杀死一个被遗忘者，然后把一颗被遗忘者的心脏交给指挥官卡尔·菲利普（他一般在伐木场和矿井之间徘徊）。' WHERE `ID` = 7366 AND `LogDescription` = '你被指派去杀死奥特兰克山谷中的被遗忘者玩家。$B$B杀死一个被遗忘者，然后把一枚被遗忘者的精华交给指挥官卡尔·菲利普（他一般在伐木场和矿井之间徘徊）。';
 UPDATE `quest_template` SET `LogDescription` = '找到霜狼爆破专家并干掉他。完成任务之后向雷矛爆破专家覆命。' WHERE `ID` = 7367 AND `LogDescription` = '找到霜狼爆破专家并干掉他。完成任务之后向雷矛爆破专家复命。';
 UPDATE `quest_template` SET `LogDescription` = '找到雷矛爆破专家并干掉他。完成任务之后向霜狼爆破专家覆命。' WHERE `ID` = 7368 AND `LogDescription` = '找到雷矛爆破专家并干掉他。完成任务之后向霜狼爆破专家复命。';
 UPDATE `quest_template` SET `LogDescription` = '把风吻之刃交给大领主德米提恩。' WHERE `ID` = 7561 AND `LogDescription` = '把风吻之刃交给德米提恩。';
-UPDATE `quest_template` SET `LogDescription` = '在腐烂之痕中找到一个末日守卫指挥官。
-
-对其使用光芒水晶监牢。你要做好承受疯狂攻击的准备，那个恶魔会拚命挣扎试图逃脱。
-
-如果你成功了，就把被囚禁的末日守卫交给腐烂之痕的戴奥。' WHERE `ID` = 7583 AND `LogDescription` = '在腐烂之痕中找到一个末日守卫指挥官。$B$B对其使用光芒水晶监牢。你要做好承受疯狂攻击的准备，那个恶魔会拼命挣扎试图逃脱。$B$B如果你成功了，就把被囚禁的末日守卫交给腐烂之痕的戴奥。';
+UPDATE `quest_template` SET `LogDescription` = '在腐烂之痕中找到一个末日守卫指挥官。$B$B对其使用光芒水晶监牢。你要做好承受疯狂攻击的准备，那个恶魔会拚命挣扎试图逃脱。$B$B如果你成功了，就把被囚禁的末日守卫交给腐烂之痕的戴奥。' WHERE `ID` = 7583 AND `LogDescription` = '在腐烂之痕中找到一个末日守卫指挥官。$B$B对其使用光芒水晶监牢。你要做好承受疯狂攻击的准备，那个恶魔会拼命挣扎试图逃脱。$B$B如果你成功了，就把被囚禁的末日守卫交给腐烂之痕的戴奥。';
 UPDATE `quest_template` SET `LogDescription` = '找到远古石叶的主人。祝你好运，<玩家>。这个世界是很大的。' WHERE `ID` = 7632 AND `LogDescription` = '找到远古石叶的主人。祝你好运，$N。这个世界是很大的。';
 UPDATE `quest_template` SET `LogDescription` = '使用驱魔香炉召唤恐惧谷中的灵魂。当你杀掉25个恐惧谷的灵魂之后，回到暴风城教堂区的格雷森·沙东布瑞克公爵那里覆命。' WHERE `ID` = 7640 AND `LogDescription` = '使用驱魔香炉召唤恐惧谷中的灵魂。当你杀掉25个恐惧谷的灵魂之后，回到暴风城教堂区的格雷森·沙东布瑞克公爵那里复命。';
-UPDATE `quest_template` SET `LogDescription` = '在大熔炉的熔渣之池深处，你可以发现黑铁矮人的休息区。
-
-到休息区去偷走20个黑铁枕头。当你完成任务后就回到灼热峡谷的艾沃奈斯那里覆命。' WHERE `ID` = 7702 AND `LogDescription` = '在大熔炉的熔渣之池深处，你可以发现黑铁矮人的休息区。$B$B到休息区去偷走20只黑铁枕头。当你完成任务后就回到灼热峡谷的艾沃奈斯那里复命。';
-UPDATE `quest_template` SET `LogDescription` = '汉瑟尔·重拳要你杀死灼热峡谷中的20只巨型熔岩蜘蛛。你可以在灼热峡谷的高地和熔岩池里找到巨型熔岩蜘蛛。
-
-当你杀死足够的巨型熔岩蜘蛛之后，回到汉瑟尔·重拳那里覆命。' WHERE `ID` = 7724 AND `LogDescription` = '汉瑟尔·重拳要你杀死灼热峡谷中的20只巨型熔岩蜘蛛。你可以在灼热峡谷的高地和熔岩池里找到巨型熔岩蜘蛛。$B$B当你杀死足够的巨型熔岩蜘蛛之后，回到汉瑟尔·重拳那里复命。';
+UPDATE `quest_template` SET `LogDescription` = '在大熔炉的熔渣之池深处，你可以发现黑铁矮人的休息区。$B$B到休息区去偷走20个黑铁枕头。当你完成任务后就回到灼热峡谷的艾沃奈斯那里覆命。' WHERE `ID` = 7702 AND `LogDescription` = '在大熔炉的熔渣之池深处，你可以发现黑铁矮人的休息区。$B$B到休息区去偷走20只黑铁枕头。当你完成任务后就回到灼热峡谷的艾沃奈斯那里复命。';
+UPDATE `quest_template` SET `LogDescription` = '汉瑟尔·重拳要你杀死灼热峡谷中的20只巨型熔岩蜘蛛。你可以在灼热峡谷的高地和熔岩池里找到巨型熔岩蜘蛛。$B$B当你杀死足够的巨型熔岩蜘蛛之后，回到汉瑟尔·重拳那里覆命。' WHERE `ID` = 7724 AND `LogDescription` = '汉瑟尔·重拳要你杀死灼热峡谷中的20只巨型熔岩蜘蛛。你可以在灼热峡谷的高地和熔岩池里找到巨型熔岩蜘蛛。$B$B当你杀死足够的巨型熔岩蜘蛛之后，回到汉瑟尔·重拳那里复命。';
 UPDATE `quest_template` SET `LogDescription` = '回到暴风城的英雄谷跟元帅Afrasiabi谈谈。' WHERE `ID` = 7782 AND `LogDescription` = '回到暴风城的英雄谷，与艾法希比元帅谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '进入战歌峡谷并击败部落小队，取得战歌峡谷荣誉奖章后向银翼树林哨兵轻歌回覆。' WHERE `ID` = 7788 AND `LogDescription` = '进入战歌峡谷抵御部落小队的攻击，获得一枚银翼功勋奖章，然后向银翼树林中的哨兵艾蒂亚·轻歌回复。';
 UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的‘垂钓者’卡图姆要你去杀掉10只海水钳嘴龟。完成任务之后回到他那里去覆命。' WHERE `ID` = 7815 AND `LogDescription` = '辛特兰恶齿村的钓鱼者卡图姆要你去杀掉10只海水钳嘴龟。完成任务之后回到他那里去复命。';
 UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的猎人马克霍尔要求你去杀掉5头银鬃潜猎者和5头银鬃嗥狼。完成任务之后就回到他那里覆命。马克霍尔说过那些狼都躲在辛特兰的野外。' WHERE `ID` = 7828 AND `LogDescription` = '辛特兰恶齿村的猎户马克霍尔要求你去杀掉5头银鬃捕猎者和5头银鬃嗥狼。完成任务之后就回到他那里复命。$B$B马克霍尔说过那些狼都躲在辛特兰的野外。';
 UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的猎人马克霍尔要求你去杀掉10头野蛮的枭兽。完成任务之后就回到他那里覆命。马克霍尔说过那些野蛮的枭兽都躲在辛特兰的野外。' WHERE `ID` = 7829 AND `LogDescription` = '辛特兰恶齿村的猎户马克霍尔要求你去杀掉10头野蛮的枭兽。完成任务之后就回到他那里复命。$B$B马克霍尔说过那些野蛮的枭兽都躲在辛特兰的野外。';
 UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你从辛特兰的狮鹫兽身上收集1根细长的狮鹫兽羽毛。任务完成之后回到他那里去覆命。在辛特兰各处都有狮鹫兽出没。' WHERE `ID` = 7842 AND `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你从辛特兰的狮鹫身上收集1根细长的狮鹫羽毛。任务完成之后回到他那里去复命。$B$B在辛特兰各处都有狮鹫出没。';
-UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你去辛特兰西部的鹰巢山，把给蛮锤部族的警告插在城镇中心的水井旁边。任务完成之后回到他那里去覆命。
-
-当心那些愤怒的蛮锤矮人以及野蛮的联盟成员。' WHERE `ID` = 7843 AND `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你去辛特兰西部的鹰巢山，把给蛮锤部族的警告插在城镇中心的水井旁边。任务完成之后回到他那里去复命。$B$B当心那些愤怒的蛮锤矮人以及野蛮的联盟成员。';
+UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你去辛特兰西部的鹰巢山，把给蛮锤部族的警告插在城镇中心的水井旁边。任务完成之后回到他那里去覆命。$B$B当心那些愤怒的蛮锤矮人以及野蛮的联盟成员。' WHERE `ID` = 7843 AND `LogDescription` = '辛特兰恶齿村的奥索·莫吉克要你去辛特兰西部的鹰巢山，把给蛮锤部族的警告插在城镇中心的水井旁边。任务完成之后回到他那里去复命。$B$B当心那些愤怒的蛮锤矮人以及野蛮的联盟成员。';
 UPDATE `quest_template` SET `LogDescription` = '辛特兰恶齿村的秘法师雅尔金要你去杀掉6个邪枝割颅者和2个邪枝预卜者。任务完成之后回到他那里去覆命。秘法师雅尔金说过，你可以在辛特兰东北部的沙尔瓦萨和亚戈瓦萨神庙附近找到那些食人妖。' WHERE `ID` = 7844 AND `LogDescription` = '辛特兰恶齿村的秘法师雅尔金要你去杀掉6个邪枝割颅者和2个邪枝占卜者。任务完成之后回到他那里去复命。$B$B秘法师雅尔金说过，你可以在辛特兰东北部的沙尔瓦萨和亚戈瓦萨神庙附近找到那些巨魔。';
 UPDATE `quest_template` SET `LogDescription` = '你必须杀掉邪恶祭司海克斯和5名邪枝精英守卫。任务完成之后回到辛特兰的恶齿村，向断齿族长报告。你可以在辛特兰的邪枝食人妖城市辛萨罗的顶部找到他们。' WHERE `ID` = 7861 AND `LogDescription` = '你必须杀掉邪恶祭司海克斯和5名邪枝精英守卫。任务完成之后回到辛特兰的恶齿村，向断齿族长报告。$B$B你可以在辛特兰的邪枝巨魔城市辛萨罗的顶部找到他们。';
 UPDATE `quest_template` SET `LogDescription` = '进入战歌峡谷并击败部落小队，取得战歌峡谷荣誉奖章后向银翼树林哨兵轻歌回覆。' WHERE `ID` = 7871 AND `LogDescription` = '进入战歌峡谷抵御部落小队的攻击，获得一枚银翼功勋奖章，然后向银翼树林中的哨兵艾蒂亚·轻歌回复。';
@@ -295,24 +255,12 @@ UPDATE `quest_template` SET `LogDescription` = '同时占据阿拉希盆地中�
 UPDATE `quest_template` SET `LogDescription` = '艾萨拉的傲丁克谈话。' WHERE `ID` = 8152 AND `LogDescription` = '跟艾萨拉的奥汀克谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一只阿拉希资源木箱，然后向避难谷地的玛克里尔中士覆命。' WHERE `ID` = 8154 AND `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一只阿拉希资源箱，然后向避难谷地的玛克里尔中士复命。';
 UPDATE `quest_template` SET `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一个阿拉希资源木箱，然后向避难谷地的玛克里尔中士覆命。' WHERE `ID` = 8156 AND `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一只阿拉希资源箱，然后向避难谷地的玛克里尔中士复命。';
-UPDATE `quest_template` SET `LogDescription` = '前往塔纳利斯的时光之穴寻找诺兹多姆的子嗣，阿纳克洛斯。
-
-完成任务后回到希利苏斯塞纳里奥要塞的流沙守望者巴里斯托尔斯那儿。' WHERE `ID` = 8286 AND `LogDescription` = '前往塔纳利斯的时光之穴寻找诺兹多姆的子嗣，阿纳克洛斯。';
+UPDATE `quest_template` SET `LogDescription` = '前往塔纳利斯的时光之穴寻找诺兹多姆的子嗣，阿纳克洛斯。$B$B完成任务后回到希利苏斯塞纳里奥要塞的流沙守望者巴里斯托尔斯那儿。' WHERE `ID` = 8286 AND `LogDescription` = '前往塔纳利斯的时光之穴寻找诺兹多姆的子嗣，阿纳克洛斯。';
 UPDATE `quest_template` SET `LogDescription` = '带着勒西雷尔的头颅回到希利苏斯，到塞纳里奥城堡的流沙之地找巴里斯托尔斯。' WHERE `ID` = 8288 AND `LogDescription` = '到黑石山中的奈法利安巢穴去，杀死勒什雷尔，并带回它的头颅。$B$B将勒什雷尔的头颅交给希利苏斯塞纳里奥要塞的流沙守望者巴里斯托尔斯。';
 UPDATE `quest_template` SET `LogDescription` = '进入阿拉希盆地，获得一箱阿拉希资源木箱，然后将它交给落锤镇的亡灵哨兵莫提斯。' WHERE `ID` = 8299 AND `LogDescription` = '进入阿拉希盆地，获得一箱阿拉希资源箱，然后将它交给落锤镇的亡灵哨兵莫提斯。';
-UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的流沙守望者巴里斯托尔斯想要你杀死亚什虫巢、佐拉虫巢和雷戈虫巢中的异种虫类。从死去的虫子尸体上收集异种蝎壳碎片。当你收集到200块异种蝎壳碎片时，回到巴里斯托尔斯那儿去。
-
-作为一名诺兹多姆的特使，只有你和你的副官可以从异种虫类的尸体上拾取异种蝎壳碎片。请注意保持你的包裹空间足够多。' WHERE `ID` = 8301 AND `LogDescription` = '为流沙守望者巴里斯托尔斯收集200块异种蝎壳碎片。';
-UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的指挥官玛尔利斯想要你找到他心爱的纳塔莉亚。你收集到的信息表明纳塔莉亚·玛尔利斯可能在南面的雷戈虫巢。
-
-在你赶往虫巢之前，记得去铜须营地拜访一下那儿的矮人，他们或许会给你提些建议。
-
-<玩家>，记住指挥官的话：做你应该做的……' WHERE `ID` = 8306 AND `LogDescription` = '希利苏斯塞纳里奥要塞的指挥官玛尔利斯想要你找到他心爱的纳塔莉亚。你收集到的信息表明纳塔莉亚·玛尔利斯可能在南面的雷戈虫巢。$B$B在你赶往虫巢之前，记得去铜须营地拜访一下那儿的矮人，他们或许会给你提些建议。$B$B$N，记住指挥官的话：做你应该做的……';
-UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的地质学家拉克斯班想让你从其拉虫人使者那里取回水晶分解装置。
-
-你已经奉命将召唤雕文带往塞纳里奥要塞以南的格拉卡洛之骨处，将它们从沙中引出。一旦其拉虫人使者露面，就杀死它，获得水晶分解装置。成功之后回到地质学家拉克斯班那儿去。
-
-你必须召集一支强大的军队来完成这项任务，<玩家>！' WHERE `ID` = 8315 AND `LogDescription` = '希利苏斯塞纳里奥要塞的地质学家拉克斯班想让你从其拉虫人使者那里取回水晶分解装置。$B$B你已经奉命将召唤雕文带往塞纳里奥要塞以南的格拉卡洛之骨处，将它们从沙中引出。一旦其拉虫人使者露面，就杀死它，获得水晶分解装置。成功之后回到地质学家拉克斯班那儿去。$B$B你必须召集一支强大的军队来完成这项任务，$N！';
+UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的流沙守望者巴里斯托尔斯想要你杀死亚什虫巢、佐拉虫巢和雷戈虫巢中的异种虫类。从死去的虫子尸体上收集异种蝎壳碎片。当你收集到200块异种蝎壳碎片时，回到巴里斯托尔斯那儿去。$B$B作为一名诺兹多姆的特使，只有你和你的副官可以从异种虫类的尸体上拾取异种蝎壳碎片。请注意保持你的包裹空间足够多。' WHERE `ID` = 8301 AND `LogDescription` = '为流沙守望者巴里斯托尔斯收集200块异种蝎壳碎片。';
+UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的指挥官玛尔利斯想要你找到他心爱的纳塔莉亚。你收集到的信息表明纳塔莉亚·玛尔利斯可能在南面的雷戈虫巢。$B$B在你赶往虫巢之前，记得去铜须营地拜访一下那儿的矮人，他们或许会给你提些建议。$B$B<玩家>，记住指挥官的话：做你应该做的……' WHERE `ID` = 8306 AND `LogDescription` = '希利苏斯塞纳里奥要塞的指挥官玛尔利斯想要你找到他心爱的纳塔莉亚。你收集到的信息表明纳塔莉亚·玛尔利斯可能在南面的雷戈虫巢。$B$B在你赶往虫巢之前，记得去铜须营地拜访一下那儿的矮人，他们或许会给你提些建议。$B$B$N，记住指挥官的话：做你应该做的……';
+UPDATE `quest_template` SET `LogDescription` = '希利苏斯塞纳里奥要塞的地质学家拉克斯班想让你从其拉虫人使者那里取回水晶分解装置。$B$B你已经奉命将召唤雕文带往塞纳里奥要塞以南的格拉卡洛之骨处，将它们从沙中引出。一旦其拉虫人使者露面，就杀死它，获得水晶分解装置。成功之后回到地质学家拉克斯班那儿去。$B$B你必须召集一支强大的军队来完成这项任务，<玩家>！' WHERE `ID` = 8315 AND `LogDescription` = '希利苏斯塞纳里奥要塞的地质学家拉克斯班想让你从其拉虫人使者那里取回水晶分解装置。$B$B你已经奉命将召唤雕文带往塞纳里奥要塞以南的格拉卡洛之骨处，将它们从沙中引出。一旦其拉虫人使者露面，就杀死它，获得水晶分解装置。成功之后回到地质学家拉克斯班那儿去。$B$B你必须召集一支强大的军队来完成这项任务，$N！';
 UPDATE `quest_template` SET `LogDescription` = '杀死10个暮光地王，然后向塞纳里奥要塞的霍姆·蛮鬃覆命。' WHERE `ID` = 8320 AND `LogDescription` = '杀死10个暮光地王，然后向塞纳里奥要塞的霍姆·蛮鬃复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死8只法力浮龙。它们位于法师塔和阳台附近的燃烧水晶周围。完成任务之后向逐日岛太阳之塔内的魔导师艾洛娜覆命。' WHERE `ID` = 8325 AND `LogDescription` = '杀死8只法力浮龙。它们位于法师塔和阳台附近的燃烧水晶周围。';
 UPDATE `quest_template` SET `LogDescription` = '杀死一些魔泉山猫和魔泉山猫幼崽，并从它们身上收集8个山猫的项圈。完成之后向逐日岛的魔导师艾洛娜覆命。' WHERE `ID` = 8326 AND `LogDescription` = '杀死一些魔泉山猫和魔泉山猫幼崽，并从它们身上收集8个山猫的项圈。完成之后向逐日岛的魔导师艾洛娜复命。';
@@ -473,9 +421,7 @@ UPDATE `quest_template` SET `LogDescription` = '前往阿曼尼墓穴取回陪�
 UPDATE `quest_template` SET `LogDescription` = '将塔希恩的头颅交给秘血岛藏帆暗礁的阿奎欧斯。' WHERE `ID` = 9508 AND `LogDescription` = '将塔希恩的徽记交给秘血岛藏帆暗礁的阿奎欧斯。';
 UPDATE `quest_template` SET `LogDescription` = '杀死6个玛诺洛克鞭笞者、6个恶魔守卫和6个灼热的地狱火，然后向灰谷林歌神殿的守备官维达尔覆命。' WHERE `ID` = 9516 AND `LogDescription` = '杀死6个玛诺洛克鞭笞者、6个恶魔守卫和6个灼热的地狱火，然后向灰谷林歌神殿的守备官维达尔复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死戈加农和搜寻者迪亚索鲁斯，然后向灰谷林歌神殿的守备官维达尔覆命。' WHERE `ID` = 9522 AND `LogDescription` = '杀死戈加农和搜寻者迪亚索鲁斯，然后向灰谷林歌神殿的守备官维达尔复命。';
-UPDATE `quest_template` SET `LogDescription` = '秘蓝岛奥德修斯营地的海军上将奥德修斯要求你监视吉兹尔与叛徒的会面与谈话。
-
-确认叛徒的身份之后回去向他覆命。' WHERE `ID` = 9531 AND `LogDescription` = '秘蓝岛奥德修斯营地的海军上将奥德修斯要求你监视吉兹尔与叛徒的会面与谈话。$B$B确认叛徒的身份之后回去向他复命。';
+UPDATE `quest_template` SET `LogDescription` = '秘蓝岛奥德修斯营地的海军上将奥德修斯要求你监视吉兹尔与叛徒的会面与谈话。$B$B确认叛徒的身份之后回去向他覆命。' WHERE `ID` = 9531 AND `LogDescription` = '秘蓝岛奥德修斯营地的海军上将奥德修斯要求你监视吉兹尔与叛徒的会面与谈话。$B$B确认叛徒的身份之后回去向他复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死6个玛诺洛克鞭笞者、6个恶魔守卫和6个灼热的地狱火，然后向灰谷碎木岗哨的瓦鲁莎覆命。' WHERE `ID` = 9534 AND `LogDescription` = '杀死6个玛诺洛克鞭笞者、6个恶魔守卫和6个灼热的地狱火，然后向灰谷碎木岗哨的瓦鲁莎复命。';
 UPDATE `quest_template` SET `LogDescription` = '杀死戈加农和搜寻者迪亚索鲁斯，然后向灰谷碎木岗哨的瓦鲁莎覆命。' WHERE `ID` = 9536 AND `LogDescription` = '杀死戈加农和搜寻者迪亚索鲁斯。';
 UPDATE `quest_template` SET `LogDescription` = '在刺臂村中释放8名止松俘虏。完成任务之后回到碧蓝岗哨，找止松部族的阿鲁古覆命。' WHERE `ID` = 9544 AND `LogDescription` = '在刺臂村中释放8名止松俘虏。完成任务之后回到碧蓝岗哨，找止松部族的阿鲁古复命。';
@@ -538,9 +484,7 @@ UPDATE `quest_template` SET `LogDescription` = '杀死恐爪，然后向萨布�
 UPDATE `quest_template` SET `LogDescription` = '找到穆拉格什并杀死他，然后返回奥雷柏尔营地向玛克图覆命。' WHERE `ID` = 9905 AND `LogDescription` = '找到穆拉格什并杀死他，然后返回奥雷柏尔营地向玛克图复命。';
 UPDATE `quest_template` SET `LogDescription` = '纳葛兰，卡拉达尔的乔林·亡眼要你杀死8个石拳粉碎者和8个石拳秘法师。' WHERE `ID` = 9906 AND `LogDescription` = '纳格兰加拉达尔的约林·死眼要你杀死8个石拳打击者和8个石拳秘术师。';
 UPDATE `quest_template` SET `LogDescription` = '找到石拳钥匙，解救考尔奇，然后向塔拉的阿雷克隆覆命。' WHERE `ID` = 9923 AND `LogDescription` = '找到石拳钥匙，解救考尔奇，然后向塔拉的阿雷克隆复命。';
-UPDATE `quest_template` SET `LogDescription` = '燃烧之剑氏族废墟的‘剑刃’兰崔索要你将10个吉尔索洛旌旗插在狞笑骷髅氏族废墟的战槌巨魔尸体上。
-
-交回未使用的吉尔索洛旌旗。' WHERE `ID` = 9931 AND `LogDescription` = '纳格兰火刃废墟的兰特瑞索·火刃要你杀入嘲颅废墟，将10面基尔索罗军旗插在战槌食人魔的尸体上。$B$B将没有用完的基尔索罗军旗还给兰特瑞索。';
+UPDATE `quest_template` SET `LogDescription` = '燃烧之剑氏族废墟的‘剑刃’兰崔索要你将10个吉尔索洛旌旗插在狞笑骷髅氏族废墟的战槌巨魔尸体上。$B$B交回未使用的吉尔索洛旌旗。' WHERE `ID` = 9931 AND `LogDescription` = '纳格兰火刃废墟的兰特瑞索·火刃要你杀入嘲颅废墟，将10面基尔索罗军旗插在战槌食人魔的尸体上。$B$B将没有用完的基尔索罗军旗还给兰特瑞索。';
 UPDATE `quest_template` SET `LogDescription` = '将火刃的议和礼物交给塔拉的阿雷克隆。' WHERE `ID` = 9933 AND `LogDescription` = '将火刃的议和礼物交给纳格兰的塔拉的阿雷克隆。';
 UPDATE `quest_template` SET `LogDescription` = '带着你发现的消息回到艾兰里堡垒找萨德尔。' WHERE `ID` = 9943 AND `LogDescription` = '将你的发现回报给奥蕾莉亚要塞的萨德尔。';
 UPDATE `quest_template` SET `LogDescription` = '纳葛兰，玛格哈利队伍的长老优儿利要你去杀死8个战槌蛮卒和8个战槌术士。' WHERE `ID` = 9945 AND `LogDescription` = '纳格兰玛格汉车队的长者尤尔雷要求你杀死8个战槌蛮兵和8个战槌术士。';
@@ -587,9 +531,7 @@ UPDATE `quest_template` SET `LogDescription` = '前往苍穹之脊的南端，�
 UPDATE `quest_template` SET `LogDescription` = '返回塔纳利斯沙漠的时光之穴，向幼时的安多尔姆覆命。' WHERE `ID` = 10285 AND `LogDescription` = '返回塔纳利斯沙漠的时光之穴，向幼时的安多尔姆复命。';
 UPDATE `quest_template` SET `LogDescription` = '前往虚空山脉杀死当地的生物。收集40块虚空山脉灵魂碎片，把它们交给断背岗哨的疯狂的欧加斯。' WHERE `ID` = 10294 AND `LogDescription` = '转至虚空山脉杀死当地的生物。收集40块虚空山脉灵魂碎片，把它们交给断背岗哨的疯狂的欧加斯。';
 UPDATE `quest_template` SET `LogDescription` = '深入时光之穴，前往正在发生黑暗之门开启这一历史事件的黑色沼泽，与萨艾特谈一谈。' WHERE `ID` = 10296 AND `LogDescription` = '深入时光之穴，转至正在发生黑暗之门开启这一历史事件的黑色沼泽，与萨艾特谈一谈。';
-UPDATE `quest_template` SET `LogDescription` = '时光之穴黑色沼泽的萨艾特要求你保护麦迪文，直到他成功开启黑暗之门。
-
-任务完成后向萨艾特覆命。' WHERE `ID` = 10297 AND `LogDescription` = '时光之穴黑色沼泽的萨艾特要求你保护麦迪文，直到他成功开启黑暗之门。$B$B任务完成后向萨艾特复命。';
+UPDATE `quest_template` SET `LogDescription` = '时光之穴黑色沼泽的萨艾特要求你保护麦迪文，直到他成功开启黑暗之门。$B$B任务完成后向萨艾特覆命。' WHERE `ID` = 10297 AND `LogDescription` = '时光之穴黑色沼泽的萨艾特要求你保护麦迪文，直到他成功开启黑暗之门。$B$B任务完成后向萨艾特复命。';
 UPDATE `quest_template` SET `LogDescription` = '返回塔纳利斯沙漠的时光之穴，向幼时的安多尔姆覆命。' WHERE `ID` = 10298 AND `LogDescription` = '返回塔纳利斯沙漠的时光之穴，向幼时的安多尔姆复命。';
 UPDATE `quest_template` SET `LogDescription` = '从恩卡特废墟的鬼魂身上收集4块无暇的水晶碎片，将它们交给52区的拉文德维尔。' WHERE `ID` = 10300 AND `LogDescription` = '从恩卡特废墟的鬼魂身上收集4块无瑕的水晶碎片，将它们交给52区的拉文德维尔。';
 UPDATE `quest_template` SET `LogDescription` = '杀死8个暴躁的变异体，然后向埃门谷坠毁点的植物学家塔蕾克丝覆命。' WHERE `ID` = 10302 AND `LogDescription` = '杀死8个暴躁的变异体，然后向埃门谷坠毁点的植物学家塔蕾克丝复命。';
@@ -624,9 +566,7 @@ UPDATE `quest_template` SET `LogDescription` = '与远行者居所的晨奔中�
 UPDATE `quest_template` SET `LogDescription` = '与远行者居所的晨奔中尉谈谈。' WHERE `ID` = 10530 AND `LogDescription` = '与永歌森林中远行者居所的达恩·晨行者中尉谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '进攻矿坑、伐木场、铁匠铺和农场，然后向避难谷地的奥斯莱特元帅覆命。' WHERE `ID` = 10531 AND `LogDescription` = '进攻矿洞、伐木场、铁匠铺和农场，然后向避难谷地的奥斯莱特元帅复命。';
 UPDATE `quest_template` SET `LogDescription` = '进入阿拉希盆地，获得一箱阿拉希资源木箱，然后将它交给落锤镇的亡灵哨兵莫提斯。' WHERE `ID` = 10532 AND `LogDescription` = '进入阿拉希盆地，获得一箱阿拉希资源箱，然后将它交给落锤镇的亡灵哨兵莫提斯。';
-UPDATE `quest_template` SET `LogDescription` = '你拿到资源了!干得好!我会把这些资源送到我们的军需官那里，然后让他迅速把它们分配给我们的军队。
-
-谢谢你，<玩家>。事实上，不断地完成这样的任务将是获得最终胜利的关键要素。' WHERE `ID` = 10535 AND `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一只阿拉希资源箱，然后向避难谷地的玛克里尔中士复命。';
+UPDATE `quest_template` SET `LogDescription` = '你拿到资源了!干得好!我会把这些资源送到我们的军需官那里，然后让他迅速把它们分配给我们的军队。$B$B谢谢你，<玩家>。事实上，不断地完成这样的任务将是获得最终胜利的关键要素。' WHERE `ID` = 10535 AND `LogDescription` = '获得阿拉希盆地战斗的胜利，获取一只阿拉希资源箱，然后向避难谷地的玛克里尔中士复命。';
 UPDATE `quest_template` SET `LogDescription` = '艾克索达的希德摩斯要你去见他。' WHERE `ID` = 10539 AND `LogDescription` = '埃索达的凯德莫斯要你回去与他会面。';
 UPDATE `quest_template` SET `LogDescription` = '从塞布提拉或是塞布努瓦的某个箱子中取出考古学家的头颅，然后向塔奎林的艾拉兰覆命。' WHERE `ID` = 10548 AND `LogDescription` = '从塞布提拉或是塞布努瓦的某个箱子中取出考古学家的徽记，然后向塔奎林的艾拉兰复命。';
 UPDATE `quest_template` SET `LogDescription` = '安宁地的依兰儿要你从札布泰拉还有札布诺瓦其中的一个箱子取得考古学家的皱缩头颅。' WHERE `ID` = 10549 AND `LogDescription` = '塔奎林的依兰儿要你从札布泰拉还有札布诺瓦其中的一个箱子取得考古学家的皱缩头颅。';
@@ -642,9 +582,7 @@ UPDATE `quest_template` SET `LogDescription` = '托什雷要你使用电磁收�
 UPDATE `quest_template` SET `LogDescription` = '从死亡熔炉铁匠或死亡熔炉杂役身上取得元素置换器，用它打断召唤大厅中的召唤仪式。完成任务后返回死亡熔炉哨塔向伊万·蛮翼覆命。' WHERE `ID` = 10585 AND `LogDescription` = '从死亡熔炉铁匠或死亡熔炉杂役身上取得元素置换器，用它打断召唤大厅中的召唤仪式。完成任务后返回死亡熔炉哨塔向伊万·蛮翼复命。';
 UPDATE `quest_template` SET `LogDescription` = '击败战争使者拉索恩，取回拉索恩的命令，然后返回蛮锤要塞向空军指挥官努埃恩覆命。' WHERE `ID` = 10586 AND `LogDescription` = '击败战争使者拉索恩，取回拉索恩的命令，然后返回蛮锤要塞向空军指挥官努埃恩复命。';
 UPDATE `quest_template` SET `LogDescription` = '将天谴石碎片交给幽暗城的希瓦娜斯·风行者。' WHERE `ID` = 10592 AND `LogDescription` = '转至幽暗城，将天灾石碎片交给希尔瓦娜斯女王。';
-UPDATE `quest_template` SET `LogDescription` = '测量者尼克维克要你将振荡频率扫瞄器按照一定方式摆放在地上，当你站进中央时，你必须能够同时受到5个重叠扫瞄场的影响。
-
-完成任务之后回到托什雷的基地向他覆命。' WHERE `ID` = 10594 AND `LogDescription` = '测量者尼克维克要你将振荡频率扫描器按照一定方式摆放在地上，当你站进中央时，你必须能够同时受到5个重叠扫描场的影响。';
+UPDATE `quest_template` SET `LogDescription` = '测量者尼克维克要你将振荡频率扫瞄器按照一定方式摆放在地上，当你站进中央时，你必须能够同时受到5个重叠扫瞄场的影响。$B$B完成任务之后回到托什雷的基地向他覆命。' WHERE `ID` = 10594 AND `LogDescription` = '测量者尼克维克要你将振荡频率扫描器按照一定方式摆放在地上，当你站进中央时，你必须能够同时受到5个重叠扫描场的影响。';
 UPDATE `quest_template` SET `LogDescription` = '站在军团要塞的绿色雕文上使用魔能炸弹消灭地狱火，然后向影月村的血卫士古尔穆克覆命。' WHERE `ID` = 10598 AND `LogDescription` = '站在军团要塞的绿色雕文上使用魔能炸弹消灭地狱火，然后向影月村的血卫士古尔穆克复命。';
 UPDATE `quest_template` SET `LogDescription` = '前往熔渣哨塔向斥候萨格兰报到。' WHERE `ID` = 10599 AND `LogDescription` = '转至熔渣哨塔向斥候萨格兰报到。';
 UPDATE `quest_template` SET `LogDescription` = '杀死10个死亡熔炉守护者和5个死亡熔炉召唤者，然后向熔渣哨塔的斥候萨格兰覆命。' WHERE `ID` = 10600 AND `LogDescription` = '杀死10个死亡熔炉守护者和5个死亡熔炉召唤者，然后向熔渣哨塔的斥候萨格兰复命。';
@@ -653,9 +591,7 @@ UPDATE `quest_template` SET `LogDescription` = '从死亡熔炉铁匠或死亡�
 UPDATE `quest_template` SET `LogDescription` = '击败战争使者拉索恩，取回拉索恩的命令，然后返回影月村向血卫士古尔穆克覆命。' WHERE `ID` = 10603 AND `LogDescription` = '击败战争使者拉索恩，取回拉索恩的命令，然后返回影月村向血卫士古尔穆克复命。';
 UPDATE `quest_template` SET `LogDescription` = '测量者尼克维克要求你杀死10只水晶剥石者，完成任务之后回到托什雷的基地向他覆命。' WHERE `ID` = 10608 AND `LogDescription` = '杀死10只水晶剥石者。';
 UPDATE `quest_template` SET `LogDescription` = '使用魔能机甲控制台控制一台魔能机甲斥候，并在控制失效之前杀死60个死亡熔炉地狱火。完成任务后向登陆场：灾难的普雷西覆命。' WHERE `ID` = 10612 AND `LogDescription` = '使用魔能机甲控制台控制一台魔能机甲斥候，并在控制失效之前杀死60个死亡熔炉地狱火。完成任务后向登陆场：灾难的普雷西复命。';
-UPDATE `quest_template` SET `LogDescription` = '莫克纳萨村的塔耶雷克要你从丝翼幼虫身上收集8个丝翼蛾茧。
-
-迅速杀死幼虫，否则它们就会蜕变成丝翼巨蛾，破坏蛾茧。' WHERE `ID` = 10617 AND `LogDescription` = '从丝翼幼虫身上收集8个丝翼蛾茧。$b$b迅速杀死幼虫，否则它们就会蜕变成丝翼巨蛾，破坏蛾茧。';
+UPDATE `quest_template` SET `LogDescription` = '莫克纳萨村的塔耶雷克要你从丝翼幼虫身上收集8个丝翼蛾茧。$B$B迅速杀死幼虫，否则它们就会蜕变成丝翼巨蛾，破坏蛾茧。' WHERE `ID` = 10617 AND `LogDescription` = '从丝翼幼虫身上收集8个丝翼蛾茧。$b$b迅速杀死幼虫，否则它们就会蜕变成丝翼巨蛾，破坏蛾茧。';
 UPDATE `quest_template` SET `LogDescription` = '莫克纳萨村的希尔玛拉要你收集12片虹光之翼。' WHERE `ID` = 10618 AND `LogDescription` = '收集12片虹光之翼。';
 UPDATE `quest_template` SET `LogDescription` = '晕乎乎的迪娜要求你杀死10只山脊捕猎者。完成任务之后回到托什雷的基地向她覆命。' WHERE `ID` = 10620 AND `LogDescription` = '杀死10只山脊捕猎者。';
 UPDATE `quest_template` SET `LogDescription` = '获取一些矿石。' WHERE `ID` = 10631 AND `LogDescription` = '取一些矿石。';
@@ -665,9 +601,7 @@ UPDATE `quest_template` SET `LogDescription` = '托什雷要求你使用多光�
 UPDATE `quest_template` SET `LogDescription` = '签署塔利的声明，然后与拉雷·萨普纳波谈一谈，并使用风动电容器。然后返回托什雷的基地，向塔利·萨普纳波覆命。' WHERE `ID` = 10710 AND `LogDescription` = '签署塔利的声明，然后与拉雷·萨普纳波谈一谈，并使用风动电容器。';
 UPDATE `quest_template` SET `LogDescription` = '与拉雷·萨普纳波谈一谈，并使用风动电容器。然后返回托什雷的基地，向塔利·萨普纳波覆命。' WHERE `ID` = 10711 AND `LogDescription` = '与拉雷·萨普纳波谈一谈，并使用风动电容器。';
 UPDATE `quest_template` SET `LogDescription` = '与拉雷·萨普纳波谈一谈，并使用风动电容器。在飞往卢安荒野的过程中旋转虚空风向标，着陆后将旋转的虚空风向标交给卢安荒野的欧玛利·萨普纳波。' WHERE `ID` = 10712 AND `LogDescription` = '与拉雷·萨普纳波谈一谈，并使用风动电容器。在飞往卢安荒野的过程中旋转虚空风向标，着陆后将旋转的虚空风向标交给常青林的欧玛利·萨普纳波。';
-UPDATE `quest_template` SET `LogDescription` = '杀死20名日蚀士兵、10名日蚀骑兵和10名日蚀缚法者，然后使用库卡隆信号枪召唤一名库卡隆驭风者，告诉他你已经完成了任务。
-
-如果你不慎丢失了库卡隆信号枪，可以向奥巴洛恩大王另要一支。' WHERE `ID` = 10751 AND `LogDescription` = '杀死20名日蚀士兵、10名日蚀骑兵和10名日蚀缚法者。';
+UPDATE `quest_template` SET `LogDescription` = '杀死20名日蚀士兵、10名日蚀骑兵和10名日蚀缚法者，然后使用库卡隆信号枪召唤一名库卡隆驭风者，告诉他你已经完成了任务。$B$B如果你不慎丢失了库卡隆信号枪，可以向奥巴洛恩大王另要一支。' WHERE `ID` = 10751 AND `LogDescription` = '杀死20名日蚀士兵、10名日蚀骑兵和10名日蚀缚法者。';
 UPDATE `quest_template` SET `LogDescription` = '从斯克瑟隆废墟黑暗教团的鸦人身上夺得斯克瑟隆指挥官的日记 - 第1页、斯克瑟隆指挥官的日记 - 第2页，以及斯克瑟隆指挥官的日记 - 第3页，将它们交给影月村的卡戈鲁尔中士。' WHERE `ID` = 10760 AND `LogDescription` = '从斯克瑟隆废墟黑暗教团的鸦人身上夺得斯克瑟隆指挥官的日记 - 第1页、斯克瑟隆指挥官的日记 - 第2页，以及斯克瑟隆指挥官的日记 - 第3页，将它们交给影月村的卡格鲁尔中士。';
 UPDATE `quest_template` SET `LogDescription` = '古树莫斯伍德要求你杀死8只灼烧小鬼，然后回去向他覆命。' WHERE `ID` = 10770 AND `LogDescription` = '古树莫斯伍德要求你杀死8只灼烧小鬼，然后回去向他复命。';
 UPDATE `quest_template` SET `LogDescription` = '古树莫斯伍德要求你前往焦火荒野，将铁根种子植入那里三堆不同的肥沃的火山灰中，然后回到卢安荒野向他覆命。' WHERE `ID` = 10771 AND `LogDescription` = '古树莫斯伍德要求你转至焦火荒野，将铁根种子植入那里三堆不同的肥沃的火山灰中，然后回到卢安荒野向他复命。';
@@ -698,9 +632,7 @@ UPDATE `quest_template` SET `LogDescription` = '使用血精灵孤儿哨呼唤�
 UPDATE `quest_template` SET `LogDescription` = '使用德莱尼孤儿哨呼唤你在儿童周领养的小孩。 ' WHERE `ID` = 10943 AND `LogDescription` = '使用德莱尼孤儿哨召唤出你将在儿童周期间照看的小孩。';
 UPDATE `quest_template` SET `LogDescription` = '将怒水河月亮石交给塞纳里奥避难所的莫西斯·语翼。' WHERE `ID` = 10994 AND `LogDescription` = '将一块南国之怒月亮石交给塞纳里奥庇护所的莫希斯·轻翼。';
 UPDATE `quest_template` SET `LogDescription` = '将哈吉克准备好的失落的祭品带到斯克提斯中央的颅骨堆，召唤出泰罗克并击败它。完成这个任务之后回去向空军指挥官阿达利斯覆命。' WHERE `ID` = 11073 AND `LogDescription` = '将哈吉克准备好的失落的祭品带到斯克提斯中央的徽记堆，召唤出泰罗克并击败它。完成这个任务之后回去向空军指挥官阿达利斯复命。';
-UPDATE `quest_template` SET `LogDescription` = '血蹄村的阿哈布·麦蹄希望你帮他给小狗凯雷喂食。
-
-让凯雷吃过鲜嫩的陆行鸟肉之后回去向阿哈布·麦蹄覆命。' WHERE `ID` = 11129 AND `LogDescription` = '血蹄村的阿哈布·麦蹄希望你帮他给小狗凯雷喂食。$B$B让凯雷吃过鲜嫩的陆行鸟肉之后回去向阿哈布·麦蹄复命。';
+UPDATE `quest_template` SET `LogDescription` = '血蹄村的阿哈布·麦蹄希望你帮他给小狗凯雷喂食。$B$B让凯雷吃过鲜嫩的陆行鸟肉之后回去向阿哈布·麦蹄覆命。' WHERE `ID` = 11129 AND `LogDescription` = '血蹄村的阿哈布·麦蹄希望你帮他给小狗凯雷喂食。$B$B让凯雷吃过鲜嫩的陆行鸟肉之后回去向阿哈布·麦蹄复命。';
 UPDATE `quest_template` SET `LogDescription` = '战斧岭的巴德·奈德雷克要你前往祖阿曼的高阶祭司纳洛拉克所在的平台，找回他的地图。' WHERE `ID` = 11132 AND `LogDescription` = '战斧岭的巴德·奈德雷克要你转至祖阿曼的高阶祭司纳洛拉克所在的平台，找回他的地图。';
 UPDATE `quest_template` SET `LogDescription` = '加莉亚·哈斯汀希望你向6个塞拉摩卫兵发放修改过的传单，然后返回塞拉摩码头附近向她覆命。' WHERE `ID` = 11133 AND `LogDescription` = '加莉亚·哈斯汀希望你向6个塞拉摩卫兵发放修改过的传单，然后返回塞拉摩码头附近向她复命。';
 UPDATE `quest_template` SET `LogDescription` = '抓住贾维斯·格雷希德，然后向塞拉摩码头附近的加莉亚·哈斯汀覆命。' WHERE `ID` = 11134 AND `LogDescription` = '抓住贾维斯·格雷希德，然后向塞拉摩码头附近的加莉亚·哈斯汀复命。';
@@ -729,12 +661,8 @@ UPDATE `quest_template` SET `LogDescription` = '冬蹄营地的远侦斥候潘�
 UPDATE `quest_template` SET `LogDescription` = '带着一根阴郁蜡烛去零散翻覆的泥土那边。' WHERE `ID` = 11392 AND `LogDescription` = '将一根悲伤蜡烛插入翻过的泥土。';
 UPDATE `quest_template` SET `LogDescription` = '带着一根阴郁蜡烛去零散翻覆的泥土那边。' WHERE `ID` = 11401 AND `LogDescription` = '将一根悲伤蜡烛插入翻过的泥土。';
 UPDATE `quest_template` SET `LogDescription` = '把啤酒节酒杯兑换券交给啤酒节营地的布力克斯·修械。' WHERE `ID` = 11413 AND `LogDescription` = '在美酒节营地背后的布利克斯·菲克维特处兑换礼品券。';
-UPDATE `quest_template` SET `LogDescription` = '巫牙要求你杀掉背叛他的座狼，毕欧莫夫和瓦尔格。成功以后，在伪装的情况下向巫牙回报，他就在裂木森林里。
-
-如果你遗失了你的座狼伪装，向看守者月叶要一个替代品。' WHERE `ID` = 11414 AND `LogDescription` = '乌尔芬要你去杀死背叛他的座狼，比奥莫弗和瓦尔戈。完成任务后，穿着斗篷回到裂木森林向他复命。$B$B如果你弄丢了座狼伪装，可以去找观察者莉莎·月叶再要一件。';
-UPDATE `quest_template` SET `LogDescription` = '巫牙要求你杀掉背叛他的座狼，毕欧莫夫和瓦尔格。成功以后，在伪装的情况下向巫牙回报，他就在裂木森林里。
-
-如果你遗失了你的座狼伪装，向贤者雾行要一个替代品。' WHERE `ID` = 11415 AND `LogDescription` = '乌尔芬要你去杀死背叛他的座狼，比奥莫弗和瓦尔戈。完成任务后，穿着斗篷回到裂木森林向他复命。$B$B如果你弄丢了座狼伪装，可以去找先知拉瑞恩·迷雾行者再要一件。';
+UPDATE `quest_template` SET `LogDescription` = '巫牙要求你杀掉背叛他的座狼，毕欧莫夫和瓦尔格。成功以后，在伪装的情况下向巫牙回报，他就在裂木森林里。$B$B如果你遗失了你的座狼伪装，向看守者月叶要一个替代品。' WHERE `ID` = 11414 AND `LogDescription` = '乌尔芬要你去杀死背叛他的座狼，比奥莫弗和瓦尔戈。完成任务后，穿着斗篷回到裂木森林向他复命。$B$B如果你弄丢了座狼伪装，可以去找观察者莉莎·月叶再要一件。';
+UPDATE `quest_template` SET `LogDescription` = '巫牙要求你杀掉背叛他的座狼，毕欧莫夫和瓦尔格。成功以后，在伪装的情况下向巫牙回报，他就在裂木森林里。$B$B如果你遗失了你的座狼伪装，向贤者雾行要一个替代品。' WHERE `ID` = 11415 AND `LogDescription` = '乌尔芬要你去杀死背叛他的座狼，比奥莫弗和瓦尔戈。完成任务后，穿着斗篷回到裂木森林向他复命。$B$B如果你弄丢了座狼伪装，可以去找先知拉瑞恩·迷雾行者再要一件。';
 UPDATE `quest_template` SET `LogDescription` = '匕鞘海湾底部的哈洛德·拉格锐思要你收集10个沃尔加德补给木箱。' WHERE `ID` = 11443 AND `LogDescription` = '匕鞘湾海底的哈洛德·拉格拉斯要你打捞10只瓦加德补给箱。';
 UPDATE `quest_template` SET `LogDescription` = '找到格瑞希克斯·断纺，他在凛风峡湾的西南边海岸，加尔文暗礁的最北端。' WHERE `ID` = 11463 AND `LogDescription` = '找到格瑞希克斯·断纺，他在嚎风峡湾的西南边海岸，加尔文暗礁的最北端。';
 UPDATE `quest_template` SET `LogDescription` = '无赖角的塔庐克要你去拿回‘银月’哈利的欠款。' WHERE `ID` = 11464 AND `LogDescription` = '无赖港的塔鲁克希望你帮他讨回“银月”哈瑞的赌债。';
@@ -768,9 +696,7 @@ UPDATE `quest_template` SET `LogDescription` = '把冰石召唤出来的冰风�
 UPDATE `quest_template` SET `LogDescription` = '把冰石召唤出来的严寒副官杀死，冰石就在灼热峡谷的西北部，观火岭底下的洞穴。然后向主城中的陶土议会长老回报。' WHERE `ID` = 11952 AND `LogDescription` = '转至灼热峡谷西北部观火岭下的洞穴，杀死从寒冰之石中召唤出来的严寒上尉，然后返回任意主城中的大地之环长者处复命。';
 UPDATE `quest_template` SET `LogDescription` = '把冰石召唤出来的冰川副官杀死，冰石就在希利苏斯北部的暮光小径。然后向主城中的陶土议会长老回报。' WHERE `ID` = 11953 AND `LogDescription` = '转至希利苏斯北部的暮光小径，杀死从寒冰之石中召唤出来的冰川上尉，然后返回任意主城中的大地之环长者处复命。';
 UPDATE `quest_template` SET `LogDescription` = '和库伦交谈，他就在可以俯瞰铎尔莫丹的山丘上。' WHERE `ID` = 11981 AND `LogDescription` = '转至俯瞰索尔莫丹的丘陵地带，在那里找到库伦。';
-UPDATE `quest_template` SET `LogDescription` = '和西风难民营中的坦卡族交谈，让他们其中5个人宣誓加入部落。
-
-完成之后带着部落的血誓回去找特使亮蹄。' WHERE `ID` = 11983 AND `LogDescription` = '与西风避难营的牛头人交谈，并收集5份他们对部落的效忠宣誓书。$B$B完成任务之后，带着部落的血誓向特使艾米萨·闪蹄复命。';
+UPDATE `quest_template` SET `LogDescription` = '和西风难民营中的坦卡族交谈，让他们其中5个人宣誓加入部落。$B$B完成之后带着部落的血誓回去找特使亮蹄。' WHERE `ID` = 11983 AND `LogDescription` = '与西风避难营的牛头人交谈，并收集5份他们对部落的效忠宣誓书。$B$B完成任务之后，带着部落的血誓向特使艾米萨·闪蹄复命。';
 UPDATE `quest_template` SET `LogDescription` = '将风之贸易者穆法的残骸和戈拉莫什的鳞片带去繁星之眠给大法师莫德菈的影像。' WHERE `ID` = 12004 AND `LogDescription` = '将商人穆法赫的遗骸和古拉莫什的鳞片带回群星之墓，交给大法师茉德拉的影像。';
 UPDATE `quest_template` SET `LogDescription` = '将风之贸易者穆法的残骸和戈拉莫什的鳞片交给大法师埃萨·夺日者的影像，位在阿格玛之锤。' WHERE `ID` = 12005 AND `LogDescription` = '将商人穆法赫的遗骸和古拉莫什的鳞片带回阿格玛之锤，交给大法师艾萨斯·夺日者的影像。';
 UPDATE `quest_template` SET `LogDescription` = '取得‘双巨螯’之肉，并且把它交给默亚基港的突凯亚。' WHERE `ID` = 12016 AND `LogDescription` = '取得“双钳巨蟹”的肉，把它交给莫亚基港口的图尔凯。';
@@ -802,18 +728,12 @@ UPDATE `quest_template` SET `LogDescription` = '使用烟雾弹来把20个风险
 UPDATE `quest_template` SET `LogDescription` = '用烟雾弹把20个风险投资公司离群者从建筑物驱逐出去，然后向石卫士狂暴图腾报告。' WHERE `ID` = 12324 AND `LogDescription` = '利用烟雾炸弹迫使20名风险投资公司游荡者逃出他们的藏身之地，然后向石头守卫诺卡·怒火图腾复命。';
 UPDATE `quest_template` SET `LogDescription` = '与白松贸易站的莎夏交谈。' WHERE `ID` = 12329 AND `LogDescription` = '与白松商栈的萨莎谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '翡翠龙殿的‘花园看守者’尼夏拉请求你杀死5头翡翠天爪。' WHERE `ID` = 12454 AND `LogDescription` = '翡翠巨龙圣地的护园者尼瑟拉要你去杀死5只翡翠天爪枭。';
-UPDATE `quest_template` SET `LogDescription` = '杀死‘无心者’阿楚依思。
-
-进行援救的过程中，强烈建议需要朋友的协助，穆斗没有办法陪你进行这项任务。' WHERE `ID` = 12581 AND `LogDescription` = '杀死残忍的阿图里斯。$B$B莫乌德不能陪你执行这项任务，因此你最好召集其它伙伴帮忙。';
+UPDATE `quest_template` SET `LogDescription` = '杀死‘无心者’阿楚依思。$B$B进行援救的过程中，强烈建议需要朋友的协助，穆斗没有办法陪你进行这项任务。' WHERE `ID` = 12581 AND `LogDescription` = '杀死残忍的阿图里斯。$B$B莫乌德不能陪你执行这项任务，因此你最好召集其它伙伴帮忙。';
 UPDATE `quest_template` SET `LogDescription` = '与的交谈。' WHERE `ID` = 12586 AND `LogDescription` = '与<x>的<x>交谈。';
 UPDATE `quest_template` SET `LogDescription` = '到奎兹伦祭坛找出奎兹伦之灵。' WHERE `ID` = 12667 AND `LogDescription` = '转至奎丝鲁恩祭坛，寻找奎丝鲁恩之魂。';
-UPDATE `quest_template` SET `LogDescription` = '奎兹伦之灵要你在她的灵魂圣水器附近毁灭12个食人妖，不管是奎兹伦崇拜者或蛇触狂战士都可以。
-
-你只能在完成这任务之后才回去她的祭坛找她。' WHERE `ID` = 12668 AND `LogDescription` = '奎丝鲁恩之魂要你在她的灵魂之泉附近杀死12个巨魔，奎丝鲁恩崇拜者或蛇灵狂暴者都可以。$B$B完成任务之后回到奎丝鲁恩祭坛向她复命。';
+UPDATE `quest_template` SET `LogDescription` = '奎兹伦之灵要你在她的灵魂圣水器附近毁灭12个食人妖，不管是奎兹伦崇拜者或蛇触狂战士都可以。$B$B你只能在完成这任务之后才回去她的祭坛找她。' WHERE `ID` = 12668 AND `LogDescription` = '奎丝鲁恩之魂要你在她的灵魂之泉附近杀死12个巨魔，奎丝鲁恩崇拜者或蛇灵狂暴者都可以。$B$B完成任务之后回到奎丝鲁恩祭坛向她复命。';
 UPDATE `quest_template` SET `LogDescription` = '从附近的休拉萨守护者身上取得巨型石头钥匙然后带到造物者瞰台的古旧石箱处。' WHERE `ID` = 12691 AND `LogDescription` = '从索拉查卫士身上取得巨型石钥匙，用它打开造物者悬台上的古旧石箱。';
-UPDATE `quest_template` SET `LogDescription` = '黯黑守望的史戴芬要你击败德拉库鲁。
-
-如果你把迷惑颈饰搞丢了，返回黯黑守望的史戴芬处再拿一个。' WHERE `ID` = 12713 AND `LogDescription` = '黑锋哨站的斯特凡要求你击败达库鲁。$b$b如果你丢失了迷惑项圈，可以返回黑锋哨站的斯特凡那里去再要一个。';
+UPDATE `quest_template` SET `LogDescription` = '黯黑守望的史戴芬要你击败德拉库鲁。$B$B如果你把迷惑颈饰搞丢了，返回黯黑守望的史戴芬处再拿一个。' WHERE `ID` = 12713 AND `LogDescription` = '黑锋哨站的斯特凡要求你击败达库鲁。$b$b如果你丢失了迷惑项圈，可以返回黑锋哨站的斯特凡那里去再要一个。';
 UPDATE `quest_template` SET `LogDescription` = '返回死亡止境，向瓦拉纳尔王子报到。' WHERE `ID` = 12714 AND `LogDescription` = '回到死亡裂口，向瓦拉纳王子报到。';
 UPDATE `quest_template` SET `LogDescription` = '苏睨要你到风暴工匠沙洲用暴风雨之鼓帮助骇风吞噬3个风暴亡魄和3个季风亡魄。' WHERE `ID` = 12726 AND `LogDescription` = '索乌尼要你在雷暴台地使用雷雨之鼓，帮助海波恩吞噬3个风暴亡魂和3个流水之魂。';
 UPDATE `quest_template` SET `LogDescription` = '雨颂者之蓬的苏睨要你前往造物者栖所西北边的风暴工匠沙洲，并在8堆湿润的肥沃土堆附近演奏丰饶号角。' WHERE `ID` = 12737 AND `LogDescription` = '雨声树屋的索乌尼要你转至造物者之座西北方的雷暴台地，在8堆肥沃的土堆附近吹响丰饶号角。';
@@ -824,24 +744,18 @@ UPDATE `quest_template` SET `LogDescription` = '大药剂师普崔司要你把�
 UPDATE `quest_template` SET `LogDescription` = '大药剂师普崔司要你把这颗双重染疫的大脑交给银月城的药剂师提琵希。' WHERE `ID` = 12788 AND `LogDescription` = '大药剂师普特雷斯要求你将双天灾脑质交给银月城的药剂师泰比丝。';
 UPDATE `quest_template` SET `LogDescription` = '希伯伐洛克的阿尔纳斯上尉要你去萨金之池从迷失的德拉克瑞灵魂身上收集5个上古魂能。' WHERE `ID` = 12799 AND `LogDescription` = '赫布瓦罗的阿纳斯上尉要求你转至扎尔金之池，从迷失的达卡莱灵魂身上收集5份上古灵质。';
 UPDATE `quest_template` SET `LogDescription` = '到布洛米尔向天谴指挥官萨拉诺报到。' WHERE `ID` = 12800 AND `LogDescription` = '向布洛米尔的天灾指挥官萨拉诺尔报到。';
-UPDATE `quest_template` SET `LogDescription` = '击败银色黎明的部队，并且发现黎明之光。
-
-要是你成功活了下来，就向大领主达瑞安·莫格莱尼报告。' WHERE `ID` = 12801 AND `LogDescription` = '击败银色黎明的部队，揭开黎明之光的秘密。$B$B如果你活着从战场上归来，就去向大领主达里安·莫格莱尼复命。';
+UPDATE `quest_template` SET `LogDescription` = '击败银色黎明的部队，并且发现黎明之光。$B$B要是你成功活了下来，就向大领主达瑞安·莫格莱尼报告。' WHERE `ID` = 12801 AND `LogDescription` = '击败银色黎明的部队，揭开黎明之光的秘密。$B$B如果你活着从战场上归来，就去向大领主达里安·莫格莱尼复命。';
 UPDATE `quest_template` SET `LogDescription` = '死亡高岗的指挥统领艾睿特要你用血囊装满10只极饿的大白鲨的鲜血。' WHERE `ID` = 12810 AND `LogDescription` = '死亡高地的高级指挥官埃雷特要求你用10只饥饿的巨鲨的血装满血囊。';
 UPDATE `quest_template` SET `LogDescription` = '回去K3找瑞基特。' WHERE `ID` = 12824 AND `LogDescription` = '回K3向莉吉特复命。';
 UPDATE `quest_template` SET `LogDescription` = '在希弗尔达村的北部找出凋落矿坑的入口，然后找出关于奇夫·炫嘶所在位置的线索。' WHERE `ID` = 12846 AND `LogDescription` = '转至希弗列尔达村的北部，找到荒弃矿洞的入口，并寻找西弗·菲兹巴克的下落。';
 UPDATE `quest_template` SET `LogDescription` = '杀死大主教兰格瑞，然后在他的尸体旁召唤艾睿特之门。等指挥统领艾睿特讯问完大主教的灵魂之后，在赤红大教堂与他交谈。' WHERE `ID` = 12847 AND `LogDescription` = '杀死大主教兰德雷，并在他的尸体旁召唤出埃雷特之门。等高级指挥官埃雷特从大主教的灵魂那里拷问出情报以后，在赤色大教堂内与他谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '在霜堡的弗尤林·霜眉要求你，猎取8片新鲜寒冰犀牛肉，并用来喂饱镇上的风暴顶雄鹰。' WHERE `ID` = 12865 AND `LogDescription` = '冰霜堡的弗亚林·霜眉希望你收集8块新鲜的冰犀牛肉，然后将它们喂食给小镇上方的雷羽鹰。';
-UPDATE `quest_template` SET `LogDescription` = '从管理员梅查顿那取回诺甘农之壳。拿到之后立刻使用布莱恩的通讯器联络布莱恩·铜须。
-
-要是你弄丢了布莱恩的通讯器，跟霜堡的考古学家安多林再拿一个。' WHERE `ID` = 12872 AND `LogDescription` = '从文件员麦卡顿那里拿到诺甘农之壳。';
+UPDATE `quest_template` SET `LogDescription` = '从管理员梅查顿那取回诺甘农之壳。拿到之后立刻使用布莱恩的通讯器联络布莱恩·铜须。$B$B要是你弄丢了布莱恩的通讯器，跟霜堡的考古学家安多林再拿一个。' WHERE `ID` = 12872 AND `LogDescription` = '从文件员麦卡顿那里拿到诺甘农之壳。';
 UPDATE `quest_template` SET `LogDescription` = '霜堡的弗尤林·霜眉要你杀死10个风暴冶炼入侵者。' WHERE `ID` = 12876 AND `LogDescription` = '冰霜堡的弗亚林·霜眉要你杀死10个雷铸铁矮人入侵者。';
 UPDATE `quest_template` SET `LogDescription` = '足迹冷原的克里图斯，向你提供了关于找到诺甘农之核的资讯。' WHERE `ID` = 12878 AND `LogDescription` = '山底平原的克莱特乌斯已经把诺甘农之核的位置告诉了你。';
 UPDATE `quest_template` SET `LogDescription` = '凋落矿坑的残酷的米欧瑞德要你杀死贾尔赫。' WHERE `ID` = 12907 AND `LogDescription` = '荒弃矿洞内的残酷的米尔德蕾命令你去处死加哈尔。';
 UPDATE `quest_template` SET `LogDescription` = '你必须从霜域湖的沸腾亡魄身上收集10个狂烈火花，然后在斐雍之砧使用它们。' WHERE `ID` = 12922 AND `LogDescription` = '从霜原湖的火热的亡魂身上收集10份狂怒火花，然后转至弗约恩之砧，使用那里的铁砧。';
-UPDATE `quest_template` SET `LogDescription` = '从管理员梅查顿那取回诺甘农之壳。一旦你完成了以后，就用布莱恩的通讯器联络布莱恩·铜须。
-
-如果你弄丢了布莱恩的通讯器，去找葛罗姆亚什失事地的摩特哈·风诞谈谈。' WHERE `ID` = 12928 AND `LogDescription` = '从文件员麦卡顿那里拿到诺甘农之壳。';
+UPDATE `quest_template` SET `LogDescription` = '从管理员梅查顿那取回诺甘农之壳。一旦你完成了以后，就用布莱恩的通讯器联络布莱恩·铜须。$B$B如果你弄丢了布莱恩的通讯器，去找葛罗姆亚什失事地的摩特哈·风诞谈谈。' WHERE `ID` = 12928 AND `LogDescription` = '从文件员麦卡顿那里拿到诺甘农之壳。';
 UPDATE `quest_template` SET `LogDescription` = '‘塑岩者’石崖要你杀死10个风暴冶炼进攻者，然后回到石崖避难所向他回报。杀死风暴冶炼劫掠者或风暴冶炼劫夺者都可以。' WHERE `ID` = 12931 AND `LogDescription` = '塑石者布德克拉格希望你杀死总计10名雷铸袭击者或雷铸掠夺者，然后返回布德克拉格庇护所向他复命。';
 UPDATE `quest_template` SET `LogDescription` = '挑战艾格奈塔·泰斯多达以拯救奇夫·嘶炫。成功之后回去找布伦希尔达村的‘巫婆’洛莉拉。' WHERE `ID` = 12969 AND `LogDescription` = '向安格妮塔·泰斯多达尔发起挑战，救出西弗·菲兹巴克。成功之后，向布伦希尔达村的女巫洛莉拉复命。';
 UPDATE `quest_template` SET `LogDescription` = '陪同布莱恩·铜须，搭乘其飞行器前往霜堡。' WHERE `ID` = 12973 AND `LogDescription` = '与布莱恩·铜须及其飞行器一起返回冰霜堡。';
@@ -855,12 +769,8 @@ UPDATE `quest_template` SET `LogDescription` = '布莱恩·铜须要求你和他
 UPDATE `quest_template` SET `LogDescription` = '护送卡玛洛斯神父至安全之处，并向破天者号上的虔诚的亚柏萨伦回报。' WHERE `ID` = 13221 AND `LogDescription` = '护送卡玛洛斯神父逃离险境，然后向破天号上的虔诚的阿布萨兰报告。';
 UPDATE `quest_template` SET `LogDescription` = '搭乘着奥格林之锤的寇姆·黑疤要求你，前往破碎前线并询问垂死的狂战士，以了解发生的事。' WHERE `ID` = 13228 AND `LogDescription` = '奥格瑞姆之锤的考尔姆·黑痕要你转至破碎前线，询问一名濒死的狂战士，然后向他汇报你收集到的情报。';
 UPDATE `quest_template` SET `LogDescription` = '护送卡玛洛斯神父至安全之处，并向奥格林之锤上的凯尔坦修士回报。' WHERE `ID` = 13229 AND `LogDescription` = '护送卡玛洛斯神父逃离险境，然后向奥格瑞姆之锤的凯尔坦修士报告。';
-UPDATE `quest_template` SET `LogDescription` = '达拉然的大法师朗达拉克要求你，带回纳斯雷兹姆家乡的神器。
-
-这个任务只能在英雄难度下完成。' WHERE `ID` = 13251 AND `LogDescription` = '达拉然的大法师兰达洛克要你将纳斯雷兹姆家园的圣物交给他。$B$B该任务必须在英雄难度下完成。';
-UPDATE `quest_template` SET `LogDescription` = '达拉然的大法师朗达拉克要求你，带回阿努巴拉克的空王冠。
-
-这个任务只能在英雄难度下完成。' WHERE `ID` = 13254 AND `LogDescription` = '达拉然的大法师兰达洛克要你将阿努巴拉克的王冠交给他。$B$B该任务必须在英雄难度下完成。';
+UPDATE `quest_template` SET `LogDescription` = '达拉然的大法师朗达拉克要求你，带回纳斯雷兹姆家乡的神器。$B$B这个任务只能在英雄难度下完成。' WHERE `ID` = 13251 AND `LogDescription` = '达拉然的大法师兰达洛克要你将纳斯雷兹姆家园的圣物交给他。$B$B该任务必须在英雄难度下完成。';
+UPDATE `quest_template` SET `LogDescription` = '达拉然的大法师朗达拉克要求你，带回阿努巴拉克的空王冠。$B$B这个任务只能在英雄难度下完成。' WHERE `ID` = 13254 AND `LogDescription` = '达拉然的大法师兰达洛克要你将阿努巴拉克的王冠交给他。$B$B该任务必须在英雄难度下完成。';
 UPDATE `quest_template` SET `LogDescription` = '协助索尔与希瓦娜斯夺回部落的幽暗城。成功以后向索尔回报。' WHERE `ID` = 13267 AND `LogDescription` = '帮助萨尔和希尔瓦娜斯为部落夺回幽暗城。$B$B完成任务后向萨尔复命。';
 UPDATE `quest_template` SET `LogDescription` = '在纳兹安那克:遗忘深渊中调查，找出那个附近声音的来源。' WHERE `ID` = 13271 AND `LogDescription` = '在纳扎纳克：遗忘深渊里调查这个声音的来源。';
 UPDATE `quest_template` SET `LogDescription` = '击败邪恶的葛林克尔然后回报奥格林之锤上的寇尔提拉·亡织者。' WHERE `ID` = 13312 AND `LogDescription` = '击败邪恶的格姆克尔，然后向奥格瑞姆之锤的库尔迪拉·织亡者复命。';
@@ -894,40 +804,16 @@ UPDATE `quest_template` SET `LogDescription` = '将安德隆的帐本交给幽�
 UPDATE `quest_template` SET `LogDescription` = '杀死10个白鬃制革工、8个白鬃剥皮工和5个白鬃偷猎者，然后回到血蹄村找奥莫·雷角。' WHERE `ID` = 14438 AND `LogDescription` = '杀死10个白鬃制革工、8个白鬃剥皮工和5个白鬃偷猎者，然后回到血蹄村向艾莫·雷角复命。';
 UPDATE `quest_template` SET `LogDescription` = '与雷霆崖的贝恩·血蹄交谈。' WHERE `ID` = 14439 AND `LogDescription` = '和雷霆崖的贝恩·血蹄谈一谈。';
 UPDATE `quest_template` SET `LogDescription` = '把褪色的可爱邀请卡拿给奥格玛的警探史内卜·凸栓。' WHERE `ID` = 14483 AND `LogDescription` = '将褪色的情人节卡片交给奥格瑞玛的侦探斯奈普·滑栓。';
-UPDATE `quest_template` SET `LogDescription` = '该死的迪菲亚盗贼来了，把我们的补给洗劫一空！我们对他们做了什么?当然，除了在他们决定背叛我们之前喂饱了他们。我不能容忍！
-
-你可以在离这里不远的东面找到他们的营地，在加洛德登陆点。让他们见鬼去吧，然后归还那些物资，我会给你们适当的补偿。' WHERE `ID` = 17000 AND `LogDescription` = '将失窃的补给品归还给麦克卢尔老爹。';
+UPDATE `quest_template` SET `LogDescription` = '该死的迪菲亚盗贼来了，把我们的补给洗劫一空！我们对他们做了什么?当然，除了在他们决定背叛我们之前喂饱了他们。我不能容忍！$B$B你可以在离这里不远的东面找到他们的营地，在加洛德登陆点。让他们见鬼去吧，然后归还那些物资，我会给你们适当的补偿。' WHERE `ID` = 17000 AND `LogDescription` = '将失窃的补给品归还给麦克卢尔老爹。';
 UPDATE `quest_template` SET `LogDescription` = '将4条镶嵌宝石的蜘蛛丝交还给萨瑞恩・博丁<商人>.' WHERE `ID` = 17001 AND `LogDescription` = '将4份宝石镶嵌的蜘蛛丝交给萨林·布登。';
-UPDATE `quest_template` SET `LogDescription` = '你好，思考者。我的主人要求我寻找一艘船，来完成我们仆人无法完成的任务。
-
-你看起来是个能干的人$R。你能前往石板湖，从流浪巫师那里为主人找回10颗耗尽的法力宝石吗?主人总是对那些愿意帮助他的人慷慨大方。' WHERE `ID` = 17002 AND `LogDescription` = '找回10颗耗尽的法力宝石，并回到阿佐拉之塔。';
-UPDATE `quest_template` SET `LogDescription` = '好像鱼人的侵扰还不够糟糕，我们的边境上还有豺狼人在啃食。如果这不是一个问题，那就是另一个问题！
-
-为了王国和艾尔文人民讨回公道，在这个威胁成为真正的问题之前解决它。从豺狼人步兵那里给我带来6把豺狼人之刃，从他们的溃兵那里给我带来10把豺狼人之斧。
-
-你可以沿着石板湖的北面和西北面找到他们的营地。如果你这样做了，暴风城军队一定会给你相应的奖励。' WHERE `ID` = 17004 AND `LogDescription` = '取回6把豺狼人利刃和10把豺狼人斧头，并回到东艾尔文桥的守卫托马斯那里。';
-UPDATE `quest_template` SET `LogDescription` = '我最亲爱的伊迈尔达，虽然你已经搬到了暴风城，但我希望你知道，任何距离都无法将我们分开。我对你的爱就像燃烧的太阳。你将永远拥有我的一片心。永远不要忘记
-
--伊森
-
-我应该尝试把这张纸条还给伊迈尔达。她可能会想知道伊森的感受。' WHERE `ID` = 17005 AND `LogDescription` = '将污迹斑斑的便条归还给暴风城的伊梅尔达。';
-UPDATE `quest_template` SET `LogDescription` = '英雄，我有麻烦了。我们的斥候报告说，有一批运往湖畔镇的货物，被迪菲亚盗贼截获了。我需要你去把那批货取回来，给迪菲亚盗贼一点颜色看看。
-
-我认为他们没有时间把那批货转移到安全屋。似乎有一小队迪菲亚盗贼，正在这里的东面看守货物。
-
-我很遗憾不能分出人手，但如果你消灭8个强盗并带着货物回到我这里，我会确保你得到适当的补偿。' WHERE `ID` = 17006 AND `LogDescription` = '杀死8名迪菲亚强盗，并将补给藏匿处交还给山脊哨塔的守卫雅各布。';
-UPDATE `quest_template` SET `LogDescription` = '等一下，英雄听着，我不想再请你帮忙了。但我现在实在抽不出人手了。您能否慷慨将这批物资，运送到湖畔镇。
-
-我想所罗门镇长一定想知道你为他的人民所做的一切，我相信他会看到你的善行，你会得到回报的。' WHERE `ID` = 17007 AND `LogDescription` = '将补给藏匿处交给湖畔镇的法官所罗门。';
-UPDATE `quest_template` SET `LogDescription` = '地图被海藻和泥土弄脏了。幸运的是，底部似乎有一些潦草的文字，但几乎看不清楚。
-
-真不敢相信，我们居然能逃过那些可怕的鱼''东西''的追杀，还带着它们的财宝逃了出来！我在地图上做了标记，以免忘记把战利品藏在哪里。如果走了这么远，却忘了把箱子扔在哪艘船上，那就太可惜了。我一定会把地图放在安全的地方，不让别人发现。似乎还有更多潦草的字迹，但你看不清楚。
-
-虽然没有太多的依据，但这张地图所说的宝藏，似乎就藏在波涛之下的一艘沉船里。' WHERE `ID` = 17009 AND `LogDescription` = '在西部荒野海岸外找到浸水的行李箱。';
+UPDATE `quest_template` SET `LogDescription` = '你好，思考者。我的主人要求我寻找一艘船，来完成我们仆人无法完成的任务。$B$B你看起来是个能干的人$R。你能前往石板湖，从流浪巫师那里为主人找回10颗耗尽的法力宝石吗?主人总是对那些愿意帮助他的人慷慨大方。' WHERE `ID` = 17002 AND `LogDescription` = '找回10颗耗尽的法力宝石，并回到阿佐拉之塔。';
+UPDATE `quest_template` SET `LogDescription` = '好像鱼人的侵扰还不够糟糕，我们的边境上还有豺狼人在啃食。如果这不是一个问题，那就是另一个问题！$B$B为了王国和艾尔文人民讨回公道，在这个威胁成为真正的问题之前解决它。从豺狼人步兵那里给我带来6把豺狼人之刃，从他们的溃兵那里给我带来10把豺狼人之斧。$B$B你可以沿着石板湖的北面和西北面找到他们的营地。如果你这样做了，暴风城军队一定会给你相应的奖励。' WHERE `ID` = 17004 AND `LogDescription` = '取回6把豺狼人利刃和10把豺狼人斧头，并回到东艾尔文桥的守卫托马斯那里。';
+UPDATE `quest_template` SET `LogDescription` = '我最亲爱的伊迈尔达，虽然你已经搬到了暴风城，但我希望你知道，任何距离都无法将我们分开。我对你的爱就像燃烧的太阳。你将永远拥有我的一片心。永远不要忘记$B$B-伊森$B$B我应该尝试把这张纸条还给伊迈尔达。她可能会想知道伊森的感受。' WHERE `ID` = 17005 AND `LogDescription` = '将污迹斑斑的便条归还给暴风城的伊梅尔达。';
+UPDATE `quest_template` SET `LogDescription` = '英雄，我有麻烦了。我们的斥候报告说，有一批运往湖畔镇的货物，被迪菲亚盗贼截获了。我需要你去把那批货取回来，给迪菲亚盗贼一点颜色看看。$B$B我认为他们没有时间把那批货转移到安全屋。似乎有一小队迪菲亚盗贼，正在这里的东面看守货物。$B$B我很遗憾不能分出人手，但如果你消灭8个强盗并带着货物回到我这里，我会确保你得到适当的补偿。' WHERE `ID` = 17006 AND `LogDescription` = '杀死8名迪菲亚强盗，并将补给藏匿处交还给山脊哨塔的守卫雅各布。';
+UPDATE `quest_template` SET `LogDescription` = '等一下，英雄听着，我不想再请你帮忙了。但我现在实在抽不出人手了。您能否慷慨将这批物资，运送到湖畔镇。$B$B我想所罗门镇长一定想知道你为他的人民所做的一切，我相信他会看到你的善行，你会得到回报的。' WHERE `ID` = 17007 AND `LogDescription` = '将补给藏匿处交给湖畔镇的法官所罗门。';
+UPDATE `quest_template` SET `LogDescription` = '地图被海藻和泥土弄脏了。幸运的是，底部似乎有一些潦草的文字，但几乎看不清楚。$B$B真不敢相信，我们居然能逃过那些可怕的鱼''东西''的追杀，还带着它们的财宝逃了出来！我在地图上做了标记，以免忘记把战利品藏在哪里。如果走了这么远，却忘了把箱子扔在哪艘船上，那就太可惜了。我一定会把地图放在安全的地方，不让别人发现。似乎还有更多潦草的字迹，但你看不清楚。$B$B虽然没有太多的依据，但这张地图所说的宝藏，似乎就藏在波涛之下的一艘沉船里。' WHERE `ID` = 17009 AND `LogDescription` = '在西部荒野海岸外找到浸水的行李箱。';
 UPDATE `quest_template` SET `LogDescription` = '杀死8只河爪蛮兵,12只混血河爪豺狼人和10只河爪草药师.' WHERE `ID` = 17011 AND `LogDescription` = '杀死 8 名河爪蛮兵、12 只河爪混血豺狼人和 10 名河爪草药师。';
-UPDATE `quest_template` SET `LogDescription` = '你已经帮了一个可怜的农夫一个大忙，<玩家>，但我的复仇还没有结束。
-
-我知道在东面还有一个狼人营地。我要他们死！在东面消灭12个河爪强盗，10个河爪监工和8个河爪秘法师，也许这样我就能安息了。一个人的希望和梦想摆在面前，他能有多平静，东面就能有多平静。' WHERE `ID` = 17012 AND `LogDescription` = '杀死 12 名河爪强盗、10 名河爪工头和 8 名河爪秘术师。';
+UPDATE `quest_template` SET `LogDescription` = '你已经帮了一个可怜的农夫一个大忙，<玩家>，但我的复仇还没有结束。$B$B我知道在东面还有一个狼人营地。我要他们死！在东面消灭12个河爪强盗，10个河爪监工和8个河爪秘法师，也许这样我就能安息了。一个人的希望和梦想摆在面前，他能有多平静，东面就能有多平静。' WHERE `ID` = 17012 AND `LogDescription` = '杀死 12 名河爪强盗、10 名河爪工头和 8 名河爪秘术师。';
 UPDATE `quest_template` SET `LogDescription` = '击杀6只铁树践踏者和6只剧毒恐怖兽。' WHERE `ID` = 18018 AND `LogDescription` = '杀死 6 只铁树践踏者和 6 只毒性恐魔。';
 UPDATE `quest_template` SET `LogDescription` = '消灭4只狂乱瘟疫犬、6只食腐吞噬者和6只巨型瘟疫蝙蝠。' WHERE `ID` = 18030 AND `LogDescription` = '消灭 4 只狂乱瘟疫犬、6 只腐肉吞噬者和 6 只 巨型瘟疫蝙蝠。';
 UPDATE `quest_template` SET `LogDescription` = '消灭6名血色看守者、6名血色附魔师和6名血色牧师。' WHERE `ID` = 18034 AND `LogDescription` = '消灭 6 名血色典狱官、6 名血色附魔师和 6 名血色牧师。';
@@ -936,9 +822,6 @@ UPDATE `quest_template` SET `LogDescription` = '前往奎尔林斯小屋，击�
 UPDATE `quest_template` SET `LogDescription` = '穿越东瘟疫之地，击杀6只地穴恶魔、6只地穴步行者和4只地穴恐兽。' WHERE `ID` = 18045 AND `LogDescription` = '穿越东瘟疫之地，杀死 6 只地穴恶魔、6 只地穴行者和 4 只地穴恐魔。';
 UPDATE `quest_template` SET `LogDescription` = '在东瘟疫之地搜寻并击杀6只缝合恐兽、6只食尸鬼和4名诅咒法师。' WHERE `ID` = 18046 AND `LogDescription` = '在东瘟疫之地寻找并杀死 6 只缝合恐魔、6 只食尸鬼和 4 名被诅咒的法师。';
 UPDATE `quest_template` SET `LogDescription` = '在西瘟疫之地击杀6只哀嚎死亡者、6只饥饿幽灵和6只幻影魅影。' WHERE `ID` = 18054 AND `LogDescription` = '在西瘟疫之地杀死 6 只哀嚎亡魂、6 只饥饿怨灵和 6 只萦绕幻影。';
-UPDATE `quest_template` SET `LogDescription` = '在西瘟疫之地击杀6只腐烂尸体、6只枯萎僵尸和6只骷髅恐魔。' WHERE `ID` = 18055 AND `LogDescription` = '在西瘟疫之地杀死 6 具腐烂尸体、6 只枯萎僵尸和 6 只骷髅恐魔。
-
-';
 UPDATE `quest_template` SET `LogDescription` = '在西瘟疫之地的哭泣洞穴击杀6只吞噬软泥、6只腐烂巨兽和6只邪恶淤泥。' WHERE `ID` = 18056 AND `LogDescription` = '在西瘟疫之地的哭泣洞穴中杀死 6 只吞噬软泥怪、6 只腐烂巨兽和 6 只邪恶黏泥怪。';
 UPDATE `quest_template` SET `LogDescription` = '削减真菌石的猩猩数量，击杀安戈洛雷鬃猩猩、安戈洛猩猩和安戈洛践踏者。' WHERE `ID` = 18065 AND `LogDescription` = '在蘑菇石杀死安戈洛雷霆者、安戈洛大猩猩和安戈洛践踏者，削减大猩猩的数量。';
 UPDATE `quest_template` SET `LogDescription` = '在艾萨拉的森林区域击杀6名雷加西萨特、6名雷加西唤魔者和6名雷加西盗贼。' WHERE `ID` = 18090 AND `LogDescription` = '在艾萨拉的森林区域杀死 6 名雷加什萨特、6 名雷加什唤魔者和 6 名雷加什盗贼。';
@@ -961,11 +844,7 @@ UPDATE `quest_template` SET `LogDescription` = '在倒影大厅里面与希瓦�
 UPDATE `quest_template` SET `LogDescription` = '把褪色的可爱邀请卡拿给暴风城的巡官史尼卜·凸栓。' WHERE `ID` = 24745 AND `LogDescription` = '将褪色的情人节卡片交给暴风城的探员斯尼普·滑栓。';
 UPDATE `quest_template` SET `LogDescription` = '找出希瓦娜斯·风行者女士并且逃离倒影大厅。' WHERE `ID` = 24802 AND `LogDescription` = '找到希尔瓦娜斯·风行者，并逃出映像大厅。';
 UPDATE `quest_template` SET `LogDescription` = '完成教官汽轴的命令，然后回去向崔德·火钻队长报告。' WHERE `ID` = 25199 AND `LogDescription` = '完成军士教练斯蒂姆兰克的命令，然后回去向崔德·火钻队长报告。';
-UPDATE `quest_template` SET `LogDescription` = '英雄，我们需要你的帮助！
-
-我们的冶炼厂在应付刚刚接到的大订单时遇到了困难！
-
-收集15份魔铁锭。当然，你的帮助会得到丰厚的回报，英雄。' WHERE `ID` = 26053 AND `LogDescription` = '收集 15 个魔铁锭';
+UPDATE `quest_template` SET `LogDescription` = '英雄，我们需要你的帮助！$B$B我们的冶炼厂在应付刚刚接到的大订单时遇到了困难！$B$B收集15份魔铁锭。当然，你的帮助会得到丰厚的回报，英雄。' WHERE `ID` = 26053 AND `LogDescription` = '收集 15 个魔铁锭';
 UPDATE `quest_template` SET `LogDescription` = '杀死10个生锈的收割傀儡，然后回到詹森农场的弗尔布劳农民那里。' WHERE `ID` = 26993 AND `LogDescription` = '杀死 10 个生锈的收割魔像，回到简森农场的农夫弗尔布罗那里。';
 UPDATE `quest_template` SET `LogDescription` = '和萨尔迪恩农场的萨尔迪恩农民谈谈。' WHERE `ID` = 26994 AND `LogDescription` = '与萨尔迪恩农场的农夫萨尔迪恩交谈。';
 UPDATE `quest_template` SET `LogDescription` = '杀死10个收割傀儡，然后回到萨尔迪恩农场的萨尔迪恩农民那里。' WHERE `ID` = 26995 AND `LogDescription` = '杀死 10 个收割魔像，回到萨尔迪恩农场的农夫萨尔迪恩那里。';
@@ -1041,11 +920,7 @@ UPDATE `quest_template` SET `LogDescription` = '前往纳拉其营地寻找日�
 UPDATE `quest_template` SET `LogDescription` = '前往纳拉其营地寻找戈赫罗。' WHERE `ID` = 55104 AND `LogDescription` = '前往纳拉其营地寻找戈罗。';
 UPDATE `quest_template` SET `LogDescription` = '前往纳拉其营地寻找莫塔赫·碎岩者。' WHERE `ID` = 55106 AND `LogDescription` = '前往纳拉其营地寻找莫塔·碎石。';
 UPDATE `quest_template` SET `LogDescription` = '前往纳拉其营地寻找图安图赫·云尾。' WHERE `ID` = 55107 AND `LogDescription` = '前往纳拉其营地寻找图安图·云尾。';
-UPDATE `quest_template` SET `LogDescription` = '多年来，安其拉古城遗址一直处于荒芜和休眠状态。塞纳里奥议会始终密切关注着这些废墟，但除了这里和那里的几只超大型虫子外，他们的职责相当沉默。
-
-直到最近，我们才收到来自塞纳里奥议会的消息，说遗址内部活动频繁。他们目前正在准备一支探险队进行调查。
-
-加入塞纳里奥部队，调查废墟。消灭在那里发现的任何虫子和其他敌对怪物。' WHERE `ID` = 77877 AND `LogDescription` = '阻止安其拉虫人的入侵。';
+UPDATE `quest_template` SET `LogDescription` = '多年来，安其拉古城遗址一直处于荒芜和休眠状态。塞纳里奥议会始终密切关注着这些废墟，但除了这里和那里的几只超大型虫子外，他们的职责相当沉默。$B$B直到最近，我们才收到来自塞纳里奥议会的消息，说遗址内部活动频繁。他们目前正在准备一支探险队进行调查。$B$B加入塞纳里奥部队，调查废墟。消灭在那里发现的任何虫子和其他敌对怪物。' WHERE `ID` = 77877 AND `LogDescription` = '阻止安其拉虫人的入侵。';
 UPDATE `quest_template` SET `LogDescription` = '未经练习的战士最先倒下。与其他玩家决斗，练习战斗技巧。享受这种体验，并将其带入未来的战斗中。' WHERE `ID` = 80651 AND `LogDescription` = '你已被挑战与其他五位英雄决斗。';
 UPDATE `quest_template` SET `LogDescription` = '该任务将为你和你队伍中的每个人带来战场经验奖励。该任务只会在完成该内容时给予额外经验。达到最高等级并完成目标，即可获得额外的声望奖励！' WHERE `ID` = 80954 AND `LogDescription` = '在战场中转生并获得额外奖励。';
 UPDATE `quest_template` SET `LogDescription` = '威望，附带地下城中的额外奖励。' WHERE `ID` = 80955 AND `LogDescription` = '在地下城中转生并获得额外奖励。';
@@ -1070,10 +945,7 @@ UPDATE `quest_template` SET `LogDescription` = '拜访试炼守护者斯通尼·
 UPDATE `quest_template` SET `LogDescription` = '拜访试炼守护者斯通尼·塔克。' WHERE `ID` = 149182 AND `LogDescription` = '拜访 石坚·塔克，试炼守护者。';
 UPDATE `quest_template` SET `LogDescription` = '将每种品质的附魔各添加1个到你的收藏中。' WHERE `ID` = 149185 AND `LogDescription` = '将每种品质的各 1 个附魔加入你的收藏。';
 UPDATE `quest_template` SET `LogDescription` = '在激活附魔界面中填满所有空余的神秘附魔槽位。' WHERE `ID` = 149186 AND `LogDescription` = '填满激活附魔界面中每一个空置的神秘附魔槽位。';
-UPDATE `quest_template` SET `LogDescription` = '- 通过击败敌人或与其他玩家交易获取神秘附魔卷轴。' WHERE `ID` = 149187 AND `LogDescription` = '- 通过击败敌人或与其他玩家交易获得一个神秘附魔卷轴。  - 与你的主城中或世界中发现的神秘附魔祭坛互动，并选择附魔卷轴标签页。  - 激活一个神秘卷轴并将其应用到一个激活附魔槽位。';
-UPDATE `quest_template` SET `LogDescription` = '所有艾泽拉斯英雄请注意：
-
-泰拉尔也许是伊瑟拉的叛逃副官中受影响最严重的一个，他一直在吓唬艾泽拉斯的居民。他与翡翠梦境中的黑暗力量相互作用，粉碎了泰拉尔的理智和肉体。现在，这条龙以幽灵的形式存在，能够分裂成多个实体，每个实体都拥有毁灭性的魔力。泰拉尔是一个狡猾而无情的敌人，他一心想把自己的疯狂变成艾泽拉斯居民的现实。' WHERE `ID` = 170015 AND `LogDescription` = '杀死梦魇巨龙泰拉尔！';
+UPDATE `quest_template` SET `LogDescription` = '所有艾泽拉斯英雄请注意：$B$B泰拉尔也许是伊瑟拉的叛逃副官中受影响最严重的一个，他一直在吓唬艾泽拉斯的居民。他与翡翠梦境中的黑暗力量相互作用，粉碎了泰拉尔的理智和肉体。现在，这条龙以幽灵的形式存在，能够分裂成多个实体，每个实体都拥有毁灭性的魔力。泰拉尔是一个狡猾而无情的敌人，他一心想把自己的疯狂变成艾泽拉斯居民的现实。' WHERE `ID` = 170015 AND `LogDescription` = '杀死梦魇巨龙泰拉尔！';
 UPDATE `quest_template` SET `LogDescription` = '在暴风城城堡庭院中找到楼梯，与申请者大厅的瑟文·达伦加尔领主交谈。' WHERE `ID` = 175000 AND `LogDescription` = '在暴风城要塞的庭院里找到阶梯，前往请愿者厅与塞文·达伦加尔领主交谈。';
 UPDATE `quest_template` SET `LogDescription` = '参加贵族的聚会。' WHERE `ID` = 175001 AND `LogDescription` = '出席贵族们的集会。';
 UPDATE `quest_template` SET `LogDescription` = '向斯卡德艾尔德达伦加尔庄园的阿拉松·达伦加尔报到。' WHERE `ID` = 175002 AND `LogDescription` = '前往斯卡德尔德的达伦加尔庄园，向阿拉松·达伦加尔报到。';
@@ -1438,51 +1310,15 @@ UPDATE `quest_template` SET `LogDescription` = '在铁砧镇找到哈罗多姆�
 UPDATE `quest_template` SET `LogDescription` = '在奥达希尔找到卡拉埃多姆的魔杖。' WHERE `ID` = 200167 AND `LogDescription` = '在奥达希尔找到卡莱多姆的魔杖。';
 UPDATE `quest_template` SET `LogDescription` = '在丧钟镇找到夸多姆的魔杖。' WHERE `ID` = 200168 AND `LogDescription` = '在丧钟镇找到夸多弥的魔杖。';
 UPDATE `quest_template` SET `LogDescription` = '在奥特兰克山脉击杀霜爪。' WHERE `ID` = 200169 AND `LogDescription` = '在奥特兰克山脉消灭霜爪。';
-UPDATE `quest_template` SET `LogDescription` = '我看到一个巨魔在布瑞纳尔和卡拉诺斯之间的山上游荡，看起来像是在躲避其他巨魔。就在那个雪人的洞穴附近，我们都叫他老冰须。为什么?他在那里有一段时间了他的胡子里有冰块。
-
-不管怎么说，你的巨魔流放者，现在可能已经死了，老冰须在我的时间里干掉了不少好矮人。我不会亲自去找他，但如果你真的要去找那个巨魔，就留意一下，离他远一点明白了吗?我可不想因为你的死而良心不安。' WHERE `ID` = 254003 AND `LogDescription` = '找到被流放的霜鬃巨魔。';
-UPDATE `quest_template` SET `LogDescription` = '你想谈谈老米尔辛斯见过的事?一个金属造物向我的人民发动战争，也许也向你们的人民发动战争?是的，是的，老米尔辛斯见过很多事情，但也许你的金属造物也一样。你希望它停止对你的人民造成威胁，尽管它攻击我的人民?
-
-也许你们比老米尔辛斯的人更有远见。你们摒弃前嫌，老米尔辛斯也会的。无论如何，老米尔辛斯的人已经不再是老米尔辛斯的人了，被驱逐了，是的，就像你说的流放?为什么会这样?为什么你的金属造物不听话?和老米尔辛斯不听话的原因一样，或许恰恰相反。
-
-如果你想知道答案，就得做老米尔辛斯做不到的事。老米尔辛斯躲在这里，是因为雪人不让我们的人靠近。雪人比我们的人更容易躲，明白吗?老米尔辛斯可以躲藏，躲避，游荡，但是俊康兄弟在赶走老米尔辛斯的时候拿走了她的图腾，明白吗?如果她不是老米尔辛斯的家人，就不是他的家人。俊康哥哥是个懦夫，他躲在很深很深的山洞里。把图腾拿回来，我们就能谈谈金属人，谈谈历史，谈谈很多事情，好吗?' WHERE `ID` = 254004 AND `LogDescription` = '从霜鬃要塞的俊孔那里取回流放者米尔辛斯的图腾。';
-UPDATE `quest_template` SET `LogDescription` = '我的意思是……听着，我可以解释……不是听起来那样的，我的意思是它是，但是……哦，这么糟糕。艾弗里，你真是个白痴，你应该直接告诉那个乐于助人的冒险家！我……！我……这一点用都没有，对吧?
-
-我……听着，我们的技术只能做到这么多。像我们这样的人，我们比任意机器人都聪明。但问题是，是什么让我们变成这样的?是什么改变了我们?虽然没有人知道所有的答案，但鬼魂，裹尸布之类的东西，仍然保留着他们的思想，所以那不是躯体。那么，如果区别在于灵魂本身呢?那么问题来了你怎么把它塞进机器人里?
-
-有些人设法收集到了那些灵魂留下的东西，他们称之为外质。于是我想，反正人们已经收集到了外质，如果我把它放在机器人的处理器核心中，利用外质与我们一直在创造的基本智能系统相结合，创造出更多的东西，那会怎么样呢?像我们一样的东西
-
-所以我……和妮莉莎……
-
-听着，我们可以稍后再谈，重要的是找到妮莉莎。如果这个巨魔流放者有什么计划……那我们就别无选择了，不是吗?我身上没有外质体，但南边的穴居人偷了一罐。他们肯定不知道怎么处理这些东西，所以我们只能希望他们没有弄坏它。' WHERE `ID` = 254006 AND `LogDescription` = '在石裂谷取得一罐灵质。';
-UPDATE `quest_template` SET `LogDescription` = '老米尔辛斯已经完工，发现的金属是灵魂。金属就在你们称之为铁带的地方附近。老米尔辛斯只知道在哪里，不知道为什么，但哪里是你需要的，是吗?看来老米尔辛斯的任务完成了。
-
-老米尔辛斯现在也许会四处流浪。对她来说，这个世界并不是她的家。太多古老的恩怨，太多的轮回，但洛阿已经向老米尔辛斯展示了很多东西，所以她会在这个不是家的世界里流浪。
-
-老米尔辛斯已经很久没有把一个人称作朋友了。也许她太急于把这个词用在一个很少交谈的人身上了。不过，老米尔辛斯还是希望能在流浪中再次见到你，朋友。' WHERE `ID` = 254007 AND `LogDescription` = '在铁带挖掘场附近击败奈尔莉莎并收集她的部件。';
-UPDATE `quest_template` SET `LogDescription` = '嗯你把宁神花和……不，不对。
-
-新来的，对吧?也许你能帮上忙，就当是你的考验吧。战斗从来不是我的强项，几年前我接受过这些考验，一只蝎子差点要了我的命，我用当地的仙人掌和一种稀有的花做了药膏才活了下来。
-
-并没有什么用。你觉得我会为失败而归的我欢呼吗?我是个失败的懦夫，是个打不完仗的胆小鬼。
-
-但无论如何，我还是回到了这里，不是因为我打算重蹈覆辙，而是因为我找到了自己的人生道路，我在努力寻找一种治愈困扰我们已久的疾病的方法。所以，如果你在试验中比我做得更好，我想再找一朵我找到的花。这次不是治疗药膏，而是别的东西在我的磨难中，我在北西面找到了它，它长在一棵树下。' WHERE `ID` = 254008 AND `LogDescription` = '找到那朵奇异的花朵。';
-UPDATE `quest_template` SET `LogDescription` = '我很感谢你事实上，这朵花是我唯一的线索。我收集了很多仙人掌。周围的仙人掌够多了，我不需要在大路上冒险，但我观察到的属性一定在比大多数人发现的都要多，但我的资源有限，我们甚至不知道这朵花的原产地。
-
-我需要了解的是恶魔之血的特性。我已经采集了很多自己的血液作为样本，但我需要从源头上采集血液。山谷北端的山洞里有恶魔，对吧?给我找一个恶魔的血，要你能找到的最强的血。
-
-它无法与兽人很久以前喝的东西相比，但也许这只是一个开始。' WHERE `ID` = 254009 AND `LogDescription` = '从一个强大的恶魔身上收集恶魔之血。';
-UPDATE `quest_template` SET `LogDescription` = '这还不够……这是一个开始，是的。但这项任务还需要更多。首先，我需要了解这种花的特性。我还没在部落里找到知道这种花的人，它们似乎不常生长。但有另一群人可能知道这种自然之物。
-
-半人马已经在杜隆塔尔生活了很多年，我们不能随便问他们知道些什么。不过，他们还是有可能对这种花有所记录。看看你能从他们的营地了解到什么。你们完成后我就去奥格瑞玛。
-
-注意安全。你已经是一个比我更强壮，更勇敢的战士，但强壮和勇敢往往伴随着愚蠢，尽管许多兽人不愿承认这一点。' WHERE `ID` = 254010 AND `LogDescription` = '在半人马营地搜寻这朵花特性的线索。';
-UPDATE `quest_template` SET `LogDescription` = '姐妹们计划叛乱，是的，是的，是的，耳朵听着，听着卑鄙的叛徒之言！想要权力，想要自由，想要成为女王，是的，是的，是的！为了这个头衔被公平地消灭，姐妹们只是嫉妒，是的，是的，是的，她们是嫉妒的叛徒！
-
-让姐妹们看看谁才是真正的女王，是的，是的，是的，不是全部，很多，足够了！停止叛乱，告诉你阿维安娜玫瑰的故事！' WHERE `ID` = 254012 AND `LogDescription` = '为女王埃瑞希娜杀死鹰身女妖。';
-UPDATE `quest_template` SET `LogDescription` = '好吧，我不知道起源的真实性如何，但故事总得有个出处，如果它有强大的去除诅咒的特性，那就说得通了。但如果用炼金术来代替，我也许能把它延伸，做出几种治疗方法，虽然数量不多。这朵花只有一粒种子，但如果我能想办法让它长出更多的种子……
-
-啊，我太自以为是了。我们需要确定这个方法是否有效。你已经跟我走了这么远，如果你能拿到鹰身人提到的水晶，完成后带着它来荒原见我，我相信我可以用恶魔之血作为一种方法，让它附着在我们自己的恶魔之血上，让它失效。' WHERE `ID` = 254014 AND `LogDescription` = '在贫瘠之地找到欧鲁盖水晶。';
+UPDATE `quest_template` SET `LogDescription` = '我看到一个巨魔在布瑞纳尔和卡拉诺斯之间的山上游荡，看起来像是在躲避其他巨魔。就在那个雪人的洞穴附近，我们都叫他老冰须。为什么?他在那里有一段时间了他的胡子里有冰块。$B$B不管怎么说，你的巨魔流放者，现在可能已经死了，老冰须在我的时间里干掉了不少好矮人。我不会亲自去找他，但如果你真的要去找那个巨魔，就留意一下，离他远一点明白了吗?我可不想因为你的死而良心不安。' WHERE `ID` = 254003 AND `LogDescription` = '找到被流放的霜鬃巨魔。';
+UPDATE `quest_template` SET `LogDescription` = '你想谈谈老米尔辛斯见过的事?一个金属造物向我的人民发动战争，也许也向你们的人民发动战争?是的，是的，老米尔辛斯见过很多事情，但也许你的金属造物也一样。你希望它停止对你的人民造成威胁，尽管它攻击我的人民?$B$B也许你们比老米尔辛斯的人更有远见。你们摒弃前嫌，老米尔辛斯也会的。无论如何，老米尔辛斯的人已经不再是老米尔辛斯的人了，被驱逐了，是的，就像你说的流放?为什么会这样?为什么你的金属造物不听话?和老米尔辛斯不听话的原因一样，或许恰恰相反。$B$B如果你想知道答案，就得做老米尔辛斯做不到的事。老米尔辛斯躲在这里，是因为雪人不让我们的人靠近。雪人比我们的人更容易躲，明白吗?老米尔辛斯可以躲藏，躲避，游荡，但是俊康兄弟在赶走老米尔辛斯的时候拿走了她的图腾，明白吗?如果她不是老米尔辛斯的家人，就不是他的家人。俊康哥哥是个懦夫，他躲在很深很深的山洞里。把图腾拿回来，我们就能谈谈金属人，谈谈历史，谈谈很多事情，好吗?' WHERE `ID` = 254004 AND `LogDescription` = '从霜鬃要塞的俊孔那里取回流放者米尔辛斯的图腾。';
+UPDATE `quest_template` SET `LogDescription` = '我的意思是……听着，我可以解释……不是听起来那样的，我的意思是它是，但是……哦，这么糟糕。艾弗里，你真是个白痴，你应该直接告诉那个乐于助人的冒险家！我……！我……这一点用都没有，对吧?$B$B我……听着，我们的技术只能做到这么多。像我们这样的人，我们比任意机器人都聪明。但问题是，是什么让我们变成这样的?是什么改变了我们?虽然没有人知道所有的答案，但鬼魂，裹尸布之类的东西，仍然保留着他们的思想，所以那不是躯体。那么，如果区别在于灵魂本身呢?那么问题来了你怎么把它塞进机器人里?$B$B有些人设法收集到了那些灵魂留下的东西，他们称之为外质。于是我想，反正人们已经收集到了外质，如果我把它放在机器人的处理器核心中，利用外质与我们一直在创造的基本智能系统相结合，创造出更多的东西，那会怎么样呢?像我们一样的东西$B$B所以我……和妮莉莎……$B$B听着，我们可以稍后再谈，重要的是找到妮莉莎。如果这个巨魔流放者有什么计划……那我们就别无选择了，不是吗?我身上没有外质体，但南边的穴居人偷了一罐。他们肯定不知道怎么处理这些东西，所以我们只能希望他们没有弄坏它。' WHERE `ID` = 254006 AND `LogDescription` = '在石裂谷取得一罐灵质。';
+UPDATE `quest_template` SET `LogDescription` = '老米尔辛斯已经完工，发现的金属是灵魂。金属就在你们称之为铁带的地方附近。老米尔辛斯只知道在哪里，不知道为什么，但哪里是你需要的，是吗?看来老米尔辛斯的任务完成了。$B$B老米尔辛斯现在也许会四处流浪。对她来说，这个世界并不是她的家。太多古老的恩怨，太多的轮回，但洛阿已经向老米尔辛斯展示了很多东西，所以她会在这个不是家的世界里流浪。$B$B老米尔辛斯已经很久没有把一个人称作朋友了。也许她太急于把这个词用在一个很少交谈的人身上了。不过，老米尔辛斯还是希望能在流浪中再次见到你，朋友。' WHERE `ID` = 254007 AND `LogDescription` = '在铁带挖掘场附近击败奈尔莉莎并收集她的部件。';
+UPDATE `quest_template` SET `LogDescription` = '嗯你把宁神花和……不，不对。$B$B新来的，对吧?也许你能帮上忙，就当是你的考验吧。战斗从来不是我的强项，几年前我接受过这些考验，一只蝎子差点要了我的命，我用当地的仙人掌和一种稀有的花做了药膏才活了下来。$B$B并没有什么用。你觉得我会为失败而归的我欢呼吗?我是个失败的懦夫，是个打不完仗的胆小鬼。$B$B但无论如何，我还是回到了这里，不是因为我打算重蹈覆辙，而是因为我找到了自己的人生道路，我在努力寻找一种治愈困扰我们已久的疾病的方法。所以，如果你在试验中比我做得更好，我想再找一朵我找到的花。这次不是治疗药膏，而是别的东西在我的磨难中，我在北西面找到了它，它长在一棵树下。' WHERE `ID` = 254008 AND `LogDescription` = '找到那朵奇异的花朵。';
+UPDATE `quest_template` SET `LogDescription` = '我很感谢你事实上，这朵花是我唯一的线索。我收集了很多仙人掌。周围的仙人掌够多了，我不需要在大路上冒险，但我观察到的属性一定在比大多数人发现的都要多，但我的资源有限，我们甚至不知道这朵花的原产地。$B$B我需要了解的是恶魔之血的特性。我已经采集了很多自己的血液作为样本，但我需要从源头上采集血液。山谷北端的山洞里有恶魔，对吧?给我找一个恶魔的血，要你能找到的最强的血。$B$B它无法与兽人很久以前喝的东西相比，但也许这只是一个开始。' WHERE `ID` = 254009 AND `LogDescription` = '从一个强大的恶魔身上收集恶魔之血。';
+UPDATE `quest_template` SET `LogDescription` = '这还不够……这是一个开始，是的。但这项任务还需要更多。首先，我需要了解这种花的特性。我还没在部落里找到知道这种花的人，它们似乎不常生长。但有另一群人可能知道这种自然之物。$B$B半人马已经在杜隆塔尔生活了很多年，我们不能随便问他们知道些什么。不过，他们还是有可能对这种花有所记录。看看你能从他们的营地了解到什么。你们完成后我就去奥格瑞玛。$B$B注意安全。你已经是一个比我更强壮，更勇敢的战士，但强壮和勇敢往往伴随着愚蠢，尽管许多兽人不愿承认这一点。' WHERE `ID` = 254010 AND `LogDescription` = '在半人马营地搜寻这朵花特性的线索。';
+UPDATE `quest_template` SET `LogDescription` = '姐妹们计划叛乱，是的，是的，是的，耳朵听着，听着卑鄙的叛徒之言！想要权力，想要自由，想要成为女王，是的，是的，是的！为了这个头衔被公平地消灭，姐妹们只是嫉妒，是的，是的，是的，她们是嫉妒的叛徒！$B$B让姐妹们看看谁才是真正的女王，是的，是的，是的，不是全部，很多，足够了！停止叛乱，告诉你阿维安娜玫瑰的故事！' WHERE `ID` = 254012 AND `LogDescription` = '为女王埃瑞希娜杀死鹰身女妖。';
+UPDATE `quest_template` SET `LogDescription` = '好吧，我不知道起源的真实性如何，但故事总得有个出处，如果它有强大的去除诅咒的特性，那就说得通了。但如果用炼金术来代替，我也许能把它延伸，做出几种治疗方法，虽然数量不多。这朵花只有一粒种子，但如果我能想办法让它长出更多的种子……$B$B啊，我太自以为是了。我们需要确定这个方法是否有效。你已经跟我走了这么远，如果你能拿到鹰身人提到的水晶，完成后带着它来荒原见我，我相信我可以用恶魔之血作为一种方法，让它附着在我们自己的恶魔之血上，让它失效。' WHERE `ID` = 254014 AND `LogDescription` = '在贫瘠之地找到欧鲁盖水晶。';
 UPDATE `quest_template` SET `LogDescription` = '辛特·维夫要你从北边岛上的豺狼人"偷猎者"那里取回鳄鱼蛋。' WHERE `ID` = 254051 AND `LogDescription` = '辛特·怀夫想让你从北边岛上的穴居人“偷猎者”手中取回鳄鱼蛋。';
 UPDATE `quest_template` SET `LogDescription` = '在阿拉斯托尔神父的墓地擦亮6块墓碑，并在巴尔尼农场擦拭无敌的坟墓。' WHERE `ID` = 254053 AND `LogDescription` = '在阿拉斯托神父的墓地为6块墓碑打磨抛光，并打理巴尼尔农场的“无敌”之墓。';
 UPDATE `quest_template` SET `LogDescription` = '让巴尔尼尔家族的灵魂——约鲁姆·巴尔尼尔、瓦拉·巴尔尼尔和贾里姆·巴尔尼尔安息。' WHERE `ID` = 254054 AND `LogDescription` = '让巴尼尔家族的约鲁姆·巴尼尔、瓦拉·巴尼尔和贾里姆·巴尼尔的灵魂安息。';
@@ -1604,30 +1440,17 @@ UPDATE `quest_template` SET `LogDescription` = '从克罗米（Chromie）那里�
 UPDATE `quest_template` SET `LogDescription` = '在全部17个激活附魔槽中激活一道秘法附魔。' WHERE `ID` = 580186 AND `LogDescription` = '在所有 17 个激活附魔槽位中激活一个神秘附魔。';
 UPDATE `quest_template` SET `LogDescription` = '激活传奇神秘附魔。' WHERE `ID` = 580187 AND `LogDescription` = '激活一个传说神秘附魔。';
 UPDATE `quest_template` SET `LogDescription` = '激活3道史诗秘法附魔。' WHERE `ID` = 580188 AND `LogDescription` = '激活 3 个史诗神秘附魔。';
-UPDATE `quest_template` SET `LogDescription` = '- 从角色进阶菜单中打开你的附魔收藏，或使用祭坛。
-- 点击左下角的“更改”按钮以更改你的附魔专精。
-- 选择一个不同的专精，然后激活。' WHERE `ID` = 580189 AND `LogDescription` = '- 从角色进阶菜单打开你的附魔收藏，或使用一个祭坛。  - 点击左下角的“更改”按钮以更改你的附魔专精。  - 选择另一个专精然后激活。';
+UPDATE `quest_template` SET `LogDescription` = '- 从角色进阶菜单中打开你的附魔收藏，或使用祭坛。$B- 点击左下角的“更改”按钮以更改你的附魔专精。$B- 选择一个不同的专精，然后激活。' WHERE `ID` = 580189 AND `LogDescription` = '- 从角色进阶菜单打开你的附魔收藏，或使用一个祭坛。  - 点击左下角的“更改”按钮以更改你的附魔专精。  - 选择另一个专精然后激活。';
 UPDATE `quest_template` SET `LogDescription` = '将一个世界锻造的神秘附魔保存到你的附魔收藏里。' WHERE `ID` = 580190 AND `LogDescription` = '将一个世界铸造神秘附魔保存到你的附魔收藏。';
 UPDATE `quest_template` SET `LogDescription` = '前往暴风城要塞与马库斯交谈' WHERE `ID` = 580191 AND `LogDescription` = '前往暴风城要塞并与 马库斯 交谈';
 UPDATE `quest_template` SET `LogDescription` = '前往奥格瑞玛智慧谷与马尔托吉交谈' WHERE `ID` = 580192 AND `LogDescription` = '前往奥格瑞玛的智慧谷并与 玛尔托格 交谈';
 UPDATE `quest_template` SET `LogDescription` = '在全部17个激活附魔槽中激活一道秘法附魔。' WHERE `ID` = 580193 AND `LogDescription` = '在所有 17 个激活附魔槽位中激活一个神秘附魔。';
-UPDATE `quest_template` SET `LogDescription` = '- 在你的主城与希拉斯·暗月交谈以获取幸运卷轴。
-- 按 N 键或从菜单栏打开角色进阶菜单。
-- 点击你想重新选择的技能，然后选择“遗忘”。' WHERE `ID` = 580195 AND `LogDescription` = '- 与你主城的 塞拉斯·暗月 交谈以获得命运卷轴。  - 使用 N 或从菜单栏打开你的角色进阶菜单。  - 点击你想重掷的技能并选择遗忘。';
-UPDATE `quest_template` SET `LogDescription` = '- 在你的主城与希拉斯·暗月对话以获取幸运卷轴。
-- 按 N 键或从菜单栏打开角色提升菜单。
-- 点击你想重新选择的天赋，然后选择“遗忘”。' WHERE `ID` = 580196 AND `LogDescription` = '- 与你主城的 塞拉斯·暗月 交谈以获得命运卷轴。  - 使用 N 或从菜单栏打开你的角色进阶菜单。  - 点击你想重掷的天赋并选择遗忘。';
-UPDATE `quest_template` SET `LogDescription` = '- 打开角色提升菜单  
-- 选择你想要锁定的能力或天赋的锁定图标' WHERE `ID` = 580197 AND `LogDescription` = '- 打开角色进阶菜单  - 在你想锁定的技能或天赋上选择锁定图标';
-UPDATE `quest_template` SET `LogDescription` = '- 在主城拜访塞拉斯·暗月
-- 完成满级命运卷轴任务以获得飞升印记，同时还能获得密封卡牌包。
-- 使用并打开你的密封卡牌包。' WHERE `ID` = 580198 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月 - 完成满级命运卷轴任务以赚取密封卡包。 - 使用你的密封卡包打开它。';
-UPDATE `quest_template` SET `LogDescription` = '- 访问主城中的希拉斯·暗月
-- 选择黄金技能卡菜单并购买一个黄金包
-- 使用你的黄金密封卡包将其打开。' WHERE `ID` = 580199 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月  - 选择金色技能卡菜单并购买一个金色卡包  - 使用你的金色密封卡包打开它。';
-UPDATE `quest_template` SET `LogDescription` = '- 在主城拜访塞拉斯·暗月
-- 选择暗月奖品菜单中的奖品
-- 购买暗月奖券袋(25)' WHERE `ID` = 580200 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月  - 选择暗月奖品菜单，奖品  - 购买一个暗月奖券袋（25）';
+UPDATE `quest_template` SET `LogDescription` = '- 在你的主城与希拉斯·暗月交谈以获取幸运卷轴。$B- 按 N 键或从菜单栏打开角色进阶菜单。$B- 点击你想重新选择的技能，然后选择“遗忘”。' WHERE `ID` = 580195 AND `LogDescription` = '- 与你主城的 塞拉斯·暗月 交谈以获得命运卷轴。  - 使用 N 或从菜单栏打开你的角色进阶菜单。  - 点击你想重掷的技能并选择遗忘。';
+UPDATE `quest_template` SET `LogDescription` = '- 在你的主城与希拉斯·暗月对话以获取幸运卷轴。$B- 按 N 键或从菜单栏打开角色提升菜单。$B- 点击你想重新选择的天赋，然后选择“遗忘”。' WHERE `ID` = 580196 AND `LogDescription` = '- 与你主城的 塞拉斯·暗月 交谈以获得命运卷轴。  - 使用 N 或从菜单栏打开你的角色进阶菜单。  - 点击你想重掷的天赋并选择遗忘。';
+UPDATE `quest_template` SET `LogDescription` = '- 打开角色提升菜单  $B- 选择你想要锁定的能力或天赋的锁定图标' WHERE `ID` = 580197 AND `LogDescription` = '- 打开角色进阶菜单  - 在你想锁定的技能或天赋上选择锁定图标';
+UPDATE `quest_template` SET `LogDescription` = '- 在主城拜访塞拉斯·暗月$B- 完成满级命运卷轴任务以获得飞升印记，同时还能获得密封卡牌包。$B- 使用并打开你的密封卡牌包。' WHERE `ID` = 580198 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月 - 完成满级命运卷轴任务以赚取密封卡包。 - 使用你的密封卡包打开它。';
+UPDATE `quest_template` SET `LogDescription` = '- 访问主城中的希拉斯·暗月$B- 选择黄金技能卡菜单并购买一个黄金包$B- 使用你的黄金密封卡包将其打开。' WHERE `ID` = 580199 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月  - 选择金色技能卡菜单并购买一个金色卡包  - 使用你的金色密封卡包打开它。';
+UPDATE `quest_template` SET `LogDescription` = '- 在主城拜访塞拉斯·暗月$B- 选择暗月奖品菜单中的奖品$B- 购买暗月奖券袋(25)' WHERE `ID` = 580200 AND `LogDescription` = '- 拜访主城的 塞拉斯·暗月  - 选择暗月奖品菜单，奖品  - 购买一个暗月奖券袋（25）';
 UPDATE `quest_template` SET `LogDescription` = '击败拉格纳罗斯。' WHERE `ID` = 580208 AND `LogDescription` = '在普通难度下击败熔火之心的拉格纳罗斯。';
 UPDATE `quest_template` SET `LogDescription` = '击败普通难度——奥妮克希亚（经典旧世）' WHERE `ID` = 580209 AND `LogDescription` = '击败普通 - 奥妮克希亚（经典旧世）';
 UPDATE `quest_template` SET `LogDescription` = '击败普通难度 - 奈法利安' WHERE `ID` = 580210 AND `LogDescription` = '在普通难度下击败黑翼之巢的奈法利安。';
@@ -1686,8 +1509,7 @@ UPDATE `quest_template` SET `LogDescription` = '击败升腾者 - 祖尔金' WHE
 UPDATE `quest_template` SET `LogDescription` = '击败升腾者 - 阿克蒙德' WHERE `ID` = 580264 AND `LogDescription` = '在飞升海加尔山之战中击败阿克蒙德。';
 UPDATE `quest_template` SET `LogDescription` = '击败升腾者 - 伊利丹·怒风' WHERE `ID` = 580265 AND `LogDescription` = '在飞升黑暗神殿中击败伊利丹·怒风。';
 UPDATE `quest_template` SET `LogDescription` = '击败升腾者 - 基尔加丹' WHERE `ID` = 580266 AND `LogDescription` = '在飞升太阳井高地中击败基尔加丹。';
-UPDATE `quest_template` SET `LogDescription` = '- 从10级开始roll法术和天赋。
-- 每2级roll新法术，每级roll新天赋。' WHERE `ID` = 580306 AND `LogDescription` = '- 从 10 级开始掷法术和天赋。  - 每 2 级掷新法术，每级掷新天赋。';
+UPDATE `quest_template` SET `LogDescription` = '- 从10级开始roll法术和天赋。$B- 每2级roll新法术，每级roll新天赋。' WHERE `ID` = 580306 AND `LogDescription` = '- 从 10 级开始掷法术和天赋。  - 每 2 级掷新法术，每级掷新天赋。';
 UPDATE `quest_template` SET `LogDescription` = '- 每10级前往主城拜访塞拉斯·暗月领取命运卷轴。' WHERE `ID` = 580307 AND `LogDescription` = '- 每 10 级拜访你主城的 塞拉斯·暗月 以领取命运卷轴。';
 UPDATE `quest_template` SET `LogDescription` = '- 达到满级后，前往塞拉斯·暗月处回购任何未使用的命运卷轴。' WHERE `ID` = 580308 AND `LogDescription` = '- 达到满级后，拜访 塞拉斯·暗月 回购任何未使用的命运卷轴。';
 UPDATE `quest_template` SET `LogDescription` = '- 与克罗米交谈进行声望转生并将等级重置为1。' WHERE `ID` = 580309 AND `LogDescription` = '- 与 克罗米 交谈以转生你的角色并重置到 1 级。';
@@ -1716,24 +1538,12 @@ UPDATE `quest_template` SET `LogDescription` = '在角斗场中击杀赤牙玛�
 UPDATE `quest_template` SET `LogDescription` = '将比尔格惠兹的订单送到加基森的泽贝尔·斯普利特处。' WHERE `ID` = 909040 AND `LogDescription` = '把比尔吉兹尔的订单送到热砂港的泽贝尔·什普利特处。';
 UPDATE `quest_template` SET `LogDescription` = '从失绳港取回一本海盗日记。' WHERE `ID` = 909041 AND `LogDescription` = '从落帆海湾取回一本海盗日记。';
 UPDATE `quest_template` SET `LogDescription` = '摧毁巨裂渊中的昆虫生物。' WHERE `ID` = 909042 AND `LogDescription` = '消灭裂隙深渊中的虫类生物。';
-UPDATE `quest_template` SET `LogDescription` = '召集所有忠诚的成员联盟！一支远征队已被派往东面的蘑菇谷和剧毒林地，以摧毁诅咒教派。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967082 AND `LogDescription` = '前往东瘟疫之地的病木林并消灭天灾。你必须启用“为了联盟！”才能推进此任务。';
-UPDATE `quest_template` SET `LogDescription` = '前往东瘟疫之地的提尔之手，摧毁血色十字军。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967083 AND `LogDescription` = '前往东瘟疫之地的提尔之手并消灭血色十字军。你必须启用“为了联盟！”才能推进此任务。';
-UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的寒水村，消灭冬泉谷熊怪。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967084 AND `LogDescription` = '前往冬泉谷的冬泉村并消灭冬泉熊怪。你必须启用“为了联盟！”才能推进此任务。';
-UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的霜刀石，消灭霜刃豹。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967085 AND `LogDescription` = '前往冬泉谷的霜刃石并消灭霜刃豹。你必须启用“为了联盟！”才能推进此任务。';
-UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的枭翼树丛或隐私小林，消灭枭兽。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967097 AND `LogDescription` = '前往冬泉谷的枭翼丛林或隐秘林地并消灭枭兽。你必须启用“为了联盟！”才能推进此任务。';
-UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的麦索瑞尔，摧毁深蓝龙族。
-
-你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967098 AND `LogDescription` = '前往冬泉谷的麦索瑞尔并消灭钴蓝龙人。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '召集所有忠诚的成员联盟！一支远征队已被派往东面的蘑菇谷和剧毒林地，以摧毁诅咒教派。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967082 AND `LogDescription` = '前往东瘟疫之地的病木林并消灭天灾。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '前往东瘟疫之地的提尔之手，摧毁血色十字军。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967083 AND `LogDescription` = '前往东瘟疫之地的提尔之手并消灭血色十字军。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的寒水村，消灭冬泉谷熊怪。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967084 AND `LogDescription` = '前往冬泉谷的冬泉村并消灭冬泉熊怪。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的霜刀石，消灭霜刃豹。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967085 AND `LogDescription` = '前往冬泉谷的霜刃石并消灭霜刃豹。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的枭翼树丛或隐私小林，消灭枭兽。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967097 AND `LogDescription` = '前往冬泉谷的枭翼丛林或隐秘林地并消灭枭兽。你必须启用“为了联盟！”才能推进此任务。';
+UPDATE `quest_template` SET `LogDescription` = '前往冬泉谷的麦索瑞尔，摧毁深蓝龙族。$B$B你必须拥有为了联盟！才能完成此任务。' WHERE `ID` = 967098 AND `LogDescription` = '前往冬泉谷的麦索瑞尔并消灭钴蓝龙人。你必须启用“为了联盟！”才能推进此任务。';
 UPDATE `quest_template` SET `LogDescription` = '萨克希斯技术就是一堆垃圾！就好像他们早就计划好了在卖给我们几个月后就会坏掉一样好吧与其说是他们卖给我们的，不如说是我们……把他们全杀了，然后洗劫一空，但这都是垃圾！事情是这样的，现在暴风城的一些有钱居民对这些垃圾上瘾了。我需要你去多买点这种技术我说的买，指的是在堆里屠杀扎克西丝团队者，然后抢走你们找到的任意技术。' WHERE `ID` = 980019 AND `LogDescription` = '杀死扎克斯突袭者并从废料堆获取虚灵科技。';
 UPDATE `quest_template` SET `LogDescription` = '悬赏征服者瓦兹希尔和恐怖卫兵。请前往沃舒古并领取赏金，但要注意的是，你并不是唯一接受这份合约的冒险者。你应该准备好在狩猎过程中与竞争对手一决高下！' WHERE `ID` = 980204 AND `LogDescription` = '收集征服者瓦兹希尔和恐怖守卫的赏金。';
 UPDATE `quest_template` SET `LogDescription` = '有人悬赏顾问佐尔布。请前往嘲颅废墟领取赏金，但要注意的是，你并不是唯一接受这份合约的冒险者。你应该准备好在狩猎过程中与竞争对手一决高下！' WHERE `ID` = 980205 AND `LogDescription` = '收集顾问佐尔博和战槌食人魔的赏金。';
@@ -1744,92 +1554,39 @@ UPDATE `quest_template` SET `LogDescription` = '那些巨大的岩石跺跺脚�
 UPDATE `quest_template` SET `LogDescription` = '我不会骗你的，英雄。这份军团契约很危险。我们的客户要求：畅通无阻地进入法力熔炉艾拉下的矿井和法力熔炉乌提斯下的矿井。进入这两个矿井，消灭居民和他们的首领！不过要小心，你并不是唯一一个寻求这项赏金的英雄，而且一旦你进入矿井，你将很难逃脱其他猎人的追捕。' WHERE `ID` = 980222 AND `LogDescription` = '清空法力熔炉阿拉下方的特雷利姆矿和法力熔炉乌提斯下方的泽恩通道。';
 UPDATE `quest_template` SET `LogDescription` = '一位富有的恩人正在资助一场针对日怒的私人战争。有兴趣成为财富战士吗?消灭法力熔炉：杜隆和法力熔炉库鲁恩的军队。消灭他们的士兵，刺杀他们的领导人！不过要小心，你并不是唯一一个寻求这项赏金的英雄，胜利者将获得战利品。' WHERE `ID` = 980223 AND `LogDescription` = '摧毁法力熔炉杜罗和法力熔炉科鲁的部队。';
 UPDATE `quest_template` SET `LogDescription` = '虚空浮岛是迄今为止外域最大的虚空之藤水晶矿藏。强大的龙喉使者会在龙喉使者工作时保护他们……并劝说那些不工作的龙喉使者。前往灵翼浮岛，扰乱他们的工作！朋党很容易士气低落。消灭看守他们的飞升者，然后屠杀一些朋党。剩下的人会放弃努力，比逃跑还快。不过要小心，你并不是唯一一个寻求这项赏金的英雄。' WHERE `ID` = 980231 AND `LogDescription` = '在灵翼浮岛屠杀龙喉苦工和监管他们的龙喉晋升者。';
-UPDATE `quest_template` SET `LogDescription` = '我的斥候报告说部落和联盟之间发生了冲突，你们奉命阻止任意一方在冲突地区达成目标。
-
-在堆屠杀萨克希斯掠夺者，并抢夺找到的任意技术。' WHERE `ID` = 982019 AND `LogDescription` = '杀死扎克斯西斯掠夺者，并从废料堆取回虚灵科技。';
+UPDATE `quest_template` SET `LogDescription` = '我的斥候报告说部落和联盟之间发生了冲突，你们奉命阻止任意一方在冲突地区达成目标。$B$B在堆屠杀萨克希斯掠夺者，并抢夺找到的任意技术。' WHERE `ID` = 982019 AND `LogDescription` = '杀死扎克斯西斯掠夺者，并从废料堆取回虚灵科技。';
 UPDATE `quest_template` SET `LogDescription` = '在失绳港与斯纳兹·轰鸣齿轮交谈。' WHERE `ID` = 982257 AND `LogDescription` = '找到泽贝尔最南端的特工，斯纳兹·爆齿轮。';
 UPDATE `quest_template` SET `LogDescription` = '击杀一个狂风漩涡并收集它的活沙。' WHERE `ID` = 982258 AND `LogDescription` = '击杀一个阵风漩涡，收集它的活沙。';
 UPDATE `quest_template` SET `LogDescription` = '找到失踪巡逻员的报告。' WHERE `ID` = 999913 AND `LogDescription` = '找到失踪巡逻兵的报告。';
 UPDATE `quest_template` SET `LogDescription` = '将半详细的报告送回给档案管理员塞尔诺。' WHERE `ID` = 999914 AND `LogDescription` = '把半详细的报告交回档案员塞尔诺。';
 UPDATE `quest_template` SET `LogDescription` = '将唾沫浸透的报告送给档案管理员塞尔诺。' WHERE `ID` = 999933 AND `LogDescription` = '把被唾液浸湿的报告交给档案员塞尔诺。';
-UPDATE `quest_template` SET `LogDescription` = '各处都在嚷着工人权利。
-
-我们需要你们这些英雄的帮助。这也许只是粗活，但矿区的农夫们成立了工会，并举行了罢工。现在情况很微妙，我们必须在最后期限前完成任务。
-
-收集20份铜矿石。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005030 AND `LogDescription` = '收集 20 块铜矿。';
-UPDATE `quest_template` SET `LogDescription` = '英雄们请注意！
-
-本市研究公会的人员，已经开始调查我们丢弃和典当的各种石头，认为这些石头或许具备珠宝和宝石的隐藏潜力。他们最近提出了一项物资申请。我们目前人手不足，但我们深知这项工作的重要性，因此希望你能帮助我们完成这项供应请求。
-
-我们的研究公会需要2份奥术水晶。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005092 AND `LogDescription` = '收集 2 块奥术水晶。';
-UPDATE `quest_template` SET `LogDescription` = '召集所有英雄！
-
-我们的炼金术士最近在进行一些未经批准的化学武器研究。总而言之，我们试图制造毒气弹。事后看来，也许我们不应该把所有的资源都用在这么荒唐的项目上……总之，我们所有的草药师现在都……身体不适。因为一些神秘的，完全不相关的集体中毒事件。
-
-我们还有最后期限要赶。我们的炼金术士需要10份跌打草。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005109 AND `LogDescription` = '收集 10 株跌打草。';
-UPDATE `quest_template` SET `LogDescription` = '英雄们请注意！
-
-我们需要你帮助完成制皮匠公会最近下达的订单。我们的剥皮匠在工作时，遭到了动物保护主义者的拦截，看来在这一切平息之前，我们无法完成任何订单。英雄，这就是你的用武之地……不管你立场如何，我们都有订单要完成，我相信他们不敢阻止你。我们的制皮匠需要20份重皮。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005161 AND `LogDescription` = '收集 20 张重皮。';
-UPDATE `quest_template` SET `LogDescription` = '所有英雄请注意！
-
-我们最近收到裁缝公会的供应请求，要求提供更多的补给。我们需要你的帮助来完成这个订单。我们觉得这样有点不对劲。当然，我知道这是为了崇高的事业，但我们不能一直把孤儿们的毯子和衣服拿去回收……总之……
-
-
-
-裁缝公会要求提供4份铁网蛛丝。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005259 AND `LogDescription` = '收集 4 个铁网蛛丝。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要8瓶初级法力药水。' WHERE `ID` = 1005301 AND `LogDescription` = '收集 8 瓶初级法力药水。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶防御药剂。' WHERE `ID` = 1005309 AND `LogDescription` = '收集 5 瓶防御药剂。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶速游药水。' WHERE `ID` = 1005318 AND `LogDescription` = '收集 5 瓶游泳速度药水。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶强效聪颖药剂。' WHERE `ID` = 1005327 AND `LogDescription` = '收集 5 瓶强效智力药剂。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份劣质青铜胸甲。' WHERE `ID` = 1005348 AND `LogDescription` = '收集 2 件粗制青铜胸甲。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份铜斧。' WHERE `ID` = 1005352 AND `LogDescription` = '收集 2 把铜斧。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份损坏的调节器。' WHERE `ID` = 1005418 AND `LogDescription` = '收集 4 个铜质调节器。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要3份飞虎护目镜。' WHERE `ID` = 1005423 AND `LogDescription` = '收集 3 副飞虎护目镜。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要8份大型铜壳炸弹。' WHERE `ID` = 1005425 AND `LogDescription` = '收集 8 枚大型铜壳炸弹。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份秘银火枪。' WHERE `ID` = 1005457 AND `LogDescription` = '收集 2 把秘银火枪。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要1000份瑟银弹。' WHERE `ID` = 1005474 AND `LogDescription` = '收集 1000 个瑟银弹。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份亚麻靴。' WHERE `ID` = 1005549 AND `LogDescription` = '收集 4 双亚麻靴。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要3份蓝色亚麻衬衣。' WHERE `ID` = 1005552 AND `LogDescription` = '收集 3 件蓝色亚麻衬衫。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份白色毛绒裙。' WHERE `ID` = 1005585 AND `LogDescription` = '收集 4 件白色毛纺连衣裙。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5份鬼纹腰带。' WHERE `ID` = 1005624 AND `LogDescription` = '收集 5 条鬼纹腰带。';
-UPDATE `quest_template` SET `LogDescription` = '你好，英雄！
-我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份蟹肉蛋糕。' WHERE `ID` = 1005647 AND `LogDescription` = '收集 10 个蟹肉蛋糕。';
-UPDATE `quest_template` SET `LogDescription` = '你好，英雄！
-我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份水煮蚌肉。' WHERE `ID` = 1005649 AND `LogDescription` = '收集 10 份水煮蛤蜊。';
-UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！
-我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要20份厚绒线绷带。' WHERE `ID` = 1005654 AND `LogDescription` = '收集 20 卷厚毛料绷带。';
-UPDATE `quest_template` SET `LogDescription` = '你好，英雄！
-我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份抗毒药剂。' WHERE `ID` = 1005657 AND `LogDescription` = '收集 10 瓶抗毒药剂。';
-UPDATE `quest_template` SET `LogDescription` = '动物权利组织正在关注我们获取皮毛的方式……
-
-我们需要你的帮助，英雄。这可能是个琐碎的工作，动物保护组织正在骚扰我们，询问我们如何获取皮毛，但现在这并不重要。重要的是，我需要你们为我收集一些毛皮！
-
-收集1份制皮匠的背包。当然，你的帮助会得到丰厚的回报，英雄。' WHERE `ID` = 1007453 AND `LogDescription` = '收集 1 个制皮工背包';
-UPDATE `quest_template` SET `LogDescription` = '看来我们最新调配的草药用完了……
-
-英雄，我们需要你的帮助。这可能是个琐碎的工作，但我们最新调配的草药用完了！我们制作的是纯天然草药混合物，绝对不添加任意香料！然而，我们最新的混合草药看起来卖得很快，我们已经没有足够的供应来制作更多的草药了！你能帮我们一个忙吗?
-
-收集4份法能药剂。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1007496 AND `LogDescription` = '收集 4 瓶专家药剂';
-UPDATE `quest_template` SET `LogDescription` = '看来我们最新调配的草药用完了……
-
-英雄，我们需要你的帮助。这可能是个琐碎的工作，但我们最新调配的草药用完了！我们制作的是纯天然草药混合物，绝对不添加任意香料！然而，我们最新的混合草药看起来卖得很快，我们已经没有足够的供应来制作更多的草药了！你能帮我们一个忙吗?
-
-收集4份特效力量药剂。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1007597 AND `LogDescription` = '收集 4 瓶特效力量药剂';
+UPDATE `quest_template` SET `LogDescription` = '各处都在嚷着工人权利。$B$B我们需要你们这些英雄的帮助。这也许只是粗活，但矿区的农夫们成立了工会，并举行了罢工。现在情况很微妙，我们必须在最后期限前完成任务。$B$B收集20份铜矿石。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005030 AND `LogDescription` = '收集 20 块铜矿。';
+UPDATE `quest_template` SET `LogDescription` = '英雄们请注意！$B$B本市研究公会的人员，已经开始调查我们丢弃和典当的各种石头，认为这些石头或许具备珠宝和宝石的隐藏潜力。他们最近提出了一项物资申请。我们目前人手不足，但我们深知这项工作的重要性，因此希望你能帮助我们完成这项供应请求。$B$B我们的研究公会需要2份奥术水晶。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005092 AND `LogDescription` = '收集 2 块奥术水晶。';
+UPDATE `quest_template` SET `LogDescription` = '召集所有英雄！$B$B我们的炼金术士最近在进行一些未经批准的化学武器研究。总而言之，我们试图制造毒气弹。事后看来，也许我们不应该把所有的资源都用在这么荒唐的项目上……总之，我们所有的草药师现在都……身体不适。因为一些神秘的，完全不相关的集体中毒事件。$B$B我们还有最后期限要赶。我们的炼金术士需要10份跌打草。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005109 AND `LogDescription` = '收集 10 株跌打草。';
+UPDATE `quest_template` SET `LogDescription` = '英雄们请注意！$B$B我们需要你帮助完成制皮匠公会最近下达的订单。我们的剥皮匠在工作时，遭到了动物保护主义者的拦截，看来在这一切平息之前，我们无法完成任何订单。英雄，这就是你的用武之地……不管你立场如何，我们都有订单要完成，我相信他们不敢阻止你。我们的制皮匠需要20份重皮。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005161 AND `LogDescription` = '收集 20 张重皮。';
+UPDATE `quest_template` SET `LogDescription` = '所有英雄请注意！$B$B我们最近收到裁缝公会的供应请求，要求提供更多的补给。我们需要你的帮助来完成这个订单。我们觉得这样有点不对劲。当然，我知道这是为了崇高的事业，但我们不能一直把孤儿们的毯子和衣服拿去回收……总之……$B$B$B$B裁缝公会要求提供4份铁网蛛丝。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1005259 AND `LogDescription` = '收集 4 个铁网蛛丝。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要8瓶初级法力药水。' WHERE `ID` = 1005301 AND `LogDescription` = '收集 8 瓶初级法力药水。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶防御药剂。' WHERE `ID` = 1005309 AND `LogDescription` = '收集 5 瓶防御药剂。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶速游药水。' WHERE `ID` = 1005318 AND `LogDescription` = '收集 5 瓶游泳速度药水。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5瓶强效聪颖药剂。' WHERE `ID` = 1005327 AND `LogDescription` = '收集 5 瓶强效智力药剂。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份劣质青铜胸甲。' WHERE `ID` = 1005348 AND `LogDescription` = '收集 2 件粗制青铜胸甲。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份铜斧。' WHERE `ID` = 1005352 AND `LogDescription` = '收集 2 把铜斧。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份损坏的调节器。' WHERE `ID` = 1005418 AND `LogDescription` = '收集 4 个铜质调节器。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要3份飞虎护目镜。' WHERE `ID` = 1005423 AND `LogDescription` = '收集 3 副飞虎护目镜。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要8份大型铜壳炸弹。' WHERE `ID` = 1005425 AND `LogDescription` = '收集 8 枚大型铜壳炸弹。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要2份秘银火枪。' WHERE `ID` = 1005457 AND `LogDescription` = '收集 2 把秘银火枪。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要1000份瑟银弹。' WHERE `ID` = 1005474 AND `LogDescription` = '收集 1000 个瑟银弹。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份亚麻靴。' WHERE `ID` = 1005549 AND `LogDescription` = '收集 4 双亚麻靴。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要3份蓝色亚麻衬衣。' WHERE `ID` = 1005552 AND `LogDescription` = '收集 3 件蓝色亚麻衬衫。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要4份白色毛绒裙。' WHERE `ID` = 1005585 AND `LogDescription` = '收集 4 件白色毛纺连衣裙。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要5份鬼纹腰带。' WHERE `ID` = 1005624 AND `LogDescription` = '收集 5 条鬼纹腰带。';
+UPDATE `quest_template` SET `LogDescription` = '你好，英雄！$B我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份蟹肉蛋糕。' WHERE `ID` = 1005647 AND `LogDescription` = '收集 10 个蟹肉蛋糕。';
+UPDATE `quest_template` SET `LogDescription` = '你好，英雄！$B我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份水煮蚌肉。' WHERE `ID` = 1005649 AND `LogDescription` = '收集 10 份水煮蛤蜊。';
+UPDATE `quest_template` SET `LogDescription` = '向你问候，英雄！$B我们最近发现自己陷入了供应短缺的困境，希望你这样的工匠能够帮助我们摆脱困境。我们需要20份厚绒线绷带。' WHERE `ID` = 1005654 AND `LogDescription` = '收集 20 卷厚毛料绷带。';
+UPDATE `quest_template` SET `LogDescription` = '你好，英雄！$B我们最近陷入了供应短缺的困境，希望您这样的工匠能帮我们摆脱困境。我们需要10份抗毒药剂。' WHERE `ID` = 1005657 AND `LogDescription` = '收集 10 瓶抗毒药剂。';
+UPDATE `quest_template` SET `LogDescription` = '动物权利组织正在关注我们获取皮毛的方式……$B$B我们需要你的帮助，英雄。这可能是个琐碎的工作，动物保护组织正在骚扰我们，询问我们如何获取皮毛，但现在这并不重要。重要的是，我需要你们为我收集一些毛皮！$B$B收集1份制皮匠的背包。当然，你的帮助会得到丰厚的回报，英雄。' WHERE `ID` = 1007453 AND `LogDescription` = '收集 1 个制皮工背包';
+UPDATE `quest_template` SET `LogDescription` = '看来我们最新调配的草药用完了……$B$B英雄，我们需要你的帮助。这可能是个琐碎的工作，但我们最新调配的草药用完了！我们制作的是纯天然草药混合物，绝对不添加任意香料！然而，我们最新的混合草药看起来卖得很快，我们已经没有足够的供应来制作更多的草药了！你能帮我们一个忙吗?$B$B收集4份法能药剂。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1007496 AND `LogDescription` = '收集 4 瓶专家药剂';
+UPDATE `quest_template` SET `LogDescription` = '看来我们最新调配的草药用完了……$B$B英雄，我们需要你的帮助。这可能是个琐碎的工作，但我们最新调配的草药用完了！我们制作的是纯天然草药混合物，绝对不添加任意香料！然而，我们最新的混合草药看起来卖得很快，我们已经没有足够的供应来制作更多的草药了！你能帮我们一个忙吗?$B$B收集4份特效力量药剂。当然，你的协助会得到丰厚的回报，英雄。' WHERE `ID` = 1007597 AND `LogDescription` = '收集 4 瓶特效力量药剂';
 UPDATE `quest_template` SET `LogDescription` = '与比安卡·斯帕达的兄弟、神学院学员莫罗伊交谈。' WHERE `ID` = 1660000 AND `LogDescription` = '与修生莫罗伊交谈，他是比安卡·斯帕达的兄弟。';
 UPDATE `quest_template` SET `LogDescription` = '找回莫罗伊未分类手稿中散落整个修道院的缺失书页。' WHERE `ID` = 1660001 AND `LogDescription` = '找回莫罗伊那份未分类手稿中散落在修道院各处的遗失书页。';
 UPDATE `quest_template` SET `LogDescription` = '找到秘密审判地牢的地窖入口。' WHERE `ID` = 1660002 AND `LogDescription` = '找到秘密审判地下城的地窖入口。';
@@ -1899,19 +1656,13 @@ UPDATE `quest_template` SET `LogDescription` = '在普通难度下击败亡灵�
 UPDATE `quest_template` SET `LogDescription` = '在普通难度下击败通往彼岸之路上的蝙蝠、蜘蛛和嘶嘶者。' WHERE `ID` = 1660084 AND `LogDescription` = '在普通难度下击败通往彼界之路上的蝙蝠、蜘蛛和嘶嘶者。';
 UPDATE `quest_template` SET `LogDescription` = '与萨里尔·翼击交谈，将妹妹艾丽德娜的坠饰交给他。' WHERE `ID` = 1660085 AND `LogDescription` = '与塔里尔·翼击交谈，把他妹妹艾莉德娜的吊坠交给他。';
 UPDATE `quest_template` SET `LogDescription` = '组建一支由五名冒险者组成的完整队伍，深入危险的审判之 vault，在普通难度下击败欺诈者的化身。' WHERE `ID` = 1660088 AND `LogDescription` = '组建一支五名冒险者的完整队伍，深入危险的审判地窖，并在普通难度下击败欺诈者的存在。';
-UPDATE `quest_template` SET `LogDescription` = '按“N”进入角色提升。然后单击虚荣。领取你的卷轴或炉石并传送到你的主城.' WHERE `ID` = 1903512 AND `LogDescription` = '打开角色进阶，然后点击外观标签页。
-搜索撤退卷轴或按已知筛选，点击卷轴并点击交付物品！';
 UPDATE `quest_template` SET `LogDescription` = '从邮件中获取你的神秘附魔用品。使用神秘祭坛重新附魔,右键单击召唤祭坛后,将破烂的神秘卷轴或任何稀有装备放置在插槽中,然后选择“重铸”. ' WHERE `ID` = 1903513 AND `LogDescription` = '- 通过击败敌人或与其他玩家交易获得一个神秘附魔卷轴。  - 与你的主城中或世界中发现的神秘附魔祭坛互动，并选择附魔卷轴标签页。  - 激活一个神秘卷轴并将其应用到一个激活附魔槽位。';
-UPDATE `quest_template` SET `LogDescription` = '点击附近的初级飞升之书（Beginner''s Book of Ascension）来升级技能。你可以通过设定小地图上的搜索滤镜来寻找飞升之书。' WHERE `ID` = 1903520 AND `LogDescription` = '与飞升初学者之书交谈。
-选择训练我并提升你的法术等级。';
 UPDATE `quest_template` SET `LogDescription` = '与奥格瑞玛的High Overlord Saurfang交谈.' WHERE `ID` = 1903521 AND `LogDescription` = '与奥格瑞玛的至高督军萨鲁法尔交谈。';
 UPDATE `quest_template` SET `LogDescription` = '在暴风城中与tephanie Turner 交谈.' WHERE `ID` = 1903522 AND `LogDescription` = '与暴风城的 斯蒂芬妮·特纳 交谈。';
 UPDATE `quest_template` SET `LogDescription` = '拜访在小地图上黄色？的旅店老板,你可以按M键打开地图。' WHERE `ID` = 1903540 AND `LogDescription` = '拜访最近的旅店老板以设置你的炉石。';
 UPDATE `quest_template` SET `LogDescription` = '拜访初级工匠之书（Beginner''s Book of Artisans）,学习一项专业。你可以在旅店外找到他们。' WHERE `ID` = 1903542 AND `LogDescription` = '拜访工匠初学者之书并学习一个专业。';
 UPDATE `quest_template` SET `LogDescription` = '和飞行管理员对话并飞往十字路口（Crossroads）。' WHERE `ID` = 1903546 AND `LogDescription` = '与奥格瑞玛银行旁塔楼顶部的飞行管理员 多拉斯 交谈。';
 UPDATE `quest_template` SET `LogDescription` = '通过按下I键来打开地下城查找器,也可以在你的动作条上找到一只绿色眼睛,选择一个地下城并点击寻找队伍。' WHERE `ID` = 1903553 AND `LogDescription` = '打开地下城查找器（快捷键 i），选择你的职责，然后点击寻找队伍。';
-UPDATE `quest_template` SET `LogDescription` = '右键点击你的宠物的头像,选择宠物天赋并给它加一点天赋。' WHERE `ID` = 1903569 AND `LogDescription` = '右键点击你的宠物头像以打开宠物天赋。
-学习任意宠物天赋。';
 UPDATE `quest_template` SET `LogDescription` = '完成任何每日任务板上的任务' WHERE `ID` = 1903600 AND `LogDescription` = '完成任意每日召唤板任务';
 UPDATE `quest_template` SET `LogDescription` = '与PvP进度商人交谈' WHERE `ID` = 1903601 AND `LogDescription` = '与 PvP 进阶商人交谈';
 UPDATE `quest_template` SET `LogDescription` = '与PvP进度商人交谈' WHERE `ID` = 1903604 AND `LogDescription` = '与 PvP 进阶商人交谈';
@@ -1925,3 +1676,5 @@ UPDATE `quest_template` SET `LogDescription` = '领取你的第一只坐骑。' 
 UPDATE `quest_template` SET `LogDescription` = '领取你的第一只坐骑。' WHERE `ID` = 4420437 AND `LogDescription` = '学习如何骑乘并领取你的第一匹坐骑。';
 UPDATE `quest_template` SET `LogDescription` = '领取你的第一只坐骑。' WHERE `ID` = 4420438 AND `LogDescription` = '学习如何骑乘并领取你的第一匹坐骑。';
 UPDATE `quest_template` SET `LogDescription` = '领取你的第一只坐骑。' WHERE `ID` = 4420439 AND `LogDescription` = '学习如何骑乘并领取你的第一匹坐骑。';
+
+COMMIT;

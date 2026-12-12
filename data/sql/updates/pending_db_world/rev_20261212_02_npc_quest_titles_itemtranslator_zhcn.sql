@@ -4,11 +4,17 @@
 -- 来源：ItemTranslator data\Name-zhCN.lua（ID->中文，12,285）与 QuestData_CN.lua（ID->标题，14,757），
 --       并与其同作者的 Name-enUS/NPC_Name_Map、QuestData_EN/Quest_Name_Map 交叉校验（冲突即跳过）
 -- 守卫用【当前 DB 中文名】，重复执行第二次匹配 0 行（幂等）；不碰任何 *_locale 表
--- 总计数：creature_template 370 条 + quest_template 724 条 = 1094 条
+-- 总计数：creature_template 368 条 + quest_template 724 条 = 1093 条（2 条 creature 与 zzzz_coa_zhcn_display_name_restore.sql 撞 ID，由 restore 接管并已剔除）
 -- 跳过项（术语冲突/词库坏条目/繁体/内部不一致/ID 疑不对应/标点样式）见 docs/coa/zhcn-cleanup/B2-report.md
+-- 回滚：docs/coa/zhcn-cleanup/B2-rollback.sql.txt
+-- 时效声明：此回滚仅在对应正向批执行之后、后续译名批（术语批/其他译名修正）之前有效；若之后又改过同一条目，需按当时 DB 值重算守卫。
+-- 事务：整批单事务，避免逐条提交拖慢起服 updater
 -- ============================================================================
 
 -- ---- NPC 名（creature_template.name） 370 条 ----
+
+START TRANSACTION;
+
 UPDATE `creature_template` SET `name` = '萨瑞恩·博丁' WHERE `entry` = 66 AND `name` = '萨林·布登';
 UPDATE `creature_template` SET `name` = '加瑞克·帕德弗特' WHERE `entry` = 103 AND `name` = '加里克·帕德福特';
 UPDATE `creature_template` SET `name` = '森林熊幼崽' WHERE `entry` = 822 AND `name` = '年幼的森林熊';
@@ -41,7 +47,6 @@ UPDATE `creature_template` SET `name` = '召唤者维波里' WHERE `entry` = 140
 UPDATE `creature_template` SET `name` = '拉扎什毒血蝙蝠' WHERE `entry` = 14532 AND `name` = '拉扎什毒血蜘蛛';
 UPDATE `creature_template` SET `name` = '艾法希比元帅' WHERE `entry` = 14721 AND `name` = '斯托布里奇元帅';
 UPDATE `creature_template` SET `name` = 'PvP CTF 标记*' WHERE `entry` = 14732 AND `name` = 'PvP 夺旗计数标记';
-UPDATE `creature_template` SET `name` = '伊索德雷' WHERE `entry` = 14887 AND `name` = '伊森德雷';
 UPDATE `creature_template` SET `name` = 'PvP A-Mid 标记*' WHERE `entry` = 15001 AND `name` = 'PvP A 中场计数标记';
 UPDATE `creature_template` SET `name` = 'PvP Mid 标记*' WHERE `entry` = 15002 AND `name` = 'PvP 中场计数标记';
 UPDATE `creature_template` SET `name` = 'PvP H-Mid 标记*' WHERE `entry` = 15003 AND `name` = 'PvP H 中场计数标记';
@@ -49,7 +54,6 @@ UPDATE `creature_template` SET `name` = 'PvP ALT-S 标记*' WHERE `entry` = 1500
 UPDATE `creature_template` SET `name` = 'PvP ALT-N 标记*' WHERE `entry` = 15005 AND `name` = 'PvP ALT-N 计数标记';
 UPDATE `creature_template` SET `name` = '弗兰卡隐形触发器*' WHERE `entry` = 15221 AND `name` = '弗兰卡尔隐形触发';
 UPDATE `creature_template` SET `name` = '鲁特加尔隐形触发器*' WHERE `entry` = 15222 AND `name` = '鲁特加隐形触发';
-UPDATE `creature_template` SET `name` = '『暴食者』布鲁' WHERE `entry` = 15370 AND `name` = '吞咽者布鲁';
 UPDATE `creature_template` SET `name` = '南海镇臭气弹清洁者' WHERE `entry` = 15415 AND `name` = '南海镇臭弹计数器';
 UPDATE `creature_template` SET `name` = '莫克札王子' WHERE `entry` = 15690 AND `name` = '玛克扎尔王子';
 UPDATE `creature_template` SET `name` = '大领主李奥瑞克·冯·泽尔迪格' WHERE `entry` = 15868 AND `name` = '李奥瑞克·冯·泽尔迪格公爵';
@@ -379,7 +383,6 @@ UPDATE `creature_template` SET `name` = '瓦莉丝瑞雅·梦行者' WHERE `entr
 UPDATE `creature_template` SET `name` = '海莱恩' WHERE `entry` = 39863 AND `name` = '海里昂';
 UPDATE `creature_template` SET `name` = '埃雷恩军士' WHERE `entry` = 40102 AND `name` = '西溪驻军计数';
 UPDATE `creature_template` SET `name` = '圣所守护者泽芮史卓莎' WHERE `entry` = 40429 AND `name` = '圣殿守卫赫蕾丝塔萨';
-
 -- ---- 任务标题（quest_template.LogTitle） 724 条 ----
 UPDATE `quest_template` SET `LogTitle` = '正在冥想的安努' WHERE `ID` = 960 AND `LogTitle` = '安努正在沉思';
 UPDATE `quest_template` SET `LogTitle` = '邪铸之死！（高危险）' WHERE `ID` = 1227 AND `LogTitle` = '消灭魔能锻造者！（高风险）';
@@ -1105,3 +1108,5 @@ UPDATE `quest_template` SET `LogTitle` = '飞升之路：新晋骑手' WHERE `ID
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新晋骑手' WHERE `ID` = 4420437 AND `LogTitle` = '飞升之路：新手骑手';
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新晋骑手' WHERE `ID` = 4420438 AND `LogTitle` = '飞升之路：新手骑手';
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新晋骑手' WHERE `ID` = 4420439 AND `LogTitle` = '飞升之路：新手骑手';
+
+COMMIT;

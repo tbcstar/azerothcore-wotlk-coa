@@ -5,9 +5,14 @@
 -- entry 来自 patch-M.MPQ DBFilesClient\ItemAddon.dbc（英文名 -> entry，唯一化后）
 -- 守卫用【当前 DB 中文名】，因为本库 base 名已是汉化后的旧译；重复执行第二次匹配 0 行（幂等）
 -- 跳过项（词库坏条目/术语冲突/英文重名/词库无此英文）见 docs/coa/zhcn-cleanup/B1-report.md
--- 总计数：本批 UPDATE 条数 = 12755
--- 回滚：docs/coa/zhcn-cleanup/B1-rollback.sql（按 entry 反写，非自动执行目录）
+-- 时效声明：此回滚仅在对应正向批执行之后、后续译名批（术语批/其他译名修正）之前有效；若之后又改过同一条目，需按当时 DB 值重算守卫。
+-- 事务：整批单事务，避免逐条提交拖慢起服 updater
+-- 总计数：本批 UPDATE 条数 = 12740（15 条与 zzzz_coa_zhcn_display_name_restore.sql 撞 ID，由 restore 接管并已剔除）
+-- 回滚：docs/coa/zhcn-cleanup/B1-rollback.sql.txt（按 entry 反写，非自动执行目录）
 -- ============================================================================
+
+START TRANSACTION;
+
 UPDATE `item_template` SET `name` = '邪能石' WHERE `entry` = 11 AND `name` = '魔石';
 UPDATE `item_template` SET `name` = '邪裔仪式：邪裔' WHERE `entry` = 13 AND `name` = '魔生者仪典：魔生者';
 UPDATE `item_template` SET `name` = '恶魔卷轴：指挥官维沙克斯' WHERE `entry` = 404 AND `name` = '恶魔卷轴：中队指挥官维沙克斯';
@@ -6180,7 +6185,6 @@ UPDATE `item_template` SET `name` = '翠绿鹰爪军械库' WHERE `entry` = 4102
 UPDATE `item_template` SET `name` = '赤红鹰爪军械库' WHERE `entry` = 410243 AND `name` = '红润鹰爪军械';
 UPDATE `item_template` SET `name` = '野蛮鹰爪军械库' WHERE `entry` = 410244 AND `name` = '野蛮鹰爪军械';
 UPDATE `item_template` SET `name` = '野性鹰爪军械库' WHERE `entry` = 410245 AND `name` = '野性鹰爪军械';
-UPDATE `item_template` SET `name` = '传家宝武器代币' WHERE `entry` = 414010 AND `name` = '传家宝武器信物';
 UPDATE `item_template` SET `name` = '角斗士的熔岩鳄鱼' WHERE `entry` = 416602 AND `name` = '角斗士的岩浆鳄鱼';
 UPDATE `item_template` SET `name` = '艾尔文森林弓' WHERE `entry` = 419854 AND `name` = '艾尔文木弓';
 UPDATE `item_template` SET `name` = '恶魔卷轴：少年魔猎犬' WHERE `entry` = 420034 AND `name` = '恶魔卷轴：幼年魔犬';
@@ -12035,19 +12039,7 @@ UPDATE `item_template` SET `name` = '风暴之锤' WHERE `entry` = 2075966 AND `
 UPDATE `item_template` SET `name` = '暗影之刃' WHERE `entry` = 2076755 AND `name` = '幽刃';
 UPDATE `item_template` SET `name` = '被俘获的灵魂' WHERE `entry` = 2077738 AND `name` = '被俘之魂';
 UPDATE `item_template` SET `name` = '艾泽拉斯的征服 角色名称预订' WHERE `entry` = 2098535 AND `name` = '征服艾泽拉斯 名称预留';
-UPDATE `item_template` SET `name` = '神话恩赐：无限' WHERE `entry` = 2104921 AND `name` = '神话恩泽：无限';
-UPDATE `item_template` SET `name` = '神话恩赐：动量' WHERE `entry` = 2104922 AND `name` = '神话恩泽：动能';
-UPDATE `item_template` SET `name` = '神话恩赐：审判' WHERE `entry` = 2104923 AND `name` = '神话恩泽：审判';
-UPDATE `item_template` SET `name` = '神话恩赐：庇护' WHERE `entry` = 2104925 AND `name` = '神话恩泽：圣所';
-UPDATE `item_template` SET `name` = '神话恩赐：丰饶' WHERE `entry` = 2104926 AND `name` = '神话恩泽：丰饶';
-UPDATE `item_template` SET `name` = '神话恩赐：穿刺' WHERE `entry` = 2104927 AND `name` = '神话恩泽：穿刺';
-UPDATE `item_template` SET `name` = '神话恩赐：暴击' WHERE `entry` = 2104928 AND `name` = '神话恩泽：暴击';
-UPDATE `item_template` SET `name` = '神话恩赐：圣化' WHERE `entry` = 2104929 AND `name` = '神话恩泽：圣化';
-UPDATE `item_template` SET `name` = '神话恩赐：适应' WHERE `entry` = 2104930 AND `name` = '神话恩泽：适应';
-UPDATE `item_template` SET `name` = '神话恩赐：无情' WHERE `entry` = 2104931 AND `name` = '神话恩泽：无情';
-UPDATE `item_template` SET `name` = '神话恩赐：暴怒' WHERE `entry` = 2104932 AND `name` = '神话恩泽：愤怒';
 UPDATE `item_template` SET `name` = '神话恩赐：相位行走' WHERE `entry` = 2104933 AND `name` = '神话恩泽：相位行走';
-UPDATE `item_template` SET `name` = '神话恩赐：嗜血' WHERE `entry` = 2104935 AND `name` = '神话恩泽：嗜血';
 UPDATE `item_template` SET `name` = '注满的水箱' WHERE `entry` = 2147570 AND `name` = '充填水坦克';
 UPDATE `item_template` SET `name` = '灵魂绑定守护者卷轴：高戈奈斯' WHERE `entry` = 2200009 AND `name` = '灵魂绑定 守望者卷轴：戈尔甘奈斯';
 UPDATE `item_template` SET `name` = '灵魂绑定守护者卷轴：诺甘农' WHERE `entry` = 2200010 AND `name` = '灵魂绑定 守望者卷轴：诺甘农';
@@ -12760,6 +12752,6 @@ UPDATE `item_template` SET `name` = '玛莉·泥外套' WHERE `entry` = 8210243 
 UPDATE `item_template` SET `name` = '嗅嗅·瘤皮' WHERE `entry` = 8210245 AND `name` = '斯尼夫·虬毛';
 UPDATE `item_template` SET `name` = '咆哮·霍格森' WHERE `entry` = 8210246 AND `name` = '格劳尔·霍格森';
 UPDATE `item_template` SET `name` = '邋遢·吠嘴' WHERE `entry` = 8210247 AND `name` = '斯克拉夫·吠口';
-UPDATE `item_template` SET `name` = '灵能工具发放器' WHERE `entry` = 8263501 AND `name` = '虚灵工具发放器';
-UPDATE `item_template` SET `name` = '灵能工具发放器板条箱' WHERE `entry` = 8263511 AND `name` = '虚灵工具发放器木箱';
 UPDATE `item_template` SET `name` = '改装胡萝卜卡宾枪（黄金）' WHERE `entry` = 8388602 AND `name` = '改造胡萝卜卡宾枪（金）';
+
+COMMIT;

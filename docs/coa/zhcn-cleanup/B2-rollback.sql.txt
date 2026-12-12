@@ -1,6 +1,6 @@
--- B2 回滚脚本（人工执行；不放在 pending_db_* 以免自动应用）
--- 语义：按 entry/ID 把新译名反写回执行前旧名；同样守卫、幂等
--- 总计数：creature_template 370 条 + quest_template 724 条
+-- B2 回滚，与 rev_20261212_02_npc_quest_titles_itemtranslator_zhcn.sql 一一对应
+
+START TRANSACTION;
 
 UPDATE `creature_template` SET `name` = '萨林·布登' WHERE `entry` = 66 AND `name` = '萨瑞恩·博丁';
 UPDATE `creature_template` SET `name` = '加里克·帕德福特' WHERE `entry` = 103 AND `name` = '加瑞克·帕德弗特';
@@ -34,7 +34,6 @@ UPDATE `creature_template` SET `name` = '触发 维波尔' WHERE `entry` = 14031
 UPDATE `creature_template` SET `name` = '拉扎什毒血蜘蛛' WHERE `entry` = 14532 AND `name` = '拉扎什毒血蝙蝠';
 UPDATE `creature_template` SET `name` = '斯托布里奇元帅' WHERE `entry` = 14721 AND `name` = '艾法希比元帅';
 UPDATE `creature_template` SET `name` = 'PvP 夺旗计数标记' WHERE `entry` = 14732 AND `name` = 'PvP CTF 标记*';
-UPDATE `creature_template` SET `name` = '伊森德雷' WHERE `entry` = 14887 AND `name` = '伊索德雷';
 UPDATE `creature_template` SET `name` = 'PvP A 中场计数标记' WHERE `entry` = 15001 AND `name` = 'PvP A-Mid 标记*';
 UPDATE `creature_template` SET `name` = 'PvP 中场计数标记' WHERE `entry` = 15002 AND `name` = 'PvP Mid 标记*';
 UPDATE `creature_template` SET `name` = 'PvP H 中场计数标记' WHERE `entry` = 15003 AND `name` = 'PvP H-Mid 标记*';
@@ -42,7 +41,6 @@ UPDATE `creature_template` SET `name` = 'PvP ALT-S 计数标记' WHERE `entry` =
 UPDATE `creature_template` SET `name` = 'PvP ALT-N 计数标记' WHERE `entry` = 15005 AND `name` = 'PvP ALT-N 标记*';
 UPDATE `creature_template` SET `name` = '弗兰卡尔隐形触发' WHERE `entry` = 15221 AND `name` = '弗兰卡隐形触发器*';
 UPDATE `creature_template` SET `name` = '鲁特加隐形触发' WHERE `entry` = 15222 AND `name` = '鲁特加尔隐形触发器*';
-UPDATE `creature_template` SET `name` = '吞咽者布鲁' WHERE `entry` = 15370 AND `name` = '『暴食者』布鲁';
 UPDATE `creature_template` SET `name` = '南海镇臭弹计数器' WHERE `entry` = 15415 AND `name` = '南海镇臭气弹清洁者';
 UPDATE `creature_template` SET `name` = '玛克扎尔王子' WHERE `entry` = 15690 AND `name` = '莫克札王子';
 UPDATE `creature_template` SET `name` = '李奥瑞克·冯·泽尔迪格公爵' WHERE `entry` = 15868 AND `name` = '大领主李奥瑞克·冯·泽尔迪格';
@@ -1096,3 +1094,5 @@ UPDATE `quest_template` SET `LogTitle` = '飞升之路：新手骑手' WHERE `ID
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新手骑手' WHERE `ID` = 4420437 AND `LogTitle` = '飞升之路：新晋骑手';
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新手骑手' WHERE `ID` = 4420438 AND `LogTitle` = '飞升之路：新晋骑手';
 UPDATE `quest_template` SET `LogTitle` = '飞升之路：新手骑手' WHERE `ID` = 4420439 AND `LogTitle` = '飞升之路：新晋骑手';
+
+COMMIT;

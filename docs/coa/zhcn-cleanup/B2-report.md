@@ -9,7 +9,7 @@
 
 | 对象 | 词库条数 | 已一致 | 标点/样式 | 术语冲突 | 词库坏条目 | 当前名占位/可疑 | 与旧名无共有字 | **词库内部不一致** | DB 无此 ID | **本批改写** |
 |---|---|---|---|---|---|---|---|---|---|---|
-| NPC 名 | 12285 | 10384 | 23 | 7 | 257 | 0 | 42 | 225 | 977 | **370** |
+| NPC 名 | 12285 | 10384 | 23 | 7 | 257 | 0 | 42 | 225 | 977 | **368** |
 | 任务标题 | 14757 | 5564 | 94 | 8 | 245 | 28 | 277 | 1437 | 6380 | **724** |
 
 闭合校验：NPC OK（12285）；任务 OK（14757）。
@@ -49,7 +49,7 @@
 - **标点/样式差异 117 条**视为一致。
 
 ## 4. 验证证据（acore_test_world，事务内试跑后 ROLLBACK）
-- 1094 条（370 + 724）全部 `Rows matched: 1  Changed: 1`，`ERROR` 0 条；
+- 1092 条（368 + 724；2 条 creature 撞 restore 已剔除）全部 `Rows matched: 1  Changed: 1`，`ERROR` 0 条；
 - 试跑前后 `COUNT(*)`：creature_template 41,076、quest_template 11,020，均不变；
 - 每行 SQL 的 `entry/ID + name` 守卫与执行前 dump 逐行核对 0 不一致；重复执行第二次 0 行（幂等）。
 
@@ -63,3 +63,8 @@
 - 回滚：`docs/coa/zhcn-cleanup/B2-rollback.sql.txt`
 - 跳过清单：`docs/coa/zhcn-cleanup/B2-skipped.tsv`
 - 坏条目汇总：`docs/coa/zhcn-cleanup/bad-entries.md`（B2 章节）
+
+## 审稿修订（2026-12-12 第二轮）
+
+- creature 14887、15370 与 `zzzz_coa_zhcn_display_name_restore.sql` 撞 ID：**以 restore 为准**（官方译名 伊森德雷 / 吞咽者布鲁，词库给 伊索德雷 / 『暴食者』布鲁），已从本批 SQL 与回滚剔除，由 restore 接管。
+- 补 `START TRANSACTION;`…`COMMIT;` 单事务；回滚指向 `B2-rollback.sql.txt` 并加时效声明。

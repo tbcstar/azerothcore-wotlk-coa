@@ -13,7 +13,7 @@
 | 其中已一致（SQL 旧译 = 词库译名） | 5,535 |
 | 可改写候选 | 12,821 |
 | 同 entry 重复合并 | 66 |
-| **本批实际改写** | **12,755** |
+| **本批实际改写** | **12,740** |
 | 词库无此英文（跳过，清单见 B1-missing-translator.tsv） | 2,818 |
 | 英文重名无法定位 entry（跳过） | 2,727 |
 | 当前 DB 名已是词库译名（跳过） | 2,311 |
@@ -23,7 +23,7 @@
 
 校验（互斥闭合，26,430 = 5,535 + 12,821 + 2,818 + 2,727 + 2,311 + 208 + 5 + 5）：
 - 12,821 条候选中含 4 条“英文重名但凭当前名唯一化”的改写，已计入改写数，不重复相加；
-- 另 66 条为同 entry 重复语句，合并后改写数 12,755。
+- 另 66 条为同 entry 重复语句，合并后改写数 12,755；再剔除 15 条与 `zzzz_coa_zhcn_display_name_restore.sql` 撞 ID 的条目，本批实际 12,740。
 
 ## 2. 抽样 20 条（人工复核用）
 
@@ -52,14 +52,14 @@
 
 ## 3. 验证证据（测试库 acore_test_world，事务内试跑后 ROLLBACK）
 
-- 事务内 12,755 条 UPDATE 全部 `Rows matched: 1  Changed: 1`，`ERROR` 0 条；
+- 事务内 12,740 条 UPDATE 全部 `Rows matched: 1  Changed: 1`，`ERROR` 0 条（整批 `START TRANSACTION`…`COMMIT`）；
 - 试跑前后 `SELECT COUNT(*), COUNT(DISTINCT entry) FROM item_template` 均为 `568,941 / 568,941`；
 - ROLLBACK 后抽验 entry 11/13/404/406/424 仍为旧名（魔石 / 魔生者仪典：魔生者 / 恶魔卷轴：中队指挥官维沙克斯 / 魔铸附魔祭坛 / 撤退之石：联盟要塞），确认未落库；
 - 守卫取“当前 DB 中文名”而非旧英文：因为本库 base 名已是上一代汉化结果，按英文守卫会 0 命中；每条守卫与 dump 逐行核对 0 不一致；重复执行第二次将匹配 0 行（幂等）。
 
 ## 4. 若中途失败如何恢复到执行前
 
-执行 `docs/coa/zhcn-cleanup/B1-rollback.sql.txt`（12,755 条，按 entry 把新译名反写回旧中文名，同样守卫幂等），即可回到执行前状态；或直接回滚事务/还原执行前备份。
+执行 `docs/coa/zhcn-cleanup/B1-rollback.sql.txt`（12,740 条，按 entry 把新译名反写回旧中文名，同样守卫幂等），即可回到执行前状态；或直接回滚事务/还原执行前备份。
 
 ## 5. 文件清单
 
@@ -68,3 +68,9 @@
 - 词库缺条目：`docs/coa/zhcn-cleanup/B1-missing-translator.tsv`（2,818）
 - 坏条目/冲突：`docs/coa/zhcn-cleanup/bad-entries.md`
 
+
+## 审稿修订（2026-12-12 第二轮）
+
+- 与 `zzzz_coa_zhcn_display_name_restore.sql` 撞 15 个 item ID，**以 restore 为准**（restore 为手工维护、与官方译名一致；词库在这 15 条给出 伊索德雷/《暴食者》布鲁/神话恩赐/灵能工具 等异名），已从本批 SQL 剔除并同步从回滚剔除，后续由 restore 接管。条目：414010、2104921/22/23/25/26/27/28/29/30/31/32/35、8263501、8263511。
+- 全文件补 `START TRANSACTION;`…`COMMIT;`；不含字面换行、无 4 字节字符（最高码位 U+FF1B）。
+- 回滚指向修正为 `B1-rollback.sql.txt`，并加时效声明。

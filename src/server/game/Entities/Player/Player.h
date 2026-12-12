@@ -1128,6 +1128,14 @@ public:
     }
     bool TeleportToEntryPoint();
 
+    /// Destination of the entry point teleport, or the homebind position when the entry point is invalid.
+    /// Resolving does not consume the entry point; only a teleport that was actually started may do that.
+    static WorldLocation ResolveEntryPointTeleportDestination(WorldLocation const& entryPointJoinPos, uint32 homebindMapId,
+                                                             float homebindX, float homebindY, float homebindZ, float orientation);
+    /// Whether a far teleport is still waiting for the client's worldport ack. The delayed teleport retry
+    /// re-enters TeleportTo while the player is still in the world, so that retry is not pending.
+    static bool IsFarTeleportPending(bool isBeingTeleportedFar, bool isInWorld);
+
     void SetSummonPoint(uint32 mapid, float x, float y, float z, uint32 delay = 0, bool asSpectator = false);
     [[nodiscard]] bool IsSummonAsSpectator() const;
     void SetSummonAsSpectator(bool on) { m_summon_asSpectator = on; }

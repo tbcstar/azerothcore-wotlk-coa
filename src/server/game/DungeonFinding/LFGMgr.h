@@ -588,6 +588,9 @@ namespace lfg
         /// Bots are queued for battlegrounds by the playerbots fill module, not by their owner,
         /// so their battleground state must not reject a real group from the dungeon finder.
         static bool MemberBlocksLfgForBattlegroundState(bool isBot, bool inBattleground, bool inBattlegroundQueue, bool allowJoinBgAndLfg);
+        /// Dungeon entry shown in a proposal. A member can leave the queue while the proposal is open, so the
+        /// selected set may be empty or no longer contain the proposed dungeon.
+        static uint32 ResolveProposalDungeonEntry(LfgDungeonSet const& selectedDungeons, uint32 proposalDungeonId);
         /// Sends queue status to player
         static void SendLfgQueueStatus(ObjectGuid guid, LfgQueueStatusData const& data);
         // debug lfg command

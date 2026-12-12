@@ -2288,6 +2288,12 @@ namespace lfg
             return;
         }
 
+        if (player->IsBeingTeleported())
+        {
+            player->GetSession()->SendLfgTeleportError(uint8(LFG_TELEPORTERROR_INVALID_LOCATION));
+            return;
+        }
+
         LfgTeleportError error = LFG_TELEPORTERROR_OK;
 
         if (!player->IsAlive())
@@ -2849,6 +2855,14 @@ namespace lfg
             return false;
 
         return inBattleground || (inBattlegroundQueue && !allowJoinBgAndLfg);
+    }
+
+    uint32 LFGMgr::ResolveProposalDungeonEntry(LfgDungeonSet const& selectedDungeons, uint32 proposalDungeonId)
+    {
+        if (selectedDungeons.empty() || selectedDungeons.count(proposalDungeonId))
+            return proposalDungeonId;
+
+        return *selectedDungeons.begin();
     }
 
     void LFGMgr::SendLfgRoleChosen(ObjectGuid guid, ObjectGuid pguid, uint8 roles)

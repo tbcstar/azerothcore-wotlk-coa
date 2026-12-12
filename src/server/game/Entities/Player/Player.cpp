@@ -1657,6 +1657,9 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
     }
     else
     {
+        if (IsFarTeleportPending(IsBeingTeleportedFar(), IsInWorld()))
+            return false;
+
         if (IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_TELEPORT) && GetMapId() == MAP_EBON_HOLD && !IsGameMaster() && !HasSpell(50977))
         {
             SendTransferAborted(mapid, TRANSFER_ABORT_UNIQUE_MESSAGE, 1);
@@ -1758,19 +1761,34 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
 
 bool Player::TeleportToEntryPoint()
 {
+    if (IsBeingTeleported())
+        return false;
+
     ScheduleDelayedOperation(DELAYED_BG_MOUNT_RESTORE);
     ScheduleDelayedOperation(DELAYED_BG_TAXI_RESTORE);
     ScheduleDelayedOperation(DELAYED_BG_GROUP_RESTORE);
 
-    WorldLocation loc = m_entryPointData.joinPos;
+    WorldLocation loc = ResolveEntryPointTeleportDestination(m_entryPointData.joinPos, m_homebindMapId,
+                                                             m_homebindX, m_homebindY, m_homebindZ, GetOrientation());
+    if (!TeleportTo(loc))
+        return false;
+
     m_entryPointData.joinPos.m_mapId = MAPID_INVALID;
+    return true;
+}
 
-    if (loc.m_mapId == MAPID_INVALID)
-    {
-        return TeleportTo(m_homebindMapId, m_homebindX, m_homebindY, m_homebindZ, GetOrientation());
-    }
+WorldLocation Player::ResolveEntryPointTeleportDestination(WorldLocation const& entryPointJoinPos, uint32 homebindMapId,
+                                                           float homebindX, float homebindY, float homebindZ, float orientation)
+{
+    if (entryPointJoinPos.m_mapId != MAPID_INVALID)
+        return entryPointJoinPos;
 
-    return TeleportTo(loc);
+    return WorldLocation(homebindMapId, homebindX, homebindY, homebindZ, orientation);
+}
+
+bool Player::IsFarTeleportPending(bool isBeingTeleportedFar, bool isInWorld)
+{
+    return isBeingTeleportedFar && !isInWorld;
 }
 
 void Player::ProcessDelayedOperations()

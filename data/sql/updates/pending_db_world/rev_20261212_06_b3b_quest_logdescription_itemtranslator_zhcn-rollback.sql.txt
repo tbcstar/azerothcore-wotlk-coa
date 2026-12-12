@@ -1,0 +1,7 @@
+-- 回滚: B3b（仅术语归一）；共 2 条
+START TRANSACTION;
+UPDATE `quest_template_locale` SET `Title` = '杀死7只怨怒潜行者、7只怨怒魔仆、7只怨怒背叛者和7只怨怒唤魔者，然后向凄凉之地的塔卡塔·钢刃复命。' WHERE `locale` = 'zhCN' AND `ID` = 1434 AND `Title` = '杀死7只怨怒潜行者、7只怨怒魔仆、7只怨怒背叛者和7只怨怒唤魔者，然后向凄凉之地的塔卡塔·钢刃覆命。';
+UPDATE `quest_template` SET `LogDescription` = '杀死7只怨怒潜行者、7只怨怒魔仆、7只怨怒背叛者和7只怨怒唤魔者，然后向凄凉之地的塔卡塔·钢刃复命。' WHERE `ID` = 1434 AND `LogDescription` = '杀死7只怨怒潜行者、7只怨怒魔仆、7只怨怒背叛者和7只怨怒唤魔者，然后向凄凉之地的塔卡塔·钢刃覆命。';
+UPDATE `quest_template_locale` SET `Title` = '杀掉11个碧火魔仆、9个碧火巡影者、9个碧火潜行者和萨瓦瑟拉斯。任务完成之后回到费伍德森林的艾瑞丹·蓝风处复命。' WHERE `locale` = 'zhCN' AND `ID` = 4421 AND `Title` = '杀掉11个碧火魔仆、9个碧火巡影者、9个碧火潜行者和萨瓦瑟拉斯。任务完成之后回到费伍德森林的艾瑞丹·蓝风处覆命。';
+UPDATE `quest_template` SET `LogDescription` = '杀掉11个碧火魔仆、9个碧火巡影者、9个碧火潜行者和萨瓦瑟拉斯。任务完成之后回到费伍德森林的艾瑞丹·蓝风处复命。' WHERE `ID` = 4421 AND `LogDescription` = '杀掉11个碧火魔仆、9个碧火巡影者、9个碧火潜行者和萨瓦瑟拉斯。任务完成之后回到费伍德森林的艾瑞丹·蓝风处覆命。';
+COMMIT;

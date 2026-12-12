@@ -1,0 +1,13 @@
+-- 回滚: B2b（仅术语归一）；共 5 条
+START TRANSACTION;
+UPDATE `creature_template_locale` SET `Name` = '欢快的巨魔灵魂' WHERE `locale` = 'zhCN' AND `entry` = 34482 AND `Name` = '兴奋的巨魔灵魂';
+UPDATE `creature_template` SET `Name` = '欢快的巨魔灵魂' WHERE `entry` = 34482 AND `Name` = '兴奋的巨魔灵魂';
+UPDATE `quest_template_locale` SET `Title` = '地精获胜！' WHERE `locale` = 'zhCN' AND `ID` = 1099 AND `Title` = '地精获胜!';
+UPDATE `quest_template` SET `LogTitle` = '地精获胜！' WHERE `ID` = 1099 AND `LogTitle` = '地精获胜!';
+UPDATE `quest_template_locale` SET `Title` = '一个地精也不能少' WHERE `locale` = 'zhCN' AND `ID` = 12846 AND `Title` = '一个地精都不能少';
+UPDATE `quest_template` SET `LogTitle` = '一个地精也不能少' WHERE `ID` = 12846 AND `LogTitle` = '一个地精都不能少';
+UPDATE `quest_template_locale` SET `Title` = '巨魔疯啦！' WHERE `locale` = 'zhCN' AND `ID` = 12861 AND `Title` = '巨魔发疯啦!';
+UPDATE `quest_template` SET `LogTitle` = '巨魔疯啦！' WHERE `ID` = 12861 AND `LogTitle` = '巨魔发疯啦!';
+UPDATE `quest_template_locale` SET `Title` = '这是你的地精吗？' WHERE `locale` = 'zhCN' AND `ID` = 12969 AND `Title` = '那是你的地精吗?';
+UPDATE `quest_template` SET `LogTitle` = '这是你的地精吗？' WHERE `ID` = 12969 AND `LogTitle` = '那是你的地精吗?';
+COMMIT;

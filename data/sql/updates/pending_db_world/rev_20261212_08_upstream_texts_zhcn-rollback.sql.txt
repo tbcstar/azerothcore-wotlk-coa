@@ -1,0 +1,12 @@
+-- 批次 08 回滚：恢复 712459/680456 旧中文文本与 194109/194112 旧物体名，并删除本批新增的 zhCN locale 行
+START TRANSACTION;
+
+UPDATE `coa_client_spell_description` SET `Description` = '与一名盟友缔结魔法法令，使其法术强度提高 62。' WHERE `ID` = 712459 AND `Description` = '使 $a1 码内所有小队与团队成员的法术强度提高 $s1，持续 $d。';
+UPDATE `coa_client_spell_description` SET `Description` = '以恢复魔法环绕自身，持续30 分钟，使你在战斗中保持25%的法力恢复速度，并使你的法力恢复速度提高相当于精神25%的数值。' WHERE `ID` = 680456 AND `Description` = '以恢复魔法环绕自身，持续 $d，使你在战斗中保留 $s2% 的法力恢复速度，并使你的法力恢复速度提高相当于精神 $s1% 的数值。';
+UPDATE `coa_client_spell_description` SET `ToolTip` = NULL WHERE `ID` = 680456 AND `ToolTip` = '$?s574312[${$s2*(100+$574312s1)/100}][$s2]% 的法力恢复速度在战斗中继续生效。法力恢复速度提高相当于精神 $?s574312[${$s1*(100+$574312s1)/100}][$s1]% 的数值。';
+UPDATE `gameobject_template` SET `name` = '时间仪式沙漏' WHERE `entry` = 194109 AND `name` = '多彩宝珠';
+UPDATE `gameobject_template` SET `name` = '时间沙漏' WHERE `entry` = 194112 AND `name` = '多彩沙漏';
+
+DELETE FROM `gameobject_template_locale` WHERE `entry` IN (194109, 194112) AND `locale` = 'zhCN';
+
+COMMIT;

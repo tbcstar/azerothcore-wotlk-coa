@@ -10408,9 +10408,9 @@ public:
       if (ascensionCompatConfig.GetConfigValue<bool>(
               AscensionCompatConfig::LOG_CONSUMED_PACKETS))
       {
-        LOG_INFO("coa",
-                 "Consumed Ascension missile-position packet payload={} bytes [{}]",
-                 packet.size(), DescribePacketPayload(packet));
+        LOG_DEBUG("coa",
+                  "Consumed Ascension missile-position packet payload={} bytes [{}]",
+                  packet.size(), DescribePacketPayload(packet));
       }
 
       return false;

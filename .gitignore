@@ -65,6 +65,7 @@ CMakeLists.txt.user
 #
 # Claude
 #
+.worktrees/
 .claude/worktrees
 .claude/settings.local.json
 .claude/plans/**
@@ -173,8 +174,9 @@ client-crash-repro/
 _mem.json
 %SystemDrive%/
 
-# Session temp directories at the repository root (scratch data, never committed)
+# Session temp directories and files at the repository root (scratch data, never committed)
 /.tmp-*/
+/.tmp-*
 
 # AzerothCore server logs written by local test runs (never committed)
 /Logs/

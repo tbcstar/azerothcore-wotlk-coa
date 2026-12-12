@@ -18,6 +18,16 @@ TEST(CoAChallengePrestigeXP, ProfessionSourcesUseTheProfessionBonus)
     EXPECT_TRUE(IsProfessionXPSource(XPSOURCE_PROFESSION_SKILL));
 }
 
+TEST(CoAChallengePrestigeXP, OnlyZeroProfessionBonusSkipsTheMultiply)
+{
+    EXPECT_TRUE(PrestigeBonusSkipsSource(XPSOURCE_PROFESSION, 0));
+    EXPECT_TRUE(PrestigeBonusSkipsSource(XPSOURCE_PROFESSION_SKILL, 0));
+    EXPECT_FALSE(PrestigeBonusSkipsSource(XPSOURCE_PROFESSION, 300));
+    EXPECT_FALSE(PrestigeBonusSkipsSource(XPSOURCE_PROFESSION, 100));
+    EXPECT_FALSE(PrestigeBonusSkipsSource(XPSOURCE_KILL, 0));
+    EXPECT_FALSE(PrestigeBonusSkipsSource(XPSOURCE_QUEST, 0));
+}
+
 TEST(CoAChallengePrestigeXP, OtherSourcesKeepThePrestigePercent)
 {
     uint8 const sources[] = {XPSOURCE_KILL, XPSOURCE_QUEST, XPSOURCE_QUEST_DF, XPSOURCE_EXPLORE,

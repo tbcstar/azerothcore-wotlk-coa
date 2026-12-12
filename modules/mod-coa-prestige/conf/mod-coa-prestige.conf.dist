@@ -36,7 +36,9 @@ CoAPrestige.ExperienceBonusPercent = 300
 #                     专业技能升级（采集 / 制造）获得的经验倍率，以
 #                     百分比表示，与 ExperienceBonusPercent 相互独立，
 #                     不作用于杀怪 / 任务 / 探索 / 战场经验。0 表示
-#                     不加成，300 表示三倍。
+#                     不加成，300 表示三倍，上限 1000。
+#                     由 mod-coa-challenges 应用；该模块被禁用
+#                     （-DMODULE_MOD-COA-CHALLENGES=disabled）时本键不生效。
 #        Default:     0 - (profession experience ignores the prestige bonus)
 CoAPrestige.ProfessionBonus = 0
 

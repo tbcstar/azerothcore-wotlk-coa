@@ -2148,8 +2148,9 @@ namespace CoAChallenges
                 && PlayerHasRule(player, "CHALLENGE_RULES_TYPE_NO_BONUS_EXPERIENCE");
             uint32 const prestigePercent = PrestigeBonusPercentForSource(xpSource,
                 CoAPrestige::ExperienceBonusPercent(), PrestigeProfessionBonusPercent.load());
-            if (amount && CoAPrestige::IsActive(player) && !noBonusExp && prestigePercent)
-                amount = uint32(uint64(amount) * prestigePercent / 100);
+            if (amount && CoAPrestige::IsActive(player) && !noBonusExp
+                && !PrestigeBonusSkipsSource(xpSource, prestigePercent))
+                amount = uint32(std::min<uint64>(uint64(amount) * prestigePercent / 100, UINT32_MAX));
 
             // Prestige daily bonus: the content the held Prestige daily names earns extra
             // experience while it is played (Open World / Battlegrounds / Dungeons). A
@@ -2763,7 +2764,11 @@ namespace CoAChallenges
         void OnAfterConfigLoad(bool /*reload*/) override
         {
             LoadChallengesEnabled();
-            PrestigeProfessionBonusPercent = sConfigMgr->GetOption<uint32>("CoAPrestige.ProfessionBonus", 0);
+            uint32 const professionBonus = sConfigMgr->GetOption<uint32>("CoAPrestige.ProfessionBonus", 0);
+            if (professionBonus > 1000)
+                LOG_WARN("server.loading",
+                    "CoAPrestige.ProfessionBonus {} is out of range 0-1000; using 1000.", professionBonus);
+            PrestigeProfessionBonusPercent = std::clamp(professionBonus, 0u, 1000u);
         }
 
             void OnStartup() override

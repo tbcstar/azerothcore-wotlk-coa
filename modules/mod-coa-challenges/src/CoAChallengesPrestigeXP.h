@@ -19,6 +19,11 @@ namespace CoAChallenges
     {
         return IsProfessionXPSource(xpSource) ? professionBonus : prestigePercent;
     }
+
+    inline bool PrestigeBonusSkipsSource(uint8 xpSource, uint32 percent)
+    {
+        return IsProfessionXPSource(xpSource) && !percent;
+    }
 }
 
 #endif

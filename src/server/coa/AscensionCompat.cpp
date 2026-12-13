@@ -1490,6 +1490,22 @@ public:
     return tables.proficiencySpells.contains(spellId) || tables.talentProficiencySpells.contains(spellId);
   }
 
+  bool IsProficiencyAllowedForPlayer(Player const* player, uint32 proficiencySpellId) {
+    ClassProgressionIndex const* cls = ClassIndex(player->getClass());
+    if (!cls)
+      return false;
+
+    if (cls->baselineProficiencies.contains(proficiencySpellId))
+      return true;
+
+    auto const itr = cls->talentProficienciesByProficiency.find(proficiencySpellId);
+    if (itr == cls->talentProficienciesByProficiency.end())
+      return false;
+
+    return std::any_of(itr->second.begin(), itr->second.end(),
+                       [player](uint32 talentSpellId) { return player->HasSpell(talentSpellId); });
+  }
+
   void SynchronizeProficiencies(Player *player) {
     if (!IsAscensionCustomClass(player))
       return;
@@ -1505,20 +1521,9 @@ public:
         return;
     }
 
-    auto isAllowed = [player, cls](uint32 proficiencySpellId)
+    auto isAllowed = [this, player](uint32 proficiencySpellId)
     {
-      if (cls->baselineProficiencies.contains(proficiencySpellId))
-        return true;
-
-      auto const itr = cls->talentProficienciesByProficiency.find(proficiencySpellId);
-      if (itr == cls->talentProficienciesByProficiency.end())
-        return false;
-
-      return std::any_of(itr->second.begin(), itr->second.end(),
-          [player](uint32 talentSpellId)
-          {
-            return player->HasSpell(talentSpellId);
-          });
+      return IsProficiencyAllowedForPlayer(player, proficiencySpellId);
     };
 
     uint32 learned = 0;
@@ -13120,6 +13125,20 @@ bool SetTalentRank(Player* player, AscensionCompatData::CoATalentEntry const& en
                    std::string& error)
 {
   return SetTalentRankForBridge(player, entry, rank, error);
+}
+
+bool IsProficiencySkillAllowed(Player* player, uint16 skillId)
+{
+  if (!player)
+    return false;
+
+  for (AscensionCompatData::ProficiencyDefinition const &definition :
+       AscensionCompatData::ProficiencyDefinitions)
+    if (definition.SkillId == skillId)
+      return AscensionClassService::Instance().IsProficiencyAllowedForPlayer(
+          player, definition.SpellId);
+
+  return false;
 }
 }
 

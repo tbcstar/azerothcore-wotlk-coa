@@ -1096,7 +1096,7 @@ DBC.Locale = 255
 #                     1 - (Expansion 1)
 #                     0 - (禁用，忽略并禁用扩展内容（地图、种族、职业）
 
-Expansion = 2
+Expansion = 0
 
 #
 #    ClientCacheVersion

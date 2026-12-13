@@ -35,7 +35,7 @@ MythicPlus.ReleaseStage = 1
 #                     2 史诗）。-1 允许任意难度，用于测试。
 #        Default:     2
 
-MythicPlus.RequiredDifficulty = 1
+MythicPlus.RequiredDifficulty = 2
 
 #    MythicPlus.AllowInDungeonFinder
 #        Description: 地下城查找器队伍是否可以启动钥石。钥石是为

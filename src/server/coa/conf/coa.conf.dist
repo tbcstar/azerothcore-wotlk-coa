@@ -1560,7 +1560,7 @@ XPHotspots.BuffSpell = 993945
 # Brand: 客户端与热点一起显示的简短标签（最多 32 个字符，不能包含“|”）；留空 = 无。
 XPHotspots.Brand = ""
 
-CoA.ChatLog.Enable = 0
+CoA.ChatLog.Enable = 1
 CoA.ChatLog.KeepDays = 30
 # 角色库还在写入更早的记录时，最多在内存中保留的行数。超出的行不会被记录，
 # worldserver 每分钟会在日志里报告一次这些行的数量；聊天本身从不会被阻塞。
@@ -1569,37 +1569,37 @@ CoA.ChatLog.MaxPendingRows = 20000
 # 默认值是 LootCollector、Questie 和 pfQuest 等插件的数据频道和消息。
 CoA.ChatLog.IgnoreChannels = "BBLC25C KLCE25C questiecomm FSK FSK-EVT xtensionxtooltip2 ConquestFinder JohnnysAddons CoARUru ALCSync K_LFGForwarder2IIll"
 CoA.ChatLog.IgnoreChannelMessagesStartingWith = "LC1: LCPOI1: LCR1 LCRD1 LCS3; PFQ6: DCOAS3; DCOAL31; DCOAR2"
-CoA.EconomyLog.Enable = 0
+CoA.EconomyLog.Enable = 1
 CoA.EconomyLog.KeepDays = 90
 
-# Turns random fishing events on (1) or off (0).
-CoA.FishingEvents.Enable = 0
-# Percent chance (0-100) that a successful open-water catch triggers an event.
-CoA.FishingEvents.Chance = 0
-# Minimum seconds between two events for the same player; 0 means no cooldown.
+# 开启 (1) 或关闭 (0) 随机钓鱼事件。
+CoA.FishingEvents.Enable = 1
+# 在开放水域成功钓到鱼触发事件的百分比概率 (0-100)。
+CoA.FishingEvents.Chance = 80
+# 同一玩家两次事件之间的最短秒数；0 表示无冷却。
 CoA.FishingEvents.CooldownSeconds = 0
-# Percent chance (0-100) used instead of Chance while a contest row (coa_fishing_event.game_event) of the zone is
-# active, such as the Stranglethorn Fishing Extravaganza; 0 keeps Chance.
+# 当该区域的比赛行（coa_fishing_event.game_event）激活时，用于替代 Chance 的百分比概率 (0-100)，
+# 例如荆棘谷钓鱼大赛；0 表示保持使用 Chance 的值。
 CoA.FishingEvents.ContestChance = 0
-# Bad-luck protection: after PityCatches - 1 catches in a row without an event, the next catch skips the chance
-# roll (the cooldown and the zone's rows still apply); 0 turns it off. The count is kept in memory and resets at
-# logout.
-CoA.FishingEvents.PityCatches = 0
+# 防脸黑机制（坏运气保护）：连续 PityCatches - 1 次钓鱼未触发事件后，
+# 下一次钓鱼将跳过概率判定（冷却和区域行仍然适用）；0 表示关闭该机制。
+# 计数保存在内存中，并在登出时重置。
+CoA.FishingEvents.PityCatches = 20
 
-# CoA Ping: group pings for clients that announce the ping protocol (opcodes 0x8F8-0x8FE). All reloadable.
-# Enable: 1 relays pings between capable group members; 0 answers HELLO with "disabled".
-CoA.Ping.Enable = 0
-# Throttle.Burst: pings a player may send within Throttle.WindowMs (at least 1).
+# CoA 标记（Ping）：为声明支持标记协议的客户端（操作码 0x8F8-0x8FE）提供队伍标记。所有设置均可重载。
+# 启用：1 在支持该功能的队伍成员之间中继标记；0 则在收到 HELLO 时回复 "disabled"（已禁用）。
+CoA.Ping.Enable = 1
+# 节流.突发（Throttle.Burst）：玩家在 Throttle.WindowMs 时间窗口内可以发送的标记次数（至少为 1）。
 CoA.Ping.Throttle.Burst = 2
-# Throttle.WindowMs: the window in milliseconds Throttle.Burst counts over (at least 1; 0 is read as 1).
+# 节流.窗口毫秒数（Throttle.WindowMs）：Throttle.Burst 计数所基于的时间窗口，单位毫秒（至少为 1；0 会被视作 1）。
 CoA.Ping.Throttle.WindowMs = 3000
-# Throttle.CooldownMs: milliseconds a player cannot ping after using the whole burst.
+# 节流.冷却毫秒数（Throttle.CooldownMs）：玩家用完所有突发次数后，无法发送标记的毫秒数。
 CoA.Ping.Throttle.CooldownMs = 3000
-# DurationMs: milliseconds a unit or point ping stays on the receivers' screens.
+# 持续时间毫秒数（DurationMs）：单位或位置标记在接收者屏幕上停留的毫秒数。
 CoA.Ping.DurationMs = 5000
-# ActionDurationMs: milliseconds an action (spell or item cooldown) ping stays on the receivers' screens.
+# 动作持续时间毫秒数（ActionDurationMs）：动作（法术或物品冷却）标记在接收者屏幕上停留的毫秒数。
 CoA.Ping.ActionDurationMs = 4000
-# MaxPointDistance: yards from the sender within which a point ping is accepted.
+# 最大位置距离（MaxPointDistance）：接受位置标记的、距离发送者的最大码数。
 CoA.Ping.MaxPointDistance = 300
 
 # 新人公会「机器人服务中心」：玩家首次登录、机器人登录时，自动加入同一个跨阵营公会。

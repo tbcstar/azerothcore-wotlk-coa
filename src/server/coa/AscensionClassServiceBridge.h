@@ -19,9 +19,6 @@ namespace AscensionClassServiceBridge
     bool SetTalentRank(Player* player, AscensionCompatData::CoATalentEntry const& entry, uint32 rank,
                        std::string& error);
 
-    /// True when the player's class may hold this proficiency (armour type, weapon skill).
-    /// Mirrors the gate SynchronizeProficiencies applies, so callers can pick gear that
-    /// will survive that synchronisation instead of granting a skill it strips again.
     bool IsProficiencySkillAllowed(Player* player, uint16 skillId);
 }
 

@@ -108,7 +108,7 @@ namespace
         if (!paid)
             return;
         if (ItemTemplate const* item = sObjectMgr->GetItemTemplate(itemId))
-            ChatHandler(fisher->GetSession()).PSendSysMessage("You earned {} {}.", paid, item->Name1);
+            ChatHandler(fisher->GetSession()).PSendSysMessage("你获得了 {} 个{}。", paid, item->Name1);
     }
 
     std::mutex SettingsOverrideLock;
@@ -171,7 +171,7 @@ namespace
         ItemTemplate const* item = sObjectMgr->GetItemTemplate(row.entry);
         if (!item || !CoAFishingEvents::IsGiantFishAllowed(areaId, zoneId, row.entry))
         {
-            chat.SendSysMessage("That fish does not live in these waters.");
+            chat.SendSysMessage("这条鱼不生活在这片水域。");
             return false;
         }
 
@@ -179,7 +179,7 @@ namespace
         bobber->loot.lootOwnerGUID = player->GetGUID();
         bobber->loot.AddItem(LootStoreItem(row.entry, 0, 100.0f, false, LOOT_MODE_DEFAULT, 0, 1, 1));
         bobber->SetLootState(GO_ACTIVATED);
-        chat.PSendSysMessage("You hooked a giant fish: {}!", item->Name1);
+        chat.PSendSysMessage("你钓到了一条巨型鱼：{}！", item->Name1);
         return true;
     }
 
@@ -206,7 +206,7 @@ namespace
 
         if (CreatureAI* ai = creature->AI())
             ai->AttackStart(player);
-        ChatHandler(player->GetSession()).PSendSysMessage("{} was pulled from the water!", creatureTemplate->Name);
+        ChatHandler(player->GetSession()).PSendSysMessage("{} 被拉出了水面！", creatureTemplate->Name);
         return true;
     }
 
@@ -225,7 +225,7 @@ namespace
         pool->DespawnOrUnsummon(Milliseconds(row.durationSeconds * IN_MILLISECONDS));
         CoAFishingEvents::TrackPoolForGameplayTest(*pool);
 
-        ChatHandler(player->GetSession()).PSendSysMessage("A {} appears nearby!", poolTemplate->name);
+        ChatHandler(player->GetSession()).PSendSysMessage("附近出现了一处{}！", poolTemplate->name);
         return true;
     }
 
@@ -272,18 +272,18 @@ namespace
         switch (type)
         {
             case EventType::GiantFish:
-                return sObjectMgr->GetItemTemplate(entry) ? nullptr : "item does not exist";
+                return sObjectMgr->GetItemTemplate(entry) ? nullptr : "物品不存在";
             case EventType::HostilePull:
-                return sObjectMgr->GetCreatureTemplate(entry) ? nullptr : "creature does not exist";
+                return sObjectMgr->GetCreatureTemplate(entry) ? nullptr : "生物不存在";
             case EventType::RarePool:
             {
                 GameObjectTemplate const* pool = sObjectMgr->GetGameObjectTemplate(entry);
                 if (!pool)
-                    return "gameobject does not exist";
-                return pool->type == GAMEOBJECT_TYPE_FISHINGHOLE ? nullptr : "gameobject is not a fishing hole";
+                    return "游戏对象不存在";
+                return pool->type == GAMEOBJECT_TYPE_FISHINGHOLE ? nullptr : "游戏对象不是鱼群";
             }
         }
-        return "unknown event_type";
+        return "未知的 event_type";
     }
 
     bool GameEventExists(uint32 eventId)
@@ -296,24 +296,24 @@ namespace
         uint32 gameEvent)
     {
         if (!CoAFishingEventsPolicy::IsValidEventType(typeValue))
-            return "unknown event_type";
+            return "未知的 event_type";
         if (!weight)
-            return "weight 0";
+            return "权重为 0";
         if (gameEvent && !GameEventExists(gameEvent))
-            return "game_event does not exist";
+            return "game_event 不存在";
 
         EventType const type = static_cast<EventType>(typeValue);
         if (char const* problem = TemplateProblem(type, entry))
             return problem;
         if (!CoAFishingEventsPolicy::IsValidDuration(type, durationSeconds))
-            return "duration_s must be 1 to 4294967 seconds";
+            return "duration_s 必须是 1 到 4294967 秒";
         if (type != EventType::GiantFish)
             return nullptr;
 
         uint32 const parent = ParentZone(zoneOrArea);
         uint32 const lootOwner = CoAFishingEventsPolicy::ResolveLootOwner(zoneOrArea, parent,
             LootTemplates_Fishing.HaveLootFor(zoneOrArea), parent && LootTemplates_Fishing.HaveLootFor(parent));
-        return FishingLootContains(lootOwner, entry) ? nullptr : "item is not in this zone's fishing loot";
+        return FishingLootContains(lootOwner, entry) ? nullptr : "物品不在本区域的钓鱼战利品中";
     }
 
     class CoAFishingEventsWorldScript final : public WorldScript
@@ -418,27 +418,27 @@ namespace
             std::optional<EventType> const type = ParseEventType(typeName);
             if (!type)
             {
-                handler->SendErrorMessage("Event type must be giant, hostile or pool.", false);
+                handler->SendErrorMessage("事件类型必须是 giant、hostile 或 pool。", false);
                 return false;
             }
 
             uint32 const duration = durationSeconds.value_or(0);
             if (!CoAFishingEventsPolicy::IsValidDuration(*type, duration))
             {
-                handler->SendErrorMessage("Hostile and pool events need a duration of 1 to {} seconds.",
+                handler->SendErrorMessage("敌对与鱼群事件需要 1 到 {} 秒的持续时间。",
                     CoAFishingEventsPolicy::MaxDurationSeconds);
                 return false;
             }
 
             if (char const* problem = TemplateProblem(*type, entry))
             {
-                handler->SendErrorMessage("Entry {}: {}.", entry, problem);
+                handler->SendErrorMessage("编号 {}：{}。", entry, problem);
                 return false;
             }
 
             CoAFishingEvents::Arm(handler->GetPlayer()->GetGUID(), EventRow{ *type, entry, 1, duration,
                 rewardTokens.value_or(0), rewardRunes.value_or(0) });
-            handler->SendSysMessage("Fishing event armed for your next catch.");
+            handler->SendSysMessage("已为你的下一次渔获设置钓鱼事件。");
             return true;
         }
     };

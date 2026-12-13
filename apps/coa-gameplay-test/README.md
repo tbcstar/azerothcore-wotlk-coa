@@ -472,7 +472,10 @@ when the case ends, and is likewise run exclusively; the `ping_enabled` step cha
 it is set, every other `CoA.Ping.*` setting is pinned to its documented `coa.conf.dist` default (burst 2, window
 3000 ms, cooldown 3000 ms, duration 5000 ms, action duration 4000 ms, max point distance 300 yd), so a ping scenario
 does not depend on the values a copied config holds. Optional `toggle_xp_disabled: true` turns `ToggleXP.Enabled`
-off for that case and back to the configured state when it ends, and is likewise run exclusively.
+off for that case and back to the configured state when it ends, and is likewise run exclusively. Optional
+`fishing_events: {"enable": true, "chance": 0, "contest_chance": 100, "cooldown_seconds": 0, "pity_catches": 3}`
+replaces every `CoA.FishingEvents.*` setting for that case (an omitted field is `false` or `0`), restores the
+configured values when it ends, and is likewise run exclusively.
 Optional `battleground_rank_catch_up: {"raise_below_top": true, "lower_above_top": false}` sets
 `CoA.Battleground.WideBrackets.SpellParity.RaiseSpellsBelowTop` and
 `CoA.Battleground.WideBrackets.SpellParity.LowerSpellsAboveTop` for that case (an omitted field is disabled, so `{}`
@@ -661,6 +664,7 @@ assert stable maximums and final levels when testing damage coefficients.
 | `gossip_select` | `actor`, zero-based `option`: select from the current menu through the session handler. |
 | `who` | `actor`, optional name-filter `target`, `class_mask`, `race_mask`: submit a native Who query. |
 | `add_item` | `actor`, `item`, optional `count` (default 1): grant fixture inventory. |
+| `add_bank_item` | `actor`, `item`, optional `count` (default 1): store fixture items in the actor's bank (first free bank slot or bank bag). |
 | `fill_bags` | `actor`, optional `slots` (default 0): fill the bags with distinct non-stacking armor until that many free slots remain, so a scenario can prove what a full inventory does. Fails if the bags cannot be filled. |
 | `equip` | `actor`, `item`, `slot` (0..18 equipment, 19..22 bag slots): equip an owned item through the session handler. |
 | `use_item` | `actor`, `item`, `spell`, optional `target`, `target_item` (an owned item entry, sent as the item target instead of a unit) and `destination`: normal item-use handler. |
@@ -670,6 +674,7 @@ assert stable maximums and final levels when testing damage coefficients.
 | `minion_kill` | Player `actor`, `minion` (creature entry), `target` (creature fixture or `summon` id): the actor's living owned creature of that entry deals the target's whole health in direct damage through `Unit::DealDamage`, so the kill credits the minion as the killer. |
 | `select_nearby` | `actor`, `entry`, optional `radius` (default 40): native `CMSG_SET_SELECTION` on the nearest living creature of that entry, as the client sends on clicking it. GM commands that read `ChatHandler::getSelectedCreature()` (`.cast target`, `.cast back`, …) need this first; `attack_nearby` only sends `CMSG_ATTACKSWING` and never selects. |
 | `use_gameobject` | `actor`, `entry`: native use request for the actor's single nearby owned gameobject. |
+| `hook_fish` | Player `actor`, optional `distance` (yards in front, default 3): summon a Fishing Bobber (35591) the actor owns, with a 30 s lifetime, already in its ready state; the next `use_gameobject` entry 35591 runs the native catch in `GameObject::Use`. It skips the Fishing cast and the water check, so a scenario using it does not test either. |
 | `voidportal` | Player `actor`, `op` `force` with `group` and `spawn`, or `op` `roll` with `success`: put the one realm-wide Void Portal on that configured point as a point rotation does, or replace the next proximity roll; the manager is process-global, so the case runs exclusively. |
 | `summon` | Player `actor`, `as`, `entry`, optional `distance` (yards along +x, default 5) and `ai_action` (an integer passed to the creature AI's `DoAction`, for a scripted step such as finishing a boss intro) and `unowned` (`true` summons through the map without a summoner, so the creature is not player-created and is treated like a world spawn): summon a creature into the actor's map and phase under the id `as`. |
 | `bind_nearby` | Player `actor`, `as`, `entry`, optional `radius` (yards, default 60): bind the nearest living creature of that entry in the actor's map and phase under the id `as` without despawning it on teardown. |
@@ -1097,6 +1102,11 @@ and closes its current loot window. `collect_loot` takes `actor`, collects slot 
 quantity reached inventory and records the item/count. It supports ordinary container loot, not quest-only slots.
 `loot_count` and `loot_entry` report the actor's current uncollected item slots and first entry; `loot_received`
 reports the inventory increase from its last successful `collect_loot`. Closed windows return zero slots/entry.
+`loot_unlooted_count` reads the open window's count of items still to collect, the value that decides when the
+loot counts as looted. `loot_source_entry` names the entry of the creature or gameobject whose loot the actor has open
+(0 without one). `fishing_event_armed` is 1 while the actor has a `.fishingevent force` event waiting for its next
+open-water catch. `fishing_event_misses` counts the actor's open-water catches in a row without a fishing event while
+events are enabled (the bad-luck protection count); an event resets it to 0.
 The `loot_*` item metrics accept an optional `item` that keeps only the slots holding that item or a level-scaled
 copy of it (entries 4400001 and up). `loot_item_armor` reads the first such slot's armor, and `loot_base_entry`
 names the authored item a copy was made from. `carried_item_level`, `carried_item_required_level` and `carried_item_armor`
@@ -1116,6 +1126,8 @@ for the actor and reports the percentage of fills holding an item of at least `q
 (default 10000) for the actor and reports the percentage of fills holding `item`.
 `gameobject_loot_item_rate` does the same for a gameobject loot id (a chest's loot `entry`) and `item`, so script
 hooks that fill chest loot, such as the High-Risk Hidden Caches, take part.
+`gameobject_loot_visible_item_rate` counts only fills where that item is visible to the actor (`LootItem::AllowedForPlayer`),
+so loot conditions such as "not while the player owns the item" take part.
 `forced_loot_count` requires `item`, adds it directly through `Loot::AddItem` with the actor as loot owner
 (bypassing any loot table), and reports how many uncollected copies survive that call; a gate inside `AddItem`
 that rejects the item for that actor reports zero.

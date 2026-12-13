@@ -282,6 +282,7 @@ enum PlayerHook
     PLAYERHOOK_ON_AFTER_TAKE_MAIL_MONEY,
     PLAYERHOOK_ON_AFTER_TRADE_ITEM,
     PLAYERHOOK_ON_AFTER_TRADE_MONEY,
+    PLAYERHOOK_ON_OPEN_WATER_FISHING_CATCH,
     PLAYERHOOK_ON_GET_QUEST_RACE_MASK,
     PLAYERHOOK_ON_PETITION_OFFERED,
     PLAYERHOOK_ON_PROFESSION_XP_AURA_IGNORED,
@@ -720,6 +721,8 @@ public:
     virtual void OnPlayerUpdateCraftingSkill(Player* /*player*/, SkillLineAbilityEntry const* /*skill*/, uint32 /*current_level*/, uint32& /*gain*/) { }
 
     [[nodiscard]] virtual bool OnPlayerUpdateFishingSkill(Player* /*player*/, int32 /*skill*/, int32 /*zone_skill*/, int32 /*chance*/, int32 /*roll*/) { return true; }
+
+    virtual void OnPlayerOpenWaterFishingCatch(Player* /*player*/, GameObject* /*bobber*/, int32 /*zone_skill*/) { }
 
     [[nodiscard]] virtual bool OnPlayerCanAreaExploreAndOutdoor(Player* /*player*/) { return true; }
 

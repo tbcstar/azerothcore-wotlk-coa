@@ -7401,10 +7401,13 @@ void Player::AdditionalSavingAddMask(uint8 mask)
 // fast save function for item/money cheating preventing - save only inventory and money state
 void Player::SaveInventoryAndGoldToDB(CharacterDatabaseTransaction trans)
 {
+    // Lock the `characters` row before the inventory's next-key locks, the same order SaveToDB
+    // takes (character row first, inventory second). The reverse order deadlocks against a
+    // concurrent SaveToDB of the same character.
+    SaveGoldToDB(trans);
     _SaveInventory(trans);
     if (AscensionItemRecovery::Flush)
         AscensionItemRecovery::Flush(this, trans);
-    SaveGoldToDB(trans);
 }
 
 void Player::SaveGoldToDB(CharacterDatabaseTransaction trans)

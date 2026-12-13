@@ -2390,6 +2390,16 @@ InventoryResult Player::CanUseItem(Item* pItem, bool not_loading) const
                         allowEquip = (itemSkill == SKILL_MAIL);
                     }
                 }
+                // Conquest of Azeroth custom classes have no stock armour proficiency skill lines:
+                // the CoA client's SkillLine.dbc carries no cloth/leather/mail/plate entries, so
+                // GetSkillValue(itemSkill) stays 0 forever and the gate below would reject armour
+                // the item template already allows. Bot sessions are fully module-managed and
+                // mirror the heirloom morph exception above, so they may equip such armour.
+                if (!allowEquip && IsBot() && pProto->Class == ITEM_CLASS_ARMOR &&
+                    (itemSkill == SKILL_CLOTH || itemSkill == SKILL_LEATHER ||
+                        itemSkill == SKILL_MAIL || itemSkill == SKILL_PLATE_MAIL))
+                    allowEquip = true;
+
                 if (!allowEquip && GetSkillValue(itemSkill) == 0)
                     return EQUIP_ERR_NO_REQUIRED_PROFICIENCY;
             }

@@ -156,10 +156,11 @@ CoA.MonsterResistance.MaxReductionPct = 75.0
 # 0 - 使用之前的 player_class_stats 曲线，不含种族调整（默认）。
 CoA.ClassLevelSixtyStats.Enable = 1
 
-# Resilient Constitution (spell 560034), the class passive that lowers damage from players and their pets.
-# DamageReductionPct lowers every hit; CriticalReductionPct lowers critical hits again on top of it, so 50 and 25
-# leave 50% of a normal hit and 37.5% of a critical one. A player's pet gets PetSharePct percent of both reductions
-# through its owner's aura. Values are percentages from 0 to 100; higher values are capped at 100.
+# 坚韧体魄（法术 ID 560034），一种降低来自玩家及其宠物伤害的职业被动技能。
+# DamageReductionPct 会降低每次命中的伤害；CriticalReductionPct 会在此基础上进一步降低暴击伤害，
+# 因此设为 50 和 25 时，普通攻击只造成 50% 的伤害，而暴击只造成 37.5% 的伤害。
+# 玩家的宠物通过其主人的光环，获得这两种减伤效果的 PetSharePct（宠物共享比例）百分比。
+# 数值为 0 到 100 的百分比；超过 100 的数值将被强制按 100 计算。
 CoA.ResilientConstitution.DamageReductionPct = 50
 CoA.ResilientConstitution.CriticalReductionPct = 25
 CoA.ResilientConstitution.PetSharePct = 85
@@ -193,7 +194,7 @@ CoA.UnlockAllVanity = 0
 # 客户端VanityCollection.dbc 中缺失的 ID 以及消耗品条目会被跳过。
 # 示例："98457 134987"（飞升之书和工匠之书）。
 # Default: ""
-CoA.StarterVanityItems = ""
+CoA.StarterVanityItems = "9930889 83050 92981"
 
 # 如果某个收藏品道具没有服务器物品模板，但其 DBC 行指定了有效法术，
 # 则在请求发放时直接学习该法术。
@@ -409,19 +410,18 @@ HighRisk.GoldChance = 50
 #    HighRisk.Materials.SkinningChance
 #    HighRisk.Materials.DisenchantRareChance
 #    HighRisk.Materials.DisenchantEpicChance
-#        Description: Percent chance (0-100) to obtain High-Risk crafting materials from gathering and
-#                     Bloodforged disenchanting. Gathering drops Homicite Ore (1303752, mining),
-#                     Blightroot (1303738, herbalism) and Feralhide (1303743, skinning) only in the
-#                     open world of the eight level-60 endgame zones (Western Plaguelands, Eastern
-#                     Plaguelands, Burning Steppes, Blasted Lands, Azshara, Winterspring, Un'Goro
-#                     Crater and Silithus) while in High-Risk or War Mode (outside PvE mode).
-#                     Echoes of Blood (1303734) drops when disenchanting rare or epic Bloodforged
-#                     weapons or armor in any mode and zone. Reloaded on .reload config.
-#        Default:     70 (MiningChance)
-#                     70 (HerbalismChance)
-#                     30 (SkinningChance)
-#                     30 (DisenchantRareChance)
-#                     40 (DisenchantEpicChance)
+#        描述：从采集和血铸分解中获得高风险制造材料的百分比几率（0-100）。
+#              采集仅在处于高风险或战争模式（非PvE模式）下，在八个60级终局区域的开放世界中
+#              掉落杀戮矿（1303752，采矿）、枯萎根（1303738，采药）和野性之皮（1303743，剥皮）
+#              （八个区域为：西瘟疫之地、东瘟疫之地、燃烧平原、诅咒之地、艾萨拉、冬泉谷、
+#              安戈洛环形山和希利苏斯）。
+#              在任何模式和区域分解精良或史诗品质的血铸武器或护甲时，会掉落鲜血回响（1303734）。
+#              通过 .reload config 重新加载。
+#        默认值：     70（采矿几率）
+#                     70（采药几率）
+#                     30（剥皮几率）
+#                     30（分解精良几率）
+#                     40（分解史诗几率）
 
 HighRisk.Materials.MiningChance = 70
 HighRisk.Materials.HerbalismChance = 70

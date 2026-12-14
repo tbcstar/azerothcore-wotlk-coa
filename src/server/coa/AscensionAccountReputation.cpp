@@ -1,6 +1,7 @@
 /* Copyright (C) 2016+ AzerothCore, GNU AGPL v3. */
 
 #include "AscensionAccountReputationPolicy.h"
+#include "CoACustomRaces.h"
 #include "CoALoginPrefetch.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
@@ -11,7 +12,7 @@
 
 namespace
 {
-uint32 RaceMask(uint8 race) { return uint32(1) << (race - 1); }
+uint32 RaceMask(uint8 race) { return CoACustomRaces::QuestRaceBit(race); }
 uint32 ClassMask(uint8 playerClass) { return uint32(1) << (playerClass - 1); }
 
 std::vector<AccountReputation::SiblingStanding> LoadSiblingStandings(Player* player)

@@ -17,6 +17,7 @@
 
 #include "AuctionHouseMgr.h"
 #include "AuctionHouseSearcher.h"
+#include "CoACustomRaces.h"
 #include "Common.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
@@ -96,7 +97,7 @@ bool AuctionHouseMgr::HasAuctionsBlockingFactionChange(ObjectGuid playerGuid, ui
         return false;
 
     AuctionHouseObject* factionAuctions =
-        ((1 << (race - 1)) & sRaceMgr->GetAllianceRaceMask()) ? &_allianceAuctions : &_hordeAuctions;
+        (CoACustomRaces::QuestRaceBit(race) & sRaceMgr->GetAllianceRaceMask()) ? &_allianceAuctions : &_hordeAuctions;
 
     for (AuctionHouseObject* auctionHouse : { &_neutralAuctions, factionAuctions })
         for (auto const& [auctionId, auction] : auctionHouse->GetAuctions())

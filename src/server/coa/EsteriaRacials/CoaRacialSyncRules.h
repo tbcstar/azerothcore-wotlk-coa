@@ -11,6 +11,7 @@
 #define COA_RACIAL_SYNC_RULES_H
 
 #include "AscensionRacialAbilities.h"
+#include "CoACustomRaces.h"
 #include "DBCEnums.h"
 #include "DBCStructure.h"
 #include "SharedDefines.h"
@@ -22,7 +23,7 @@ namespace CoaRacialSyncRules
         if (!raceId || AscensionRacialAbilities::GetRace(ability.SkillLine) != raceId)
             return false;
 
-        return !ability.RaceMask || (ability.RaceMask & (uint32(1) << (raceId - 1)));
+        return !ability.RaceMask || (ability.RaceMask & CoACustomRaces::QuestRaceBit(raceId));
     }
 
     inline bool KeepsVanillaRacial(SkillLineAbilityEntry const& ability, uint8 raceId, uint8 classId, bool ascensionClass)
@@ -35,7 +36,7 @@ namespace CoaRacialSyncRules
             return false;
         if (ability.MinSkillLineRank > 1 || ability.SupercededBySpell)
             return false;
-        if (ability.RaceMask && !(ability.RaceMask & (uint32(1) << (raceId - 1))))
+        if (ability.RaceMask && !(ability.RaceMask & CoACustomRaces::QuestRaceBit(raceId)))
             return false;
 
         if (!ascensionClass)

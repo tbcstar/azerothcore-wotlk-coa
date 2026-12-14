@@ -2,6 +2,7 @@
 #ifndef ASCENSION_RACIAL_ABILITIES_H
 #define ASCENSION_RACIAL_ABILITIES_H
 
+#include "CoACustomRaces.h"
 #include "DBCStructure.h"
 #include "SharedDefines.h"
 #include <array>
@@ -102,7 +103,7 @@ inline bool CanLearn(SkillLineAbilityEntry const& ability, uint8 raceId, uint8 c
 
     return ability.AcquireMethod == SKILL_LINE_ABILITY_LEARNED_ON_SKILL_LEARN &&
         ability.MinSkillLineRank <= 1 && !ability.SupercededBySpell &&
-        (!ability.RaceMask || (ability.RaceMask & (uint32(1) << (raceId - 1)))) &&
+        (!ability.RaceMask || (ability.RaceMask & CoACustomRaces::QuestRaceBit(raceId))) &&
         (IsClassVariantOutsideDbcMask(ability.Spell, classId) || !ability.ClassMask ||
             (ability.ClassMask & (uint32(1) << (classId - 1))));
 }

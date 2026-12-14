@@ -2496,6 +2496,55 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
     }
 }
 
+/**
+ * The CoA ported races (ChrRaces rows above RACE_DRAENEI, see CoACustomRaces.h) share the model of
+ * the stock race they are a variant of, so the race based transforms below show an illusion for
+ * them instead of leaving the character unchanged.
+ */
+static uint32 TransformRaceForCustomRace(uint32 race)
+{
+    switch (race)
+    {
+        case 12:        // Zandalari Troll
+        case 74:        // Vulpera
+        case 105:       // Unshackled
+            return RACE_TROLL;
+        case 13:        // Worgen
+        case 29:        // Pandaren (Alliance)
+            return RACE_HUMAN;
+        case 14:        // High Elf
+        case 59:        // Void Elf
+            return RACE_BLOODELF;
+        case 20:        // Pandaren (Horde)
+        case 9:         // Goblin (no stock twin: use the base model of its faction)
+        case 49:        // Mag'har Orc
+            return RACE_ORC;
+        case 48:        // Dark Iron Dwarf
+        case 68:        // Earthen (Alliance)
+        case 69:        // Earthen (Horde)
+            return RACE_DWARF;
+        case 62:        // Lightforged Draenei
+            return RACE_DRAENEI;
+        case 63:        // Nightborne
+        case 80:        // Darkfallen (Alliance)
+        case 81:        // Darkfallen (Horde)
+            return RACE_UNDEAD_PLAYER;
+        case 66:        // Highmountain Tauren
+        case 70:        // Haranir (Horde)
+            return RACE_TAUREN;
+        case 67:        // Mechagnome
+            return RACE_GNOME;
+        case 71:        // Haranir (Alliance)
+            return RACE_NIGHTELF;
+        default:
+            // A custom race without its own entry must not stay unchanged either: fall back to the
+            // base model of its faction. Stock races pass through untouched.
+            if (race > RACE_DRAENEI)
+                return Player::TeamIdForRace(uint8(race)) == TEAM_ALLIANCE ? RACE_HUMAN : RACE_ORC;
+            return race;
+    }
+}
+
 void AuraEffect::HandleAuraTransform(AuraApplication const* aurApp, uint8 mode, bool apply) const
 {
     if (!(mode & AURA_EFFECT_HANDLE_SEND_FOR_CLIENT_MASK))
@@ -2519,7 +2568,7 @@ void AuraEffect::HandleAuraTransform(AuraApplication const* aurApp, uint8 mode, 
                             if (!target->IsPlayer())
                                 return;
 
-                            switch (target->getRace())
+                            switch (TransformRaceForCustomRace(target->getRace()))
                             {
                                 // Blood Elf
                                 case RACE_BLOODELF:
@@ -2578,7 +2627,7 @@ void AuraEffect::HandleAuraTransform(AuraApplication const* aurApp, uint8 mode, 
                             if (!target->IsPlayer())
                                 return;
 
-                            switch (target->getRace())
+                            switch (TransformRaceForCustomRace(target->getRace()))
                             {
                                 // Blood Elf
                                 case RACE_BLOODELF:

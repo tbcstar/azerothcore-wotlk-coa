@@ -34,6 +34,7 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
     }
 
     // race specific initial known nodes: capital and taxi hub masks
+    TeamId const team = Player::TeamIdForRace(race);
     switch (race)
     {
         case RACE_HUMAN:
@@ -67,10 +68,56 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
         case RACE_DRAENEI:
             SetTaximaskNode(94);
             break;     // Draenei
+        // The CoA ported races (ChrRaces rows above RACE_DRAENEI) keep the hub of the zone they
+        // start in, plus the second zone their own classes start in when it is a different one.
+        case 12:       // Zandalari Troll
+        case 20:       // Pandaren (Horde)
+        case 49:       // Mag'har Orc
+        case 74:       // Vulpera
+        case 105:      // Unshackled
+            SetTaximaskNode(23);
+            break;     // Razor Hill
+        case 13:       // Worgen
+        case 14:       // High Elf
+        case 29:       // Pandaren (Alliance)
+        case 80:       // Darkfallen
+            SetTaximaskNode(2);
+            break;     // Goldshire
+        case 48:       // Dark Iron Dwarf
+        case 67:       // Mechagnome
+        case 68:       // Earthen
+            SetTaximaskNode(6);
+            SetTaximaskNode(2);    // their shaman and mage start in Elwynn Forest
+            break;     // Kharanos
+        case 59:       // Void Elf
+        case 71:       // Haranir
+            SetTaximaskNode(26);
+            SetTaximaskNode(27);
+            SetTaximaskNode(2);    // their mage starts in Elwynn Forest
+            break;     // Darnassus
+        case 62:       // Lightforged Draenei
+            SetTaximaskNode(26);
+            SetTaximaskNode(27);
+            break;     // Darnassus
+        case 63:       // Nightborne
+        case 81:       // Darkfallen (Horde)
+            SetTaximaskNode(11);
+            break;     // Brill
+        case 66:       // Highmountain Tauren
+        case 69:       // Earthen (Horde)
+        case 70:       // Haranir (Horde)
+            SetTaximaskNode(22);
+            SetTaximaskNode(23);   // their paladin starts in Durotar
+            break;     // Bloodhoof Village
+        default:
+            // A race without start data must not end up with only the 99/100 continent nodes,
+            // so fall back to the starter hub of its own faction.
+            SetTaximaskNode(team == TEAM_ALLIANCE ? 2 : 23);
+            break;
     }
 
     // new continent starting masks (It will be accessible only at new map)
-    switch (Player::TeamIdForRace(race))
+    switch (team)
     {
         case TEAM_ALLIANCE:
             SetTaximaskNode(100);

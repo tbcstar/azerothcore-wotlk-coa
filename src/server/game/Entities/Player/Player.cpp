@@ -760,7 +760,38 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
                     voucherId = 20938; break; // Falconwing Square Gift Voucher
                 case RACE_DRAENEI:
                     voucherId = 22888; break; // Azure Watch Gift Voucher
+                // The CoA ported races receive the gift of the town their start zone belongs to,
+                // the same way the stock races do above.
+                case 12: // Zandalari Troll
+                case 20: // Pandaren (Horde)
+                case 49: // Mag'har Orc
+                case 74: // Vulpera
+                case 105: // Unshackled
+                    voucherId = 14649; break; // Razor Hill Gift Voucher
+                case 13: // Worgen
+                case 14: // High Elf
+                case 29: // Pandaren (Alliance)
+                case 80: // Darkfallen
+                    voucherId = 14646; break; // Goldshire Gift Voucher
+                case 48: // Dark Iron Dwarf
+                case 67: // Mechagnome
+                case 68: // Earthen
+                    voucherId = 14647; break; // Kharanos Gift Voucher
+                case 59: // Void Elf
+                case 62: // Lightforged Draenei
+                case 71: // Haranir
+                    voucherId = 14648; break; // Dolanaar Gift Voucher
+                case 63: // Nightborne
+                case 81: // Darkfallen (Horde)
+                    voucherId = 14651; break; // Brill Gift Voucher
+                case 66: // Highmountain Tauren
+                case 69: // Earthen (Horde)
+                case 70: // Haranir (Horde)
+                    voucherId = 14650; break; // Bloodhoof Village Gift Voucher
                 default:
+                    // Never drop the gift for a race without start data: use the starter town of
+                    // its own faction instead of leaving voucherId at 0.
+                    voucherId = Player::TeamIdForRace(createInfo->Race) == TEAM_ALLIANCE ? 14646 : 14649;
                     break;
             }
         }

@@ -143,6 +143,13 @@ to. It is safe to apply twice:
 and lists the others (race 105's racials are not in that header, see
 `docs/coa/custom-races.md`).
 
+Race 55 (eredar) is outside both this tool and the package: `--races` only accepts the
+package's 1-32 range and the dump has no 55 rows at all, so its starting data is written by
+hand in
+`data/sql/updates/pending_db_world/zzzz_rev_20261214_01_coa_races_9_19_55_and_pandaren_team_fix.sql`.
+Re-running the exporter never touches that race; for races 9 and 19 the same pending file
+holds the exporter rows unchanged (verified by re-export).
+
 Apply the generated SQL with a utf8mb4 client connection, otherwise the localized spell
 names fail with `ERROR 1366`:
 

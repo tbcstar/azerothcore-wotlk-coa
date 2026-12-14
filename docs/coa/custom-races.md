@@ -417,6 +417,39 @@ mysql -u<admin> -p acore_test_world -e "SELECT COUNT(*) AS bindings FROM spell_s
 `zzzz_rev_20261214_02_…`（stage 2：作者源天赋、语言/熟练、动作条、新手包），两者都是单事务幂等。
 20/29 的阵营值另在 `rev_20261208_60_coa_pandaren_faction_team_fix.sql` 按客户端改正。
 
+### 语言行与 `spell_custom` 的口径（253 复核）
+
+- **语言行每族 1 条是对的**，stock 族的「2 条」是「语言 + `<Race> - Racial` 技能线」：
+  客户端 `SkillLineAbility.dbc` 对 mask `256`/`262144`/`524288`/`268435456`/`32768`
+  分别只有 2/0/0/0/0 条行，即移植族没有种族技能线可写。多写一条会得到一个客户端
+  显示不出来的技能。语言一律按阵营：部落 `109` Orcish，联盟 `98` Common。
+- 作者包（`rev_20261204_10`）按「20=联盟、29=部落」写过语言行，stage 2 先 DEL 掉这两条
+  反向行再写正确行（`zzzz_rev_20261214_02` section B）。
+- **`playercreateinfo_spell_custom` 对 20/29 是 0 行，符合设计**：stock race 1 的 78 行是
+  `Local live baseline 20260903 class NN: general`（12–32 号自定义职业的基线法术，raceMask=1），
+  不是种族天赋；全族基线由 `raceMask=0` 的 536 行提供，移植族同样吃这条路径。移植族的
+  种族天赋由 `CoaCustomRacials.h` 映射、`CoaRacialSync` 在登录时发放（`PLAYERHOOK_ON_LOGIN`，
+  `CoaRacialSync.cpp:49-70`）。
+- `CharBaseInfo` 是**客户端 DBC**（`.agents/docs/systems/ascension-character-creation.md`），
+  服务端不做建号校验（`src/server` 无 `CharBaseInfo` 引用），所以它不在 world 库表里、也没有
+  「补齐 7 张表」这一说。
+- 服务器 `data/dbc/SkillRaceClassInfo.dbc` 的职业/种族位对 9/19/20/29/55 全是 `0xFFFFFFFF`，
+  语言与武器熟练行会真的被 `Player::LearnDefaultSkill` 学会（`Player.cpp:13212-13223`）。
+
+`acore_test_world` 实测（2026-12-14，三个补丁都是二次执行同值，幂等）：
+
+| 项 | 9 地精 | 19 狐人 | 20 熊猫人（部落） | 29 熊猫人（联盟） | 55 艾瑞达 |
+|---|---|---|---|---|---|
+| `chrraces_dbc` | 客户端原值 | 客户端原值 | FactionID 2 / BaseLanguage 1 / Alliance 1 | 1 / 7 / 0 | 客户端原值 |
+| `playercreateinfo` | 31 杜隆塔尔 (1,14) + DK | 同左 | 同左 | 31 艾尔文 (0,12) + DK | 31 杜隆塔尔 + DK |
+| `player_race_stats` | `-5/2/0/3/0` | `-5/2/0/3/0` | `5/-4/1/-4/2` | `5/-4/1/-4/2` | `1/-3/0/0/2` |
+| `playercreateinfo_skills`（按位展开） | `109`+`125`+2 武器 | `109`+`315`+3 武器 | `109`+5 武器 | `98`+5 武器 | `109`+5 武器 |
+| `playercreateinfo_action` / `_item` | 113 / 84 | 113 / 84 | 120 / 50 | 120 / 50 | 113 / 64 |
+
+作者包给 9/12/19 的 `playercreateinfo_skills` 用了**复合 raceMask**（`262400` = 9\|19、
+`264192` = 12\|19、`276736` = 12\|13\|14\|19），原样搬入后按位展开会让 9 号也吃到 19 号的武器行、
+让 12 号吃到 19 号的 `Troll - Racial`；这是作者数据本身的形状，不影响建号，未改。
+
 ### 数据来源映射表（26 族，2026-12-14 核对）
 
 「作者源」列给出该族建号数据的出处；「天赋来源」列给出种族技能/法术的出处。作者包路径统一缩写：

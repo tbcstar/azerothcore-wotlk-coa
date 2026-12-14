@@ -17,6 +17,14 @@
 -- rev_20261203_01_coa_custom_races_105_gilgoblin_language.sql. Races 66/67/68 share
 -- human/dwarf/night-elf bits and are left out on purpose (they need CoaRacialSync).
 --
+-- Ported races carry exactly one language row (their faction's: Orcish for Horde 9/19/20/
+-- 49/55, Common for Alliance 29/48/59/62/63) instead of the stock pair "language + '<Race>
+-- - Racial'": the client defines no racial skill line for these masks (SkillLineAbility.dbc
+-- has 0 rows for 256/262144/524288/268435456/32768), so a second row would name a skill the
+-- client cannot show. rev_20261204_10 shipped the two pandaren masks with the author's
+-- swapped sides, leaving 20 with Common and 29 with Orcish; both stale rows are deleted in
+-- section B before the faction-correct rows are inserted.
+--
 -- Apply order: this file, then restart worldserver. Creation data is read at startup and
 -- only reaches characters created afterwards; the racials are learned on next login.
 
@@ -32,7 +40,7 @@ INSERT INTO `spell_dbc` VALUES
 (110744,0,0,0,80,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,101,0,0,0,0,0,0,0,0,0,0,1,0.0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,6,0,0,1,0,0,0.0,0.0,0.0,4,0,0,0,0,0,1,0,0,0,0,0,0,0,0,30,0,0,0,0,0,0.0,0.0,0.0,0,0,0,0,0,0,333,0,0,0,0,0,0,0,0,0.0,0.0,0.0,0,0,0,0,0,0,0,0,0,0,0,578,0,0,'Forbidden Knowledge',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16712190,'Racial Passive',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16712190,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16712190,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16712188,0,0,0,0,0,0,0,0,0,0,0,0,1.0,1.0,1.0,0,0,0,0,0,0,1,0,0,0,1.0,1.0,1.0,0,0);
 
 -- B. per-race skills from the author dump --------------------------------------------
-DELETE FROM `playercreateinfo_skills` WHERE (`raceMask`, `classMask`, `skill`) IN ((4096, 0, 113), (4096, 0, 126), (8192, 0, 137), (8192, 0, 756), (256, 0, 125), (264192, 0, 315), (264192, 0, 733), (262400, 0, 109), (262400, 4, 45), (262400, 1293, 173), (276736, 4, 45), (276736, 1293, 173), (524288, 0, 109), (524288, 4, 46), (524288, 4, 45), (524288, 1293, 173), (524288, 4, 226), (524288, 3, 160), (268435456, 0, 98), (268435456, 4, 46), (268435456, 4, 45), (268435456, 1293, 173), (268435456, 4, 226), (268435456, 3, 160), (32768, 0, 98), (32768, 4, 46), (32768, 4, 45), (32768, 1293, 173), (32768, 4, 226), (32768, 3, 160), (65536, 0, 109), (65536, 4, 46), (65536, 4, 45), (65536, 1293, 173), (65536, 4, 226), (65536, 3, 160), (4194304, 0, 109), (4194304, 4, 46), (4194304, 4, 45), (4194304, 1293, 173), (4194304, 4, 226), (4194304, 3, 160), (67108864, 0, 98), (67108864, 4, 46), (67108864, 4, 45), (67108864, 1293, 173), (67108864, 4, 226), (67108864, 3, 160), (536870912, 0, 98), (536870912, 4, 46), (536870912, 4, 45), (536870912, 1293, 173), (536870912, 4, 226), (536870912, 3, 160), (1073741824, 0, 109), (1073741824, 4, 46), (1073741824, 4, 45), (1073741824, 1293, 173), (1073741824, 4, 226), (1073741824, 3, 160));
+DELETE FROM `playercreateinfo_skills` WHERE (`raceMask`, `classMask`, `skill`) IN ((4096, 0, 113), (4096, 0, 126), (8192, 0, 137), (8192, 0, 756), (256, 0, 125), (264192, 0, 315), (264192, 0, 733), (262400, 0, 109), (262400, 4, 45), (262400, 1293, 173), (276736, 4, 45), (276736, 1293, 173), (524288, 0, 98), (524288, 0, 109), (524288, 4, 46), (524288, 4, 45), (524288, 1293, 173), (524288, 4, 226), (524288, 3, 160), (268435456, 0, 98), (268435456, 0, 109), (268435456, 4, 46), (268435456, 4, 45), (268435456, 1293, 173), (268435456, 4, 226), (268435456, 3, 160), (32768, 0, 98), (32768, 4, 46), (32768, 4, 45), (32768, 1293, 173), (32768, 4, 226), (32768, 3, 160), (65536, 0, 109), (65536, 4, 46), (65536, 4, 45), (65536, 1293, 173), (65536, 4, 226), (65536, 3, 160), (4194304, 0, 109), (4194304, 4, 46), (4194304, 4, 45), (4194304, 1293, 173), (4194304, 4, 226), (4194304, 3, 160), (67108864, 0, 98), (67108864, 4, 46), (67108864, 4, 45), (67108864, 1293, 173), (67108864, 4, 226), (67108864, 3, 160), (536870912, 0, 98), (536870912, 4, 46), (536870912, 4, 45), (536870912, 1293, 173), (536870912, 4, 226), (536870912, 3, 160), (1073741824, 0, 109), (1073741824, 4, 46), (1073741824, 4, 45), (1073741824, 1293, 173), (1073741824, 4, 226), (1073741824, 3, 160));
 INSERT INTO `playercreateinfo_skills` (`raceMask`, `classMask`, `skill`, `rank`, `comment`) VALUES
     (4096, 0, 113, 0, 'Language: Darnassian'),
     (4096, 0, 126, 0, 'Night Elf - Racial'),

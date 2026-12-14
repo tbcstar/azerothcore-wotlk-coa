@@ -384,7 +384,7 @@ Updates.ExceptionShutdownDelay = 10000
 #        说明：网络线程数。
 #         默认：1 - （建议每 1000 个连接 1 个线程）
 
-Network.Threads = 1
+Network.Threads = 4
 
 #
 #    Network.OutKBuff
@@ -503,6 +503,7 @@ HWID.CommonHashLimit = 0
 #        Default:     30
 
 HWID.BanLookbackDays = 30
+HWID.Secret = "75ef6f149e08c628370976efb51d3f4c679681ccc347a12eb9708983732b4e8f"
 
 #
 ###################################################################################################

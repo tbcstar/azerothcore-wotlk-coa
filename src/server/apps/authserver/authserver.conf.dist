@@ -186,7 +186,7 @@ HWID.Enabled = 1
 #                     set included). Authservers sharing one auth database need the same value.
 #        Default:     "" - (Not set)
 
-HWID.Secret = ""
+HWID.Secret = "75ef6f149e08c628370976efb51d3f4c679681ccc347a12eb9708983732b4e8f"
 
 #
 #    HWID.Required

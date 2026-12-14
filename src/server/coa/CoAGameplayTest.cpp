@@ -2036,7 +2036,7 @@ void ObserveExtensionPacket(Actor& actor, WorldPacket const& packet)
         packet.GetOpcode() != SMSG_INVENTORY_CHANGE_FAILURE && packet.GetOpcode() != SMSG_QUEST_POI_QUERY_RESPONSE &&
         packet.GetOpcode() != SMSG_AUCTION_LIST_RESULT &&
         packet.GetOpcode() != SMSG_LOOT_START_ROLL && packet.GetOpcode() != SMSG_LOOT_ROLL &&
-        packet.GetOpcode() != SMSG_GUILD_BANK_LIST)
+        packet.GetOpcode() != SMSG_GUILD_BANK_LIST && packet.GetOpcode() != SMSG_TAXINODE_STATUS)
         return;
 
     ++actor.extensionPackets[packet.GetOpcode()];
@@ -5294,6 +5294,7 @@ private:
         if (metric == "spell_mod_mutants")
             return SpellModMutants::Count(player);
         if (metric == "knows_spell" || metric == "spell_rank" || metric == "first_rank_spell" || metric == "cooldown_ms" || metric == "spell_charges" ||
+            metric == "vehicle_spell_cooldown_ms" ||
             metric == "spell_active" || metric == "global_cooldown_ms" || metric == "has_talent" ||
             metric == "spellbook_offers_spell" || metric == "spellbook_covers_spell" ||
             metric == "trainer_window_state" || metric == "trainer_window_ability" ||
@@ -7628,6 +7629,11 @@ private:
         }
         if (metric == "cooldown_ms")
             return player->GetSpellCooldownDelay(spell);
+        if (metric == "vehicle_spell_cooldown_ms")
+        {
+            Creature const* base = player->GetVehicleCreatureBase();
+            return base ? base->GetSpellCooldown(spell) : 0;
+        }
         if (metric == "spell_charges")
             return player->GetSpellCharges(sSpellMgr->GetSpellInfo(spell)).Available;
         if (metric == "global_cooldown_ms")

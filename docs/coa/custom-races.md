@@ -448,7 +448,8 @@ mysql -u<admin> -p acore_test_world -e "SELECT COUNT(*) AS bindings FROM spell_s
 
 作者包给 9/12/19 的 `playercreateinfo_skills` 用了**复合 raceMask**（`262400` = 9\|19、
 `264192` = 12\|19、`276736` = 12\|13\|14\|19），原样搬入后按位展开会让 9 号也吃到 19 号的武器行、
-让 12 号吃到 19 号的 `Troll - Racial`；这是作者数据本身的形状，不影响建号，未改。
+让 12 号吃到 19 号的 `Troll - Racial`。**这是作者数据本身的形状：一个 raceMask 行被多个种族共享，
+展开后跨族共享武器/种族技能行，属已知副作用，不是 bug**，不要当缺陷重新排查。
 
 ### 数据来源映射表（26 族，2026-12-14 核对）
 

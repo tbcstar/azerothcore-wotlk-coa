@@ -133,7 +133,11 @@ struct npc_ascension_electrified_water_elemental : ScriptedAI
 
         dissipated = true;
         Player* owner = ObjectAccessor::GetPlayer(*me, me->GetOwnerGUID());
-        if (owner && owner->IsInWorld() && owner->IsAlive() && SummonsElectrifiedWater(owner))
+        if (!owner || !owner->IsInWorld() || owner->IsBeingTeleported() || owner->IsBot() ||
+            owner->GetSession()->PlayerLogout())
+            return;
+
+        if (owner->IsAlive() && SummonsElectrifiedWater(owner))
             owner->CastSpell(owner, SPELL_ELECTRIFIED_REFUND, true);
     }
 };

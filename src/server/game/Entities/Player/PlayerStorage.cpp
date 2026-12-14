@@ -7481,6 +7481,23 @@ void Player::_SaveAuras(CharacterDatabaseTransaction trans, bool logout)
         if (!itr->second->CanBeSaved())
             continue;
 
+        // The class-16 (Stormbringer) kit leaves its Stormcloud aura and two permanent passives on the
+        // character. The Stormcloud visual keeps playing after the bot is gone, so a bot must never write
+        // these rows back: every bot despawn, pool return and shutdown save lands here. Human
+        // Stormbringers keep their auras and are untouched.
+        if (IsBot())
+        {
+            switch (itr->second->GetId())
+            {
+                case 573436: // Electrified Waters
+                case 524954: // Static Electricity
+                case 801859: // Stormcloud
+                    continue;
+                default:
+                    break;
+            }
+        }
+
         Aura* aura = itr->second;
         // Skipping an aura that is about to expire only saves a write, because the delete above already
         // dropped every stored row. A permanent aura reports duration -1, so it must not be caught by that

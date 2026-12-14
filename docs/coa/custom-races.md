@@ -20,7 +20,7 @@ M5 收尾回归。
 | race bit 全部改为别名写法 | `bf6f8028c7`（8 文件） | 已提交 |
 | `CoACustomRaces.Enable` 关闭时忽略 >`RACE_DRAENEI` 的 ChrRaces 行 | `RaceMgr.cpp`、提交 `6887c7d111` | 已提交 |
 | 开关统一读取 + 建号拦截 | `src/server/shared/CoACustomRaces.h`、`src/server/coa/CoACustomRaces.cpp` | 已提交 `0fd69c4df6` |
-| 配置文件 | `src/server/coa/conf/coa_custom_races.conf.dist`（默认 0） | 已提交 |
+| 配置文件 | `src/server/coa/conf/coa_custom_races.conf.dist`（2026-12-14 起默认 1，常开） | 已提交 |
 
 ## M2 种族数据（P1：14 高等精灵、12 赞达拉巨魔、20/29 熊猫人）
 
@@ -75,7 +75,7 @@ M5 收尾回归。
 1. 备份 `Data/dbc`。
 2. 把包内 `CoA-Custom/files/dbc/*.dbc` 复制到服务端 `Data/dbc`（整套同源替换，不能只换一张）。
 3. 应用 `data/sql/custom/coa_custom_races/p1_races.sql` 与 `p1_racial.sql`（客户端用 utf8mb4 连接）。
-4. `configs/modules/coa_custom_races.conf` 里把 `CoACustomRaces.Enable` 设为 1。
+4. `configs/modules/coa_custom_races.conf` 里确认 `CoACustomRaces.Enable = 1`（代码默认已是 1）。
 5. 启动后确认日志出现 `CoA Custom Races: extra playable races enabled`。
 
 ## M3 客户端接入
@@ -380,3 +380,82 @@ mysql -u<admin> -p acore_test_world -e "SELECT COUNT(*) AS bindings FROM spell_s
   更硬（后者可被 `RBAC_PERM_SKIP_CHECK_CHARACTER_CREATION_CLASSMASK` 绕过）。
   影响范围只有「建号」：已有原版职业角色照常登录，玩家机器人（直接写库）不受影响。
   想恢复双列表：把 `CoACustomRaces.AllowVanillaClasses` 设为 1。
+
+## 9 地精 / 19 狐人 / 55 艾瑞达 的启用条件与数据落点（2026-12-14）
+
+三族按客户端 `ChrRaces.dbc` 的阵营启用：9、19 部落，55 部落（`FactionID 2 / TeamID 1`，与熊猫人 20 相同），
+起始点统一取试炼谷模板 `1/14 (-618.5180053710938, -4251.669921875, 38.71799850463867, 0)`，死亡骑士仍落
+`609/4298` 黑锋要塞点。20/29 熊猫人同时按客户端改正阵营：20 部落（出生改试炼谷）、29 联盟（出生改艾尔文森林）。
+
+### 开关语义（`configs/modules/coa_custom_races.conf`）
+
+| 配置 | 9 / 19 / 20 / 29 / 55 | 说明 |
+|---|---|---|
+| `CoACustomRaces.Enable = 1`（默认，2026-12-14 起常开） | 都能建 | 放行任意种族；本补丁的 SQL、任务 mask、天赋映射开始生效 |
+| `CoACustomRaces.Enable = 0`（显式关闭） | **都建不了** | `RaceMgr` 丢弃 >`RACE_DRAENEI` 的 ChrRaces 行，`CanAccountCreateCharacter` 只放行 `IsStockRace`；客户端列表里能点到，服务端回 `CHAR_CREATE_DISABLED` |
+| `Enable = 1` + `AllowVanillaClasses = 0`（默认） | 只能建 12–32 号 CoA 职业 | 原版 1–11（含死骑 6、英雄 10）被拒，`CHAR_CREATE_DISABLED` |
+| `Enable = 1` + `AllowVanillaClasses = 1` | 种族 × 全部 32 职业 | 需 `playercreateinfo` 有对应 (race, class) 行；12 族已补 32 个职业 |
+
+建号硬门槛仍是 `playercreateinfo` 的 (race, class) 行（缺失即 `CHAR_CREATE_ERROR`），见 `Player::Create`。
+`Enable = 0` 时数据库改动是惰性的，不会让三族意外出现在可建列表里。
+
+### 数据落点（stage 2 之后）
+
+| 表 | 9 | 19 | 55 | 来源 |
+|---|---|---|---|---|
+| `chrraces_dbc` | 客户端原值 | 客户端原值 | 客户端原值 | 不需要行；补丁只对齐 20/29 |
+| `playercreateinfo` | 32 职业 | 32 职业 | 32 职业 | 作者包 `1_world.sql` 导出；55 由 9/19 模板手写（作者包没有 55 的建号行） |
+| `playercreateinfo_action` | 113 | 113 | 113 | 作者包导出；55 于 stage 2 从兽人模板（24 行）扩到与 9 相同的 113 行模板 |
+| `playercreateinfo_item` | 32 职业 | 32 职业 | 64 | 作者包只给 9/19 的 4 个职业；其余职业按仓库 `rev_20261206_20` 的隐藏新手包 `777989`/`977028` 补齐 |
+| `player_race_stats` | `-5/2/0/3/0` | `-5/2/0/3/0` | `1/-3/0/0/2` | 作者包导出（同亡灵体型）；55 按德莱尼体型（11/62 同线） |
+| `playercreateinfo_skills` | 作者行 | 作者行 | 派生 | 作者 dump 的 `raceMask` 行（stage 2 原样搬入）；作者无数据的族按 base 表同构派生 |
+| `playercreateinfo_spell_custom` | `20589` | `20589` | — | 作者 dump 的 `racial combo` 行 |
+| `spell_dbc` | — | — | `110740`–`110744` | 作者 `mod-custom-races/data/coa-custom/racials.sql:145-149` |
+| `ascension_custom_class_race` | 21 | 21 | 21 | 12–32 号自定义职业 |
+
+落盘文件：`zzzz_rev_20261214_01_…`（stage 1：建号/属性/职业行/任务 mask）与
+`zzzz_rev_20261214_02_…`（stage 2：作者源天赋、语言/熟练、动作条、新手包），两者都是单事务幂等。
+20/29 的阵营值另在 `rev_20261208_60_coa_pandaren_faction_team_fix.sql` 按客户端改正。
+
+### 数据来源映射表（26 族，2026-12-14 核对）
+
+「作者源」列给出该族建号数据的出处；「天赋来源」列给出种族技能/法术的出处。作者包路径统一缩写：
+`PKG` = `D:\DSH-source\CoA Custom Races\CoA-Custom-V2.0.7-Server\CoA-Custom\files\sql\1_world.sql`，
+`MOD` = `D:\DSH-source\mod-custom-races\data\coa-custom\racials.sql`，
+`SEL` = `D:\DSH-source\CoA Custom Races\race-selection.csv`（作者自己的种族清单）。
+
+| 族 | 名称 | 阵营 | 建号数据（PKG） | 天赋来源 | 状态 |
+|---|---|---|---|---|---|
+| 1–8、10–11 | 原版 | 客户端 | 仓库 base 表 | 仓库 base 表 | 完整 |
+| 9 | 地精 Goblin | 部落 | PKG（32 职业 / 113 动作条 / 20 物品 / 属性 / 21 职业行） | MOD 无该族；PKG 只有 `20589 Escape Artist` | 建号完整；**无 racial 法术**（客户端 `SkillLineAbility` 对该位也只有 2 条语言行） |
+| 12 | 赞达拉巨魔 | 部落 | PKG | `SEL`：4 个，`Spell.dbc 抽取`；正文行在 PKG `playercreateinfo_spell_custom` | 完整（天赋由 `CoaCustomRacials.h` 映射） |
+| 13 | 狼人 Worgen | 联盟 | PKG | PKG + MOD | 完整 |
+| 14 | 高等精灵 | 联盟 | PKG | PKG + MOD | 完整 |
+| 19 | 狐人（旧版） | 部落 | PKG（32 / 113 / 20 / 属性 / 21） | PKG 只有 `20589` 与语言行；`SEL` 记 7 个但源为「Spell.dbc 抽取」 | 建号完整；**天赋取同族 74 的 `110640/110645–110650`**（`rev_20261204_17` 已有 `spell_dbc` 行） |
+| 20 | 熊猫人（部落） | 部落 | PKG（作者按联盟写，已在 stage 1 改正） | 作者 dump 的 20/29 两行阵营是反的，**未搬** | 建号完整；语言按客户端阵营派生 |
+| 29 | 熊猫人（联盟） | 联盟 | 同上（作者按部落写） | 同上 | 同上 |
+| 48 | 黑铁矮人 | 联盟 | PKG（>32 号，导出时受别名限制） | 无 | 建号完整；语言/熟练为派生 |
+| 49 | 玛格汉兽人 | 部落 | PKG | 无 | 同上 |
+| 55 | 艾瑞达 Eredar | 部落 | **作者源也无建号行**（`SEL` 只登记阵营与 5 个天赋位），按 9/19 模板手写 | `MOD:145-149` 5 条 `spell_dbc` | 建号完整；天赋于 stage 2 首次落地 |
+| 59 | 虚空精灵 | 联盟 | PKG | PKG | 完整 |
+| 62 | 光铸德莱尼 | 联盟 | PKG | PKG | 完整 |
+| 63 | 夜之子 | 部落 | PKG | PKG | 完整 |
+| 66 | 至高岭牛头人 | 部落 | PKG | PKG | 完整 |
+| 67 | 机械侏儒 | 联盟 | PKG | PKG | 完整 |
+| 68 | 土灵（联盟） | 联盟 | PKG（4 个职业的起始物品） | PKG | 建号完整；物品与语言按 stage 2 补齐 |
+
+`SEL` 的 `racial_src` 列对每一族都写「Spell.dbc 抽取」，`racial_count` 列给出该族天赋数（9=0、12=4、
+19=7、20/29=10、55=5）；因此「作者源」在天赋这一维实际是 `MOD`（Esteria/CoA Custom 1.9 的种族包），
+`PKG` 只负责建号与 `racial combo` 类创造期法术。
+
+### 任务与天赋
+
+- 任务：`CoACustomRaces::QuestRaceMask` 加 9/19/55 → `ORC|TROLL`，并把 20/29 随阵营互换
+  （20 → `ORC|TROLL`、29 → `HUMAN`）。不补这一步，三族只带自己的别名 bit，任何 stock 起始任务都拒收。
+- 天赋：55 的 `110740–110744` 由 stage 2 从作者 `MOD` 搬入 `spell_dbc`，`CoaCustomRacials.h` 的原条目与
+  `AllowedSpellIds()` 白名单都已存在，登录时由 `CoaRacialSync` 学习。19 仍是与 74 同族的那一套
+  `110640/110645–110650`（作者包对 19 只给 `20589`，与 `SEL` 记的 7 个不符）。9 号没有 racial 法术可用：
+  作者源没有，客户端 DBC 对该位也只有语言行——这是**已知缺口**，不是本轮的省略。
+- 语言/武器熟练：作者 dump 的 `playercreateinfo_skills` 行按 `raceMask` 别名给出（9→256、19→262144、
+  13→4096、14→8192、9/19 共用 262400），stage 2 原样搬入；作者没有的族（20/29/48/49/55/59/62/63）按 base
+  表同构派生。66/67/68 的别名位与人类/矮人/暗夜精灵冲突，**不写 mask 行**，只能走 `CoaRacialSync` 兜底。

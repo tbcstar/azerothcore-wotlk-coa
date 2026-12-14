@@ -17,10 +17,12 @@
  */
 namespace CoACustomRaces
 {
-    /// CoACustomRaces.Enable. Default false: without the data the server must behave like upstream.
+    /// CoACustomRaces.Enable. Default true since 2026-12-14: the package's world SQL and DBC
+    /// overlays ship with the repository, so a server without the key should still offer the
+    /// ported races. Set it to 0 only to fall back to upstream behaviour while troubleshooting.
     inline bool IsEnabled()
     {
-        return sConfigMgr->GetOption<bool>("CoACustomRaces.Enable", false);
+        return sConfigMgr->GetOption<bool>("CoACustomRaces.Enable", true);
     }
 
     /// The original Wrath races. Race 9 (goblin) is not playable in 3.3.5a and is not in the enum.

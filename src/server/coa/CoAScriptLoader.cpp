@@ -29,6 +29,12 @@ void AddSC_AscensionHighRisk();
 void AddSC_AscensionHighRiskMaterials();
 void AddSC_AscensionPresencePrivacy();
 void AddSC_AscensionHonorableCombat();
+void AddSC_AscensionPveProtection();
+void AddSC_AscensionAuraController();
+void AddSC_AscensionEnteringTown();
+void AddSC_AscensionTerritory();
+void AddSC_AscensionCrossFactionAssist();
+void AddSC_AscensionRulesetAuras();
 void AddSC_AscensionFelCommutation();
 void AddSC_AscensionQuestLogOverflow();
 void AddSC_AscensionQuestLogExtended();
@@ -512,6 +518,12 @@ void AddSC_CoACustomRaces();
 void AddSC_CoaEsteriaRacials();
 void AddSC_race_racials();
 void AddSC_CoaAppearancePersistence();
+void AddSC_CoAWinterVeilGreench();
+void AddSC_CoAWinterVeilGreenchBoss();
+void AddSC_CoAWinterVeilGreenchAdds();
+void AddSC_CoAWinterVeilGreenchSleigh();
+void AddSC_CoAWinterVeilGreenchRewards();
+void AddSC_AscensionClassTuningConfig();
 
 void AddSC_XPHotspots();
 
@@ -924,6 +936,12 @@ void AddCoAScripts()
     AddSC_AscensionHighRiskMaterials();
     AddSC_AscensionPresencePrivacy();
     AddSC_AscensionHonorableCombat();
+    AddSC_AscensionPveProtection();
+    AddSC_AscensionAuraController();
+    AddSC_AscensionEnteringTown();
+    AddSC_AscensionTerritory();
+    AddSC_AscensionCrossFactionAssist();
+    AddSC_AscensionRulesetAuras();
     AddSC_AscensionFelCommutation();
     AddSC_AscensionQuestLogOverflow();
     AddSC_AscensionQuestLogExtended();
@@ -1026,4 +1044,10 @@ void AddCoAScripts()
     AddSC_CoaAppearancePersistence();
     AddSC_CoAStarterGuild();
     AddSC_CoaLoginChannels();
+    AddSC_CoAWinterVeilGreench();
+    AddSC_CoAWinterVeilGreenchBoss();
+    AddSC_CoAWinterVeilGreenchAdds();
+    AddSC_CoAWinterVeilGreenchSleigh();
+    AddSC_CoAWinterVeilGreenchRewards();
+    AddSC_AscensionClassTuningConfig();
 }

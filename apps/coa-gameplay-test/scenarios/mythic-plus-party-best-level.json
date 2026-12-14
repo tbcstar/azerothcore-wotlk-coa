@@ -112,8 +112,8 @@
     { "action": "summon", "actor": "ally", "entry": 416000, "as": "edrim_ally", "distance": 3 },
     { "action": "wait", "ms": 300 },
     { "action": "gossip_hello", "actor": "hero", "target": "edrim_hero" },
-    { "action": "assert", "label": "CONTROL: the keystone owner timed the +1", "actor": "hero", "metric": "gossip_option_text", "index": 2, "text": "|TInterface/ICONS/inv_relics_hourglass:30:30:-17:0|t|rHighest Mythic Level Completed: 1\n", "equals": 1, "within_ms": 2000 },
+    { "action": "assert", "label": "CONTROL: the keystone owner timed the +1", "actor": "hero", "metric": "gossip_option_text", "index": 2, "text": "|TInterface/ICONS/inv_relics_hourglass:30:30:-17:0|t|r已通关的最高神话等级：1\n", "equals": 1, "within_ms": 2000 },
     { "action": "gossip_hello", "actor": "ally", "target": "edrim_ally" },
-    { "action": "assert", "label": "the party member who timed the +1 has it as their highest level", "actor": "ally", "metric": "gossip_option_text", "index": 2, "text": "|TInterface/ICONS/inv_relics_hourglass:30:30:-17:0|t|rHighest Mythic Level Completed: 1\n", "equals": 1 }
+    { "action": "assert", "label": "the party member who timed the +1 has it as their highest level", "actor": "ally", "metric": "gossip_option_text", "index": 2, "text": "|TInterface/ICONS/inv_relics_hourglass:30:30:-17:0|t|r已通关的最高神话等级：1\n", "equals": 1 }
   ]
 }

@@ -194,7 +194,7 @@ CoA.UnlockAllVanity = 0
 # 客户端VanityCollection.dbc 中缺失的 ID 以及消耗品条目会被跳过。
 # 示例："98457 134987"（飞升之书和工匠之书）。
 # Default: ""
-CoA.StarterVanityItems = "9930889 83050 92981"
+CoA.StarterVanityItems = "57000 101169 97330"
 
 # 如果某个收藏品道具没有服务器物品模板，但其 DBC 行指定了有效法术，
 # 则在请求发放时直接学习该法术。

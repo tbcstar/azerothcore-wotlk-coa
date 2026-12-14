@@ -2284,12 +2284,18 @@ namespace lfg
 
         if (!dungeon)
         {
+            LOG_INFO("lfg", "Player [{}] ({}) LFG teleport {} denied: no LFG dungeon (current map {}, group {})",
+                player->GetName(), player->GetGUID().ToString(), out ? "out" : "in", player->GetMapId(),
+                group ? group->GetGUID().ToString() : "<none>");
             player->GetSession()->SendLfgTeleportError(uint8(LFG_TELEPORTERROR_INVALID_LOCATION));
             return;
         }
 
         if (player->IsBeingTeleported())
         {
+            LOG_INFO("lfg", "Player [{}] ({}) LFG teleport {} denied: already being teleported (dungeon {} map {}, current map {}, far {}, near {})",
+                player->GetName(), player->GetGUID().ToString(), out ? "out" : "in", dungeon->id, dungeon->map, player->GetMapId(),
+                player->IsBeingTeleportedFar(), player->IsBeingTeleportedNear());
             player->GetSession()->SendLfgTeleportError(uint8(LFG_TELEPORTERROR_INVALID_LOCATION));
             return;
         }
@@ -2324,9 +2330,22 @@ namespace lfg
         }
         else if (out && error == LFG_TELEPORTERROR_OK)
         {
-            if (player->GetMapId() == uint32(dungeon->map))
-                player->TeleportToEntryPoint();
+            if (player->GetMapId() != uint32(dungeon->map))
+            {
+                LOG_INFO("lfg", "Player [{}] ({}) LFG teleport out ignored: on map {} but dungeon {} maps to {}, entry point map {}, homebind map {}",
+                    player->GetName(), player->GetGUID().ToString(), player->GetMapId(), dungeon->id, dungeon->map,
+                    player->GetEntryPoint().GetMapId(), player->m_homebindMapId);
+                player->GetSession()->SendLfgTeleportError(uint8(LFG_TELEPORTERROR_INVALID_LOCATION));
+                return;
+            }
 
+            if (!player->TeleportToEntryPoint())
+            {
+                LOG_INFO("lfg", "Player [{}] ({}) LFG teleport out failed: TeleportToEntryPoint returned false (dungeon {} map {}, current map {}, entry point map {}, homebind map {})",
+                    player->GetName(), player->GetGUID().ToString(), dungeon->id, dungeon->map, player->GetMapId(),
+                    player->GetEntryPoint().GetMapId(), player->m_homebindMapId);
+                player->GetSession()->SendLfgTeleportError(uint8(LFG_TELEPORTERROR_INVALID_LOCATION));
+            }
             return;
         }
         else
@@ -2357,13 +2376,15 @@ namespace lfg
         {
             player->GetSession()->SendLfgTeleportError(uint8(error));
 
-            LOG_DEBUG("lfg", "Player [{}] could NOT be teleported in to map [{}] (x: {}, y: {}, z: {}) Error: {}",
-            player->GetName(), dungeon->map, dungeon->x, dungeon->y, dungeon->z, error);
+            LOG_INFO("lfg", "Player [{}] ({}) LFG teleport {} could NOT be completed to dungeon {} map [{}] (current map {}, x: {}, y: {}, z: {}, o: {}) Error: {}",
+            player->GetName(), player->GetGUID().ToString(), out ? "out" : "in", dungeon->id, dungeon->map, player->GetMapId(),
+            dungeon->x, dungeon->y, dungeon->z, dungeon->o, error);
         }
         else
         {
-            LOG_DEBUG("lfg", "Player [{}] is being teleported in to map [{}] (x: {}, y: {}, z: {})",
-            player->GetName(), dungeon->map, dungeon->x, dungeon->y, dungeon->z);
+            LOG_DEBUG("lfg", "Player [{}] ({}) LFG teleport {} to dungeon {} map [{}] (x: {}, y: {}, z: {}, o: {})",
+            player->GetName(), player->GetGUID().ToString(), out ? "out" : "in", dungeon->id, dungeon->map,
+            dungeon->x, dungeon->y, dungeon->z, dungeon->o);
         }
 
     }

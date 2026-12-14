@@ -1573,7 +1573,8 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
     // client without expansion support
     if (mEntry->RequiresExpansionBeyond(GetSession()->Expansion()))
     {
-        LOG_DEBUG("maps", "Player {} using client without required expansion tried teleport to non accessible map {}", GetName(), mapid);
+        LOG_INFO("maps", "Player {} ({}) using client without required expansion (session expansion {}, map expansion {}, current map {}) tried teleport to non accessible map {}",
+            GetName(), GetGUID().ToString(), GetSession()->Expansion(), mEntry->Expansion(), GetMapId(), mapid);
 
         if (GetTransport())
         {
@@ -1688,8 +1689,14 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
     }
     else
     {
-        if (IsFarTeleportPending(IsBeingTeleportedFar(), IsInWorld()))
+        bool const beingTeleportedFar = IsBeingTeleportedFar();
+        bool const inWorld = IsInWorld();
+        if (IsFarTeleportPending(beingTeleportedFar, inWorld))
+        {
+            LOG_INFO("maps", "Player {} ({}) far teleport to map {} skipped: a far teleport is already pending (current map {}, being teleported far {}, in world {})",
+                GetName(), GetGUID().ToString(), mapid, GetMapId(), beingTeleportedFar, inWorld);
             return false;
+        }
 
         if (IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_TELEPORT) && GetMapId() == MAP_EBON_HOLD && !IsGameMaster() && !HasSpell(50977))
         {
@@ -1703,8 +1710,17 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
 
         // Check enter rights before map getting to avoid creating instance copy for player
         // this check not dependent from map instance copy and same for all instance copies of selected map
-        if (!(options & TELE_TO_GM_MODE) && sMapMgr->PlayerCannotEnter(mapid, this, false))
-            return false;
+        if (!(options & TELE_TO_GM_MODE))
+        {
+            Map::EnterState denyReason = sMapMgr->PlayerCannotEnter(mapid, this, false);
+            if (denyReason != Map::CAN_ENTER)
+            {
+                LOG_INFO("maps", "Player {} ({}) teleport to map {} denied: PlayerCannotEnter returned {} (current map {}, group {})",
+                    GetName(), GetGUID().ToString(), mapid, uint32(denyReason), GetMapId(),
+                    GetGroup() ? GetGroup()->GetGUID().ToString() : "<none>");
+                return false;
+            }
+        }
 
         // if PlayerCannotEnter -> CanEnter: checked above
         {

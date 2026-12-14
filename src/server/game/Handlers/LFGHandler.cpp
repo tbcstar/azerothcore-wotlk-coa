@@ -55,9 +55,13 @@ void WorldSession::HandleLfgJoinOpcode(WorldPackets::LFG::LFGJoin& packet)
          (GetPlayer()->GetGroup()->GetMembersCount() == MAXGROUPSIZE || !GetPlayer()->GetGroup()->isLFGGroup())))
         return;
 
+    Group* group = GetPlayer()->GetGroup();
     if (packet.Slots.empty())
     {
-        LOG_DEBUG("lfg", "CMSG_LFG_JOIN {} no dungeons selected", GetPlayerInfo());
+        LOG_INFO("lfg", "CMSG_LFG_JOIN {} no dungeons selected (guid {}, slots {}, group {}, members {}, leader {})",
+            GetPlayerInfo(), GetPlayer()->GetGUID().ToString(), packet.Slots.size(),
+            group ? group->GetGUID().ToString() : "<none>", group ? group->GetMembersCount() : 0,
+            group ? group->GetLeaderGUID().ToString() : "<none>");
         return;
     }
 
@@ -82,13 +86,21 @@ void WorldSession::HandleLfgLeaveOpcode(WorldPackets::LFG::LFGLeave& /*packet*/)
     ObjectGuid guid = GetPlayer()->GetGUID();
     ObjectGuid gguid = group ? group->GetGUID() : guid;
 
-    LOG_DEBUG("network", "CMSG_LFG_LEAVE [{}] in group: {}", guid.ToString(), group ? 1 : 0);
+    LOG_INFO("lfg", "CMSG_LFG_LEAVE [{}] in group: {} (group {}, members {}, leader {})", guid.ToString(), group ? 1 : 0,
+        group ? gguid.ToString() : "<none>", group ? group->GetMembersCount() : 0,
+        group ? group->GetLeaderGUID().ToString() : "<none>");
 
     // Check cheating - only leader can leave the queue
     if (!group || group->GetLeaderGUID() == guid)
     {
         sLFGMgr->LeaveLfg(sLFGMgr->GetState(guid) == lfg::LFG_STATE_RAIDBROWSER ? guid : gguid);
         sLFGMgr->LeaveAllLfgQueues(guid, true, group ? group->GetGUID() : ObjectGuid::Empty);
+    }
+    else
+    {
+        LOG_INFO("lfg", "CMSG_LFG_LEAVE [{}] ignored: not the leader of group {} (leader {}, members {}, lfg state {})",
+            guid.ToString(), gguid.ToString(), group->GetLeaderGUID().ToString(), group->GetMembersCount(),
+            uint32(sLFGMgr->GetState(gguid)));
     }
     GetPlayer()->UpdateLFGChannel();
 }

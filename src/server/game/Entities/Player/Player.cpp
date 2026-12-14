@@ -1571,7 +1571,7 @@ bool Player::TeleportTo(uint32 mapid, float x, float y, float z, float orientati
         ClearStaleBattlegroundQueueState();
 
     // client without expansion support
-    if (GetSession()->Expansion() < mEntry->Expansion())
+    if (mEntry->RequiresExpansionBeyond(GetSession()->Expansion()))
     {
         LOG_DEBUG("maps", "Player {} using client without required expansion tried teleport to non accessible map {}", GetName(), mapid);
 

@@ -1393,6 +1393,15 @@ struct MapEntry
     [[nodiscard]] bool IsBattlegroundOrArena() const { return map_type == MAP_BATTLEGROUND || map_type == MAP_ARENA; }
     [[nodiscard]] bool IsWorldMap() const { return map_type == MAP_COMMON; }
 
+    // Whether a client with the given expansion support has to be kept off this map. Only instance
+    // maps and the expansion continents need the client expansion: everything else is an auxiliary
+    // world map (boats, zeppelins, taxi routes, housing, islands) that a narrower client renders
+    // fine, so a server templating a lower `Expansion` must not strand players teleported there.
+    [[nodiscard]] bool RequiresExpansionBeyond(uint8 clientExpansion) const
+    {
+        return Expansion() > clientExpansion && (Instanceable() || IsContinent());
+    }
+
     bool GetEntrancePos(int32& mapid, float& x, float& y) const
     {
         if (entrance_map < 0)

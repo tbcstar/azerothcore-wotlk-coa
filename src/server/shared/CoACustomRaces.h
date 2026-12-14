@@ -78,18 +78,26 @@ namespace CoACustomRaces
     /// shaman and mage in Elwynn, 59 and 71 mage in Elwynn, 66/69/70 paladin in Durotar), and the
     /// quest rows of a zone only allow the races that start there. Bits never leave the race's own
     /// faction, except the Thalassian 14 and 59 which keep the Blood Elf bit of the race they are a
-    /// variant of. Races 1-11 keep the plain Player::getRaceMask() result.
+    /// variant of. Races 1-8 and 10-11 keep the plain Player::getRaceMask() result.
+    ///
+    /// The Pandaren follow the client faction, not the older reversed mapping: 20 is Horde and
+    /// starts in Durotar, 29 is Alliance and starts in Elwynn. The ported races 9 (goblin), 19
+    /// (vulpera) and 55 (eredar) also start in Durotar and answer with the bits of the races that
+    /// live there.
     inline std::optional<uint32> QuestRaceMask(uint8 race)
     {
         switch (race)
         {
+            case 9: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 12: return QUEST_RACE_TROLL;
             case 13: return QUEST_RACE_HUMAN;
             case 14: return QUEST_RACE_BLOOD_ELF | QUEST_RACE_HUMAN;
-            case 20: return QUEST_RACE_HUMAN;
-            case 29: return QUEST_RACE_ORC;
+            case 19: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
+            case 20: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
+            case 29: return QUEST_RACE_HUMAN;
             case 48: return QUEST_RACE_DWARF | QUEST_RACE_HUMAN;
             case 49: return QUEST_RACE_ORC;
+            case 55: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 59: return QUEST_RACE_BLOOD_ELF | QUEST_RACE_NIGHT_ELF | QUEST_RACE_HUMAN;
             case 62: return QUEST_RACE_DRAENEI | QUEST_RACE_NIGHT_ELF;
             case 63: return QUEST_RACE_UNDEAD;

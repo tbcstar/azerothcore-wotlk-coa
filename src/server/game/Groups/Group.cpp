@@ -152,6 +152,9 @@ Group::~Group()
 
 bool Group::Create(Player* leader)
 {
+    if (!leader || !sScriptMgr->CanGroupCreate(this, leader))
+        return false;
+
     ObjectGuid leaderGuid = leader->GetGUID();
     ObjectGuid::LowType lowguid = sGroupMgr->GenerateGroupId();
 
@@ -441,6 +444,9 @@ Player* Group::GetInvited(std::string const& name) const
 bool Group::AddMember(Player* player, uint8 roles /* = 0 */)
 {
     if (!player)
+        return false;
+
+    if (!sScriptMgr->CanGroupAddMember(this, player))
         return false;
 
     // Get first not-full group

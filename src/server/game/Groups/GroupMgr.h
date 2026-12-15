@@ -32,6 +32,7 @@ public:
     typedef std::map<uint32, Group*> GroupContainer;
 
     Group* GetGroupByGUID(ObjectGuid::LowType guid) const;
+    GroupContainer const& GetGroupContainer() const { return GroupStore; }
 
     void InitGroupIds();
     void RegisterGroupId(ObjectGuid::LowType groupId);

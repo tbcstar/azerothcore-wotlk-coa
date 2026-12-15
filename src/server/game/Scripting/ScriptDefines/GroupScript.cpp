@@ -71,6 +71,16 @@ void ScriptMgr::OnGroupLootRollStart(Group* group, Roll const& roll, Loot const&
     CALL_ENABLED_HOOKS(GroupScript, GROUPHOOK_ON_LOOT_ROLL_START, script->OnLootRollStart(group, roll, loot, item));
 }
 
+bool ScriptMgr::CanGroupCreate(Group* group, Player* leader)
+{
+    CALL_ENABLED_BOOLEAN_HOOKS(GroupScript, GROUPHOOK_CAN_GROUP_CREATE, !script->CanGroupCreate(group, leader));
+}
+
+bool ScriptMgr::CanGroupAddMember(Group* group, Player* member)
+{
+    CALL_ENABLED_BOOLEAN_HOOKS(GroupScript, GROUPHOOK_CAN_GROUP_ADD_MEMBER, !script->CanGroupAddMember(group, member));
+}
+
 GroupScript::GroupScript(char const* name, std::vector<uint16> enabledHooks)
     : ScriptObject(name, GROUPHOOK_END)
 {

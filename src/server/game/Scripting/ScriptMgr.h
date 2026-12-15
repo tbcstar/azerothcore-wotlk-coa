@@ -606,6 +606,8 @@ public: /* GroupScript */
     bool CanGroupJoinBattlegroundQueue(Group const* group, Player* member, Battleground const* bgTemplate, uint32 MinPlayerCount, bool isRated, uint32 arenaSlot);
     void OnCreate(Group* group, Player* leader);
     void OnGroupLootRollStart(Group* group, Roll const& roll, Loot const& loot, LootItem const& item);
+    bool CanGroupCreate(Group* group, Player* leader);
+    bool CanGroupAddMember(Group* group, Player* member);
 
 public: /* GlobalScript */
     void OnGlobalItemDelFromDB(CharacterDatabaseTransaction trans, ObjectGuid::LowType itemGuid);

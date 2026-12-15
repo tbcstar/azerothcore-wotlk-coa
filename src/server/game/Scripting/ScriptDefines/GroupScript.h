@@ -32,6 +32,8 @@ enum GroupHook
     GROUPHOOK_CAN_GROUP_JOIN_BATTLEGROUND_QUEUE,
     GROUPHOOK_ON_CREATE,
     GROUPHOOK_ON_LOOT_ROLL_START,
+    GROUPHOOK_CAN_GROUP_CREATE,
+    GROUPHOOK_CAN_GROUP_ADD_MEMBER,
     GROUPHOOK_END
 };
 
@@ -69,6 +71,12 @@ public:
 
     virtual void OnLootRollStart(Group* /*group*/, Roll const& /*roll*/, Loot const& /*loot*/,
         LootItem const& /*item*/) { }
+
+    // Called before a group is created. Return false to refuse the creation.
+    [[nodiscard]] virtual bool CanGroupCreate(Group* /*group*/, Player* /*leader*/) { return true; }
+
+    // Called before a member is added to a group. Return false to refuse the membership.
+    [[nodiscard]] virtual bool CanGroupAddMember(Group* /*group*/, Player* /*member*/) { return true; }
 };
 
 #endif

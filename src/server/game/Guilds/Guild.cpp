@@ -1482,11 +1482,22 @@ void Guild::EnsureFirstBankTab()
 
 void Guild::EnsureRankBankRights(uint32 rankId, uint8 rights, uint32 slotsPerDay, uint32 moneyPerDay)
 {
-    if (rankId >= m_ranks.size())
+    RankInfo* rankInfo = GetRankInfo(rankId);
+    if (!rankInfo)
         return;
 
-    _SetRankBankTabRightsAndSlots(rankId, GuildBankRightsAndSlots(0, rights, slotsPerDay));
-    _SetRankBankMoneyPerDay(rankId, moneyPerDay);
+    for (uint8 tabId = 0; tabId < _GetPurchasedTabsSize(); ++tabId)
+    {
+        uint8 const currentRights = uint8(rankInfo->GetBankTabRights(tabId));
+        uint32 const currentSlots = uint32(rankInfo->GetBankTabSlotsPerDay(tabId));
+        uint32 const newRights = uint32(currentRights) | rights;
+        uint32 const newSlots = currentSlots ? currentSlots : slotsPerDay;
+        if (newRights != currentRights || newSlots != currentSlots)
+            _SetRankBankTabRightsAndSlots(rankId, GuildBankRightsAndSlots(tabId, uint8(newRights), newSlots));
+    }
+
+    if (moneyPerDay > 0 && rankInfo->GetBankMoneyPerDay() == 0)
+        _SetRankBankMoneyPerDay(rankId, moneyPerDay);
 }
 
 bool Guild::HandleUnlockBankTab(WorldSession* session)

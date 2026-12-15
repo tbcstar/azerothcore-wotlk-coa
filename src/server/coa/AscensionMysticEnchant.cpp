@@ -1200,11 +1200,15 @@ public:
 
 bool ApplyGuide(Player* player, std::vector<GuideEnchant> const& guide, bool learnMissing)
 {
-    State* state = Ready ? Find(player) : nullptr;
-    if (!state || guide.empty())
+    if (!Ready || guide.empty())
         return false;
+    State* state = Ready ? Find(player) : nullptr;
+    if (!state)
+        state = &Load(player);
     ClientConfig const config = CurrentClientConfig();
     Character character = Describe(player, config);
+    if (character.Wildcard())
+        return false;
     character.Known = &state->Known;
     if (learnMissing)
         for (uint32 spell : GuideLessons(Loaded, character, guide))
@@ -1214,6 +1218,7 @@ bool ApplyGuide(Player* player, std::vector<GuideEnchant> const& guide, bool lea
     if (after == before)
         return false;
     state->Active() = after;
+    SaveHeader(player, *state);
     for (uint32 slot = 0; slot < SLOT_COUNT; ++slot)
         if (before[slot] != after[slot])
             SaveSlot(player, state->ActivePreset, slot, after[slot]);
@@ -1224,9 +1229,50 @@ bool ApplyGuide(Player* player, std::vector<GuideEnchant> const& guide, bool lea
 
 std::vector<GuideEnchant> RecommendEnchants(Player* player, uint32 wanted)
 {
+    std::vector<GuideEnchant> result;
     if (!player || !Ready || !wanted)
-        return {};
-    return {};
+        return result;
+
+    ClientConfig const config = CurrentClientConfig();
+    Character character = Describe(player, config);
+    if (character.Wildcard())
+        return result;
+
+    std::vector<uint32> candidates;
+    for (Enchant const& enchant : Loaded.Rows)
+    {
+        uint32 const quality = QualityOf(enchant, character.Class);
+        if (!enchant.Spell || quality < QUALITY_UNCOMMON || quality >= QUALITY_MAX)
+            continue;
+        if (!ClassAllowed(enchant, character.Class) || !RealmAllows(enchant, character.RealmGates) ||
+            enchant.RequiredLevel > character.Level || enchant.Worldforged)
+            continue;
+        candidates.push_back(enchant.Spell);
+    }
+    if (candidates.empty())
+        return result;
+
+    bool const fusion = character.Fusion();
+    std::vector<uint32> open;
+    for (uint32 slot = 0; slot < SLOT_COUNT; ++slot)
+        if (SlotValid(slot, fusion))
+            open.push_back(slot);
+
+    Slots slots{};
+    uint64 const seed = player->GetGUID().GetCounter();
+    uint32 const total = uint32(candidates.size());
+    for (uint32 i = 0; i < total && result.size() < wanted && open.size() > result.size(); ++i)
+    {
+        uint32 const spell = candidates[(seed + uint64(i) * 7) % total];
+        Character charCopy = character;
+        std::vector<uint32> knownSpells = { spell };
+        charCopy.Known = &knownSpells;
+        if (!GuideFits(Loaded, charCopy, slots, spell))
+            continue;
+        slots[open[result.size()]] = spell;
+        result.push_back(GuideEnchant{ spell, 1, 0 });
+    }
+    return result;
 }
 
 uint32 ClearActivePreset(Player* player)

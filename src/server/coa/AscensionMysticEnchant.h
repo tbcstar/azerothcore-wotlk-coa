@@ -25,6 +25,8 @@ struct Collection
 
 bool ApplyGuide(Player* player, std::vector<GuideEnchant> const& guide, bool learnMissing = false);
 
+bool GuideFits(Catalog const& catalog, Character const& character, Slots const& slots, std::uint32_t spell);
+
 std::vector<GuideEnchant> RecommendEnchants(Player* player, uint32 wanted);
 
 uint32 ClearActivePreset(Player* player);

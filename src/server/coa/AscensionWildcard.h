@@ -489,7 +489,7 @@ struct WildcardArchetypeResult
 
 WildcardArchetypeResult ApplyArchetypeBuild(Player* player, std::uint32_t spec,
     std::uint32_t primaryStat, std::vector<std::pair<std::uint32_t, std::uint8_t>> const& spells,
-    std::string const& buildId);
+    std::string const& buildId = "");
 
 std::uint32_t EndgameScrollClaimCost(std::uint32_t claim);
 

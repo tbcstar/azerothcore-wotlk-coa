@@ -214,7 +214,7 @@ void CharacterDatabaseConnection::DoPrepareStatements()
         "icon, upvotes, created, updated, category, roles, primary_stat, needs_repairs, flags, difficulty "
         "FROM coa_build_creator", CONNECTION_SYNCH);
     PrepareStatement(CHAR_SEL_COA_BUILD_CREATOR_BY_ID,
-        "SELECT entry, id, name FROM coa_build_creator WHERE id = ?", CONNECTION_SYNCH);
+        "SELECT entry, id, name, roles, primary_stat FROM coa_build_creator WHERE id = ? LIMIT 1", CONNECTION_SYNCH);
     PrepareStatement(CHAR_SEL_COA_BUILD_CREATOR_SPELLS,
         "SELECT entry, spell, level, core, optimal, empowering, synergistic, flags, comment "
         "FROM coa_build_creator_spell ORDER BY entry, slot", CONNECTION_SYNCH);

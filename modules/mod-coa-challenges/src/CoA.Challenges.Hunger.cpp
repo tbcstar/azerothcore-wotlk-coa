@@ -109,8 +109,8 @@ namespace CoAChallenges
     {
         if (WorldSession* session = player->GetSession())
         {
-            char msg[128];
-            snprintf(msg, sizeof(msg), "Challenge: your %s is critical (%d)! Eat or drink soon.", kind, value);
+            char msg[256];
+            snprintf(msg, sizeof(msg), "挑战：你的%s已到危险值（%d）！请尽快进食或饮水。", kind, value);
             ChatHandler(session).PSendSysMessage(msg);
         }
     }
@@ -257,9 +257,9 @@ namespace CoAChallenges
             SetMeterAura(player, foodSpell, ch.hunger);
             SetMeterAura(player, drinkSpell, ch.thirst);
             if (hungerTick && (ch.hunger == warn75 || ch.hunger == warn90))
-                WarnHunger(player, "hunger", ch.hunger);
+                WarnHunger(player, "饥饿", ch.hunger);
             if (thirstTick && (ch.thirst == warn75 || ch.thirst == warn90))
-                WarnHunger(player, "thirst", ch.thirst);
+                WarnHunger(player, "口渴", ch.thirst);
         }
 
         if (starved)
@@ -268,7 +268,7 @@ namespace CoAChallenges
                 player->GetName());
             // Exhaustion damage (not raw Kill) so the death recap shows
             // a cause. No durability loss (only FALL applies it).
-            SetDeathCause(player, KillerKind::Mechanic, 0, "Starved");
+            SetDeathCause(player, KillerKind::Mechanic, 0, "饥饿");
             player->EnvironmentalDamage(DAMAGE_EXHAUSTED, player->GetMaxHealth());
         }
     }

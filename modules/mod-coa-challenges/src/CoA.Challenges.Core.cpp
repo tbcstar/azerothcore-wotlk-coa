@@ -64,7 +64,7 @@ namespace CoAChallenges
     std::string ChallengeBracket(uint32 challengeID, uint32 level)
     {
         std::string text = (ChallengeLevelCount(challengeID) > 1)
-            ? Acore::StringFormat("{} (Level {})", ChallengeName(challengeID), level)
+            ? Acore::StringFormat("{}（等级 {}）", ChallengeName(challengeID), level)
             : ChallengeName(challengeID);
         return Acore::StringFormat("|Htrial:{}|h[{}]|h", challengeID, text);
     }
@@ -205,7 +205,7 @@ namespace CoAChallenges
     }
 
     // Realm-wide completion announcement (config-gated).
-    // Live format: <icon>[<TrialName>] <Player> has completed their Trial!
+    // Live format: <icon>[<TrialName>] <Player> 完成了试炼！
     // GM test harness: suppresses the realm-wide announcement broadcasts while
     // a test intentionally drives paths that fail/complete challenges.
     std::atomic<bool> g_testQuiet{ false };
@@ -218,7 +218,7 @@ namespace CoAChallenges
         if (!sConfigMgr->GetOption<bool>("CoAChallenges.AnnounceCompletion", true))
             return;
         std::string msg = ChatTimestamp() + ChallengeIconTag(challengeID);
-        msg += Acore::StringFormat("{}{}|r {} has completed their Trial!",
+        msg += Acore::StringFormat("{}{}|r {} 完成了试炼！",
             TRIAL_COLOR, ChallengeBracket(challengeID, level), PlayerNameLink(player));
         // ChatHandler(nullptr).SendWorldText dereferences a null m_session, so
         // build the system chat packet and broadcast it through the session
@@ -279,9 +279,9 @@ namespace CoAChallenges
         return spell.CheckCast(true) != SPELL_CAST_OK;
     }
 
-    // Live format: <icon>[<TrialName>] <Player> (Level N) has been killed by <killer>.
+    // Live format: <icon>[<TrialName>] <Player>（等级 N）被 / 因 <killer> 击杀 / 试炼失败。
     //   creature/player killer -> red, bracketed, clickable (3D model / inspect)
-    //   special cause (Falling/Suicide/Unknown) -> red, plain, no brackets
+    //   special cause (坠落/自杀/未知) -> red, plain, no brackets
     // The creature link is |Hcreature:<entry>|h: the client's handler calls
     // DressUpCreature -> SetDisplayInfo, which Model.lua overrides to
     // Creature:CreateFromID(entry) + SetCreature(entry).
@@ -318,30 +318,39 @@ namespace CoAChallenges
         // A rule failure (e.g. FAILABLE_NO_KILL_BEASTS) is not a death: the
         // player failed the trial by slaying a forbidden creature.
         bool const slaying = (fail.killerKind == KillerKind::Rule);
-        msg += Acore::StringFormat("{} {} (Level {}) {} ",
-            bracket, PlayerNameLink(name, klass), level,
-            slaying ? "has failed the challenge by slaying" : "has been killed by");
-
+        bool const killedByUnit = (fail.killerKind == KillerKind::Creature
+            || fail.killerKind == KillerKind::Player);
+        std::string cause;
         if (fail.killerKind == KillerKind::Creature || fail.killerKind == KillerKind::Rule)
-            msg += Acore::StringFormat("{}|Hcreature:{}|h[{}]|h|r.",
+            cause = Acore::StringFormat("{}|Hcreature:{}|h[{}]|h|r",
                 KILLER_COLOR, fail.killerEntry, fail.killerName);
         else if (fail.killerKind == KillerKind::Player)
-            msg += Acore::StringFormat("{}|Hplayer:{}|h[{}]|h|r.",
+            cause = Acore::StringFormat("{}|Hplayer:{}|h[{}]|h|r",
                 KILLER_COLOR, fail.killerName, fail.killerName);
         else if (fail.killerKind == KillerKind::Mechanic)
         {
             // Link the cause to the challenge's aura so hovering explains it.
-            std::string label = fail.killerName.empty() ? "Unknown" : fail.killerName;
+            std::string label = fail.killerName.empty() ? "未知" : fail.killerName;
             std::string aura = sConfigMgr->GetOption<std::string>(
                 "CoAChallenges.Spell." + std::to_string(fail.challengeID), "");
             if (!aura.empty())
-                msg += Acore::StringFormat("{}|Hspell:{}|h{}|h|r.", KILLER_COLOR, aura, label);
+                cause = Acore::StringFormat("{}|Hspell:{}|h{}|h|r", KILLER_COLOR, aura, label);
             else
-                msg += Acore::StringFormat("{}{}|r.", KILLER_COLOR, label);
+                cause = Acore::StringFormat("{}{}|r", KILLER_COLOR, label);
         }
         else
-            msg += Acore::StringFormat("{}{}|r.",
-                KILLER_COLOR, fail.killerName.empty() ? "Unknown" : fail.killerName);
+            cause = Acore::StringFormat("{}{}|r",
+                KILLER_COLOR, fail.killerName.empty() ? "未知" : fail.killerName);
+
+        if (slaying)
+            msg += Acore::StringFormat("{} {}（{} 级）因击杀 {} 而试炼失败。",
+                bracket, PlayerNameLink(name, klass), level, cause);
+        else if (killedByUnit)
+            msg += Acore::StringFormat("{} {}（{} 级）被 {} 击杀。",
+                bracket, PlayerNameLink(name, klass), level, cause);
+        else
+            msg += Acore::StringFormat("{} {}（{} 级）因 {} 而试炼失败。",
+                bracket, PlayerNameLink(name, klass), level, cause);
 
         WorldPacket data;
         ChatHandler::BuildChatPacket(data, CHAT_MSG_SYSTEM, LANG_UNIVERSAL, nullptr, nullptr, msg);

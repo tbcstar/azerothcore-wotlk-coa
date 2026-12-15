@@ -18,7 +18,7 @@ namespace CoAChallenges
         for (GameModeDef const& m : GameModes)
             if (m.bit == bit)
                 return m.name;
-        return "game mode";
+        return "游戏模式";
     }
 
     bool GameModesEnabled()

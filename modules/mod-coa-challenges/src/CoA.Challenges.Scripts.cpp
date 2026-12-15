@@ -1676,7 +1676,7 @@ namespace CoAChallenges
             if (PlayerHasRule(player, "CHALLENGE_RULES_TYPE_NO_MANASTORM"))
             {
                 // player is non-null here: PlayerHasRule(nullptr) is false.
-                NotifyPlayer(player, "Your challenge forbids entering the Manastorm.");
+                NotifyPlayer(player, "你的挑战禁止进入法力风暴。");
                 return false;
             }
             return true;
@@ -1729,14 +1729,14 @@ namespace CoAChallenges
         {
             switch (type)
             {
-                case DAMAGE_EXHAUSTED:    return "Exhaustion";
-                case DAMAGE_DROWNING:     return "Drowning";
-                case DAMAGE_FALL:         return "Falling";
-                case DAMAGE_LAVA:         return "Lava";
-                case DAMAGE_SLIME:        return "Slime";
-                case DAMAGE_FIRE:         return "Fire";
-                case DAMAGE_FALL_TO_VOID: return "Falling";
-                default:                  return "Environment";
+                case DAMAGE_EXHAUSTED:    return "力竭";
+                case DAMAGE_DROWNING:     return "溺水";
+                case DAMAGE_FALL:         return "坠落";
+                case DAMAGE_LAVA:         return "熔岩";
+                case DAMAGE_SLIME:        return "泥浆";
+                case DAMAGE_FIRE:         return "火焰";
+                case DAMAGE_FALL_TO_VOID: return "坠落";
+                default:                  return "环境";
             }
         }
 
@@ -2621,7 +2621,7 @@ namespace CoAChallenges
                 // self-damage with no cause already recorded.
                 auto it = LastKiller.find(guid);
                 if (it == LastKiller.end() || it->second.kind == KillerKind::Unknown)
-                    LastKiller[guid] = PendingKiller{ KillerKind::Self, 0, "Suicide" };
+                    LastKiller[guid] = PendingKiller{ KillerKind::Self, 0, "自杀" };
                 return;
             }
             PendingKiller k;
@@ -4027,7 +4027,7 @@ namespace CoAChallenges
                 || NoOutsideInteraction(player))
             {
                 if (player)
-                    NotifyPlayer(player, "Your challenge forbids using the auction house.");
+                    NotifyPlayer(player, "你的挑战禁止使用拍卖行。");
                 return false;
             }
             return true;
@@ -4047,7 +4047,7 @@ namespace CoAChallenges
                 || NoOutsideInteraction(player))
             {
                 if (player)
-                    NotifyPlayer(player, "Your challenge forbids using the guild bank.");
+                    NotifyPlayer(player, "你的挑战禁止使用公会银行。");
                 return false;
             }
             return true;
@@ -4179,20 +4179,20 @@ namespace CoAChallenges
                         SpellbindPendingKill pending;
                         pending.challengeId = mark.challengeId;
                         pending.level = mark.level;
-                        pending.name = mark.name.empty() ? "Spellbind Roulette" : mark.name;
+                        pending.name = mark.name.empty() ? "法术绑定轮盘" : mark.name;
                         if (QueryResult r = CharacterDatabase.Query(
                                 "SELECT deaths FROM coa_character_challenge WHERE guid = {} AND challengeId = {}",
                                 pl->GetGUID().GetCounter(), mark.challengeId))
                             pending.deaths = r->Fetch()[0].Get<uint32>();
                         SpellbindQueueKill(pl->GetGUID().GetCounter(), pending);
-                        NotifyPlayer(pl, "You cast a spell marked for death and it kills you.");
+                        NotifyPlayer(pl, "你施放了被标记为死亡的法术，因此身亡。");
                         LOG_INFO("module.coa_challenges",
                             "Spellbind: {} cast marked spell {}, queued fail+death (challenge {})",
                             pl->GetName(), info->Id, mark.challengeId);
                     }
                     else
                     {
-                        NotifyPlayer(pl, "That spell is forbidden by your challenge.");
+                        NotifyPlayer(pl, "你的挑战禁止使用该法术。");
                         res = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
                         return;
                     }
@@ -4221,7 +4221,7 @@ namespace CoAChallenges
                 }
                 if (portal)
                 {
-                    NotifyPlayer(pl, "Your challenge forbids using portals.");
+                    NotifyPlayer(pl, "你的挑战禁止使用传送门。");
                     res = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
                     return;
                 }
@@ -4235,7 +4235,7 @@ namespace CoAChallenges
                                                 info->GetMaxRange(true, pl, spell));
                 if (maxRange > NOMINAL_MELEE_RANGE)
                 {
-                    NotifyPlayer(pl, "Your challenge limits your cast range to melee.");
+                    NotifyPlayer(pl, "你的挑战将施法距离限制为近战范围。");
                     res = SPELL_FAILED_OUT_OF_RANGE;
                     return;
                 }
@@ -4284,7 +4284,7 @@ namespace CoAChallenges
             // NO_PROFESSIONS: unable to learn or use professions of any kind.
             if (professionSpell && PlayerHasRule(pl, "CHALLENGE_RULES_TYPE_NO_PROFESSIONS"))
             {
-                NotifyPlayer(pl, "Your challenge forbids using professions.");
+                NotifyPlayer(pl, "你的挑战禁止使用专业技能。");
                 res = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
                 return;
             }
@@ -4302,7 +4302,7 @@ namespace CoAChallenges
             // NO_COMPANIONS: no vanity companion pets (combat minions still allowed).
             if (companion && PlayerHasRule(pl, "CHALLENGE_RULES_TYPE_NO_COMPANIONS"))
             {
-                NotifyPlayer(pl, "Your challenge forbids companion pets.");
+                NotifyPlayer(pl, "你的挑战禁止使用装饰性宠物。");
                 res = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
                 return;
             }
@@ -4310,7 +4310,7 @@ namespace CoAChallenges
             // non-combat (vanity) companions are explicitly allowed, as on Ascension.
             if (!companion && PlayerHasRule(pl, "CHALLENGE_RULES_TYPE_NO_PETS_OR_MINIONS"))
             {
-                NotifyPlayer(pl, "Your challenge forbids pets and minions.");
+                NotifyPlayer(pl, "你的挑战禁止使用宠物和随从。");
                 res = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
             }
         }
@@ -4483,7 +4483,7 @@ namespace CoAChallenges
                         if (!notice->Last || now - notice->Last >= TappingNoticeIntervalMs)
                         {
                             notice->Last = now;
-                            NotifyPlayer(a, "This target is already tapped by another challenge.");
+                            NotifyPlayer(a, "该目标已被其他挑战的玩家锁定。");
                         }
                     }
                     return false;
@@ -4510,7 +4510,7 @@ namespace CoAChallenges
                         && CoreAllowsAttack(attacker, target, spell))
                     {
                         notice->Last = now;
-                        NotifyPlayer(a, "Your challenge is PvE only: you cannot fight players.");
+                        NotifyPlayer(a, "你的挑战仅限 PvE：你不能与其他玩家战斗。");
                     }
                 }
                 return false;
@@ -4537,7 +4537,7 @@ namespace CoAChallenges
             }
             if (blocked && a->GetSession() && CoreAllowsAttack(attacker, target, spell))
                 NotifyPlayer(a,
-                    "Your challenge restricts who you may fight in PvP.");
+                    "你的挑战限制了你在 PvP 中可攻击的对象。");
             return !blocked;
         }
 

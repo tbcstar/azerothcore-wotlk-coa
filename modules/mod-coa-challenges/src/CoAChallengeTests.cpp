@@ -673,9 +673,9 @@ namespace CoAChallenges
                         "SELECT 1 FROM coa_challenge_failure WHERE guid = {} AND challengeId = {}",
                         guid, run->challengeId);
                     std::string cause = Test_LastKillerLabel(player);
-                    BroadcastTestLine(players, "  [{}] slept -> dead={} failed={} cause='{}' (expected true/true/'Fell Asleep')",
+                    BroadcastTestLine(players, "  [{}] slept -> dead={} failed={} cause='{}' (expected true/true/'沉睡')",
                         player->GetName(), dead, failed, cause);
-                    if (!dead || !failed || cause != "Fell Asleep")
+                    if (!dead || !failed || cause != "沉睡")
                         run->pass = false;
                 }
                 run->phase = FatigueRun::Done;

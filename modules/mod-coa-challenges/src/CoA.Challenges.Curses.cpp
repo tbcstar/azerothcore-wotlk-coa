@@ -785,13 +785,13 @@ namespace CoAChallenges
         CoACurses::Curse const* curse = CoACurses::FindCurse(spell);
         if (!player || !curse)
         {
-            handler->SendErrorMessage("Cursed: player '{}' is not online or {} is not a pool curse.",
+            handler->SendErrorMessage("诅咒：玩家“{}”不在线，或 {} 不是诅咒池中的诅咒。",
                 target.GetName(), spell);
             return false;
         }
         if (!CoACurses::TierWeight(player->GetLevel(), curse->tier))
         {
-            handler->SendErrorMessage("Cursed: {} cannot roll at level {}.", spell, player->GetLevel());
+            handler->SendErrorMessage("诅咒：{} 无法在 {} 级被随机到。", spell, player->GetLevel());
             return false;
         }
         size_t const index = LaneIndex(CoACurses::LaneOf(curse->tier));
@@ -811,10 +811,10 @@ namespace CoAChallenges
         }
         if (!found)
         {
-            handler->SendErrorMessage("Cursed: '{}' is not on a Cursed! run.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”未处于“被诅咒！”挑战中。", target.GetName());
             return false;
         }
-        handler->PSendSysMessage("Cursed: next {} roll for {} is {}.", LaneName(LaneAt(index)),
+        handler->PSendSysMessage("诅咒：{} 轨道下一次为 {} 随机到的诅咒是 {}。", LaneName(LaneAt(index)),
             target.GetName(), spell);
         return true;
     }
@@ -831,12 +831,12 @@ namespace CoAChallenges
             wanted = PresenceOverride::Absent;
         else
         {
-            handler->SendErrorMessage("Cursed: presence must be auto, present or absent.");
+            handler->SendErrorMessage("诅咒：存在状态必须是 auto、present 或 absent。");
             return false;
         }
         if (!player)
         {
-            handler->SendErrorMessage("Cursed: player '{}' is not online.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”不在线。", target.GetName());
             return false;
         }
         {
@@ -846,7 +846,7 @@ namespace CoAChallenges
             CursesStateCount.store(CursesStates.size(), std::memory_order_relaxed);
             FastFlagsUpdateBits(guid, CoAFastFlags::FLAG_CURSES_TRACKED, CoAFastFlags::FLAG_CURSES_TRACKED);
         }
-        handler->PSendSysMessage("Cursed: presence for {} is {}.", target.GetName(), mode);
+        handler->PSendSysMessage("诅咒：{} 的存在状态为 {}。", target.GetName(), mode);
         return true;
     }
 
@@ -855,13 +855,13 @@ namespace CoAChallenges
         Player* player = target.GetConnectedPlayer();
         if (!player)
         {
-            handler->SendErrorMessage("Cursed: player '{}' is not online.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”不在线。", target.GetName());
             return false;
         }
         std::optional<CoACurses::Lane> const lane = LaneByName(which);
         if (!lane && which != "unrelated")
         {
-            handler->SendErrorMessage("Cursed: reply must be nuisance, hindrance, major or unrelated.");
+            handler->SendErrorMessage("诅咒：应答必须是 nuisance、hindrance、major 或 unrelated。");
             return false;
         }
         bool tracked = false;
@@ -871,7 +871,7 @@ namespace CoAChallenges
         }
         if (!tracked)
         {
-            handler->SendErrorMessage("Cursed: '{}' is not on a Cursed! run.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”未处于“被诅咒！”挑战中。", target.GetName());
             return false;
         }
         if (which == "unrelated" && player->GetSession())
@@ -908,15 +908,15 @@ namespace CoAChallenges
         }
         if (!found)
         {
-            handler->SendErrorMessage("Cursed: '{}' is not on a Cursed! run.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”未处于“被诅咒！”挑战中。", target.GetName());
             return false;
         }
         if (!requested)
         {
-            handler->SendErrorMessage("Cursed: no {} request was sent in the current time-sync sequence.", which);
+            handler->SendErrorMessage("诅咒：当前时间同步序列中没有发送过 {} 请求。", which);
             return false;
         }
-        handler->PSendSysMessage("Cursed: reply {} sent for {}.", counter, target.GetName());
+        handler->PSendSysMessage("诅咒：已为 {} 发送应答 {}。", target.GetName(), counter);
         return true;
     }
 
@@ -928,7 +928,7 @@ namespace CoAChallenges
         if (!player || !track)
         {
             handler->SendErrorMessage(
-                "Cursed: expect needs an online player and the nuisance, hindrance or major track.");
+                "诅咒：expect 需要一名在线玩家，以及 nuisance、hindrance 或 major 轨道。");
             return false;
         }
         CoACurses::Phase wanted;
@@ -940,7 +940,7 @@ namespace CoAChallenges
             wanted = CoACurses::Phase::Active;
         else
         {
-            handler->SendErrorMessage("Cursed: phase must be gap, warning or active.");
+            handler->SendErrorMessage("诅咒：阶段必须是 gap、warning 或 active。");
             return false;
         }
 
@@ -963,7 +963,7 @@ namespace CoAChallenges
         }
         if (!found)
         {
-            handler->SendErrorMessage("Cursed: '{}' is not on a Cursed! run.", target.GetName());
+            handler->SendErrorMessage("诅咒：玩家“{}”未处于“被诅咒！”挑战中。", target.GetName());
             return false;
         }
 
@@ -994,11 +994,11 @@ namespace CoAChallenges
         uint32 const spell = curse ? curse->spell : 0;
         if (!matches)
         {
-            handler->SendErrorMessage("Cursed: {} lane of {} is phase {} with curse {}, expected {} {}.", lane,
+            handler->SendErrorMessage("诅咒：{} 的 {} 轨道处于阶段 {}，诅咒为 {}，预期为 {} {}。", lane,
                 target.GetName(), uint32(actual), spell, phase, detail ? *detail : "");
             return false;
         }
-        handler->PSendSysMessage("Cursed: {} lane of {} is {} with curse {}.", lane, target.GetName(), phase, spell);
+        handler->PSendSysMessage("诅咒：{} 的 {} 轨道处于阶段 {}，诅咒为 {}。", lane, target.GetName(), phase, spell);
         return true;
     }
 }

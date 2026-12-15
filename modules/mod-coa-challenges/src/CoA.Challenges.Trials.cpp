@@ -81,7 +81,7 @@ namespace CoAChallenges
         if (sCharacterCache->GetCharacterNameByGuid(
                 ObjectGuid::Create<HighGuid::Player>(ownerGuid), name))
             return name;
-        return "Unknown";
+        return "未知";
     }
 
     // Trials are browsable by any character, but a trial's bundled-challenge
@@ -832,7 +832,7 @@ namespace CoAChallenges
                                 "SELECT deaths FROM coa_character_challenge WHERE guid = {} AND challengeId = {}",
                                 guid, cid))
                             deaths = dr->Fetch()[0].Get<uint32>();
-                        NotifyPlayer(player, "You have abandoned {} and failed it.", ChallengeName(cid));
+                        NotifyPlayer(player, "你已放弃 {}，试炼失败。", ChallengeName(cid));
                         FailChallenge(player, cid, ActiveChallengeLevel(guid, cid), deaths);
                     }
                     else

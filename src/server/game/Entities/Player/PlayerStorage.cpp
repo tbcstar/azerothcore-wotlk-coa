@@ -7418,6 +7418,11 @@ void Player::SaveGoldToDB(CharacterDatabaseTransaction trans)
     trans->Append(stmt);
 }
 
+void Player::SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans)
+{
+    SaveGoldToDB(trans);
+}
+
 void Player::_SaveActions(CharacterDatabaseTransaction trans)
 {
     CharacterDatabasePreparedStatement* stmt = nullptr;

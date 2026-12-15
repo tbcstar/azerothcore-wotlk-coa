@@ -1640,8 +1640,12 @@ public:
 
     void SaveToDB(bool create, bool logout);
     void SaveToDB(CharacterDatabaseTransaction trans, bool create, bool logout);
-    void SaveInventoryAndGoldToDB(CharacterDatabaseTransaction trans);                    // fast save function for item/money cheating preventing
-    void SaveGoldToDB(CharacterDatabaseTransaction trans);
+void SaveInventoryAndGoldToDB(CharacterDatabaseTransaction trans);                    // fast save function for item/money cheating preventing
+void SaveGoldToDB(CharacterDatabaseTransaction trans);
+// Writes the `characters` row (money) so a transaction that also moves items takes that row's lock
+// first, the order Player::SaveToDB uses. A transaction that deletes inventory rows before touching
+// the character row deadlocks against a concurrent SaveToDB of the same character.
+void SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans);
     void _SaveSkills(CharacterDatabaseTransaction trans);
 
     static void Customize(CharacterCustomizeInfo const* customizeInfo, CharacterDatabaseTransaction trans);

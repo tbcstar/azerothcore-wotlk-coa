@@ -714,6 +714,9 @@ namespace
         AscensionRulesets::Apply(player, AscensionRulesets::Ruleset::PvE);
 
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        // Equipped items leave the inventory inside this transaction before the character row is
+        // written, so lock the character row first (see Player::SaveCharacterRowBeforeInventory).
+        player->SaveCharacterRowBeforeInventory(trans);
         std::vector<Item*> mailed;
         MailEquippedItems(player, mailed, trans);
 

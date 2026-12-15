@@ -361,6 +361,9 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recvData)
             _player->MoveItemFromInventory(item->GetBagSlot(), item->GetSlot(), true);
 
             CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+            // The listed item leaves the inventory in this transaction and the character is saved at
+            // its end, so lock the character row first (see Player::SaveCharacterRowBeforeInventory).
+            _player->SaveCharacterRowBeforeInventory(trans);
             item->DeleteFromInventoryDB(trans);
             item->SaveToDB(trans);
             AH->SaveToDB(trans);

@@ -800,6 +800,10 @@ void Guild::PlayerMoveItemData::RemoveItem(CharacterDatabaseTransaction trans, M
     else
     {
         m_pPlayer->MoveItemFromInventory(m_container, m_slotId, true);
+        // The same transaction writes this character's row further on (bank money and swap saves),
+        // so take the character row before the inventory delete; the opposite order deadlocks
+        // against a concurrent Player::SaveToDB of the same character.
+        m_pPlayer->SaveCharacterRowBeforeInventory(trans);
         m_pItem->DeleteFromInventoryDB(trans);
         m_pItem = nullptr;
     }

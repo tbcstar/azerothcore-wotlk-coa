@@ -340,6 +340,10 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
 
+    // The attached items leave the inventory inside this transaction and the character row is
+    // written at its end, so lock the character row first (see Player::SaveCharacterRowBeforeInventory).
+    player->SaveCharacterRowBeforeInventory(trans);
+
     std::string itemLogStr = "";
     if (items_count > 0 || money > 0)
     {

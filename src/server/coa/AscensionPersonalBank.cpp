@@ -482,6 +482,7 @@ uint32 MergeIntoBankStack(CharacterDatabaseTransaction trans, Item* dest, uint32
 void RemoveFromInventory(CharacterDatabaseTransaction trans, Player* player, uint8 bag, uint8 slot, Item* item)
 {
     player->MoveItemFromInventory(bag, slot, true);
+    player->SaveCharacterRowBeforeInventory(trans);
     item->DeleteFromInventoryDB(trans);
     player->SaveInventoryAndGoldToDB(trans);
 }

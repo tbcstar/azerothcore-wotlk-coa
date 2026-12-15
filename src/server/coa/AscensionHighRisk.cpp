@@ -350,6 +350,7 @@ void ClaimItem(Player* player, GameObject* object, uint8 slot)
     ObjectGuid::LowType const itemGuid = item->GetGUID().GetCounter();
     item->SetState(ITEM_UNCHANGED);
     auto transaction = CharacterDatabase.BeginTransaction();
+    player->SaveCharacterRowBeforeInventory(transaction);
     player->MoveItemToInventory(destination, item.release(), true);
     CoAEconomyRow claimed;
     claimed.event = CoAEconomyEvent::HighRiskClaim;

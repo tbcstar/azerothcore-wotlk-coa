@@ -111,6 +111,9 @@ RemoveItemsWithGuidsFromPlayerResponse ToCloud9GrpcHandler::RemoveItemsWithGuids
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
 
     int itemsFound = 0;
+    // The items deleted below and the character saved at the end share this transaction, so the
+    // character row is locked before its inventory rows (see Player::SaveCharacterRowBeforeInventory).
+    player->SaveCharacterRowBeforeInventory(trans);
     std::unique_ptr<uint64[]> deletedItems(new uint64 [itemsLen]);
     for (int i = 0; i < itemsLen; i++)
     {

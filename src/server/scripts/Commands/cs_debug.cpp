@@ -966,10 +966,12 @@ public:
                 uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
             handler->PSendSysMessage(
                 "navprobe path-summary start ({:.1f} {:.1f} {:.1f}) goal ({:.1f} {:.1f} {:.1f}) status 0x{:x} polys {} reachesGoal {}",
-                startX, startY, startZ, px, py, pz, uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+                startRef ? startX : px, startRef ? startY : py, startRef ? startZ : pz, px, py, pz, uint32(pathStatus), polyCount,
+                reachesGoal ? 1 : 0);
             LOG_INFO("server.worldserver",
                 "navprobe path-summary start ({:.1f} {:.1f} {:.1f}) goal ({:.1f} {:.1f} {:.1f}) status 0x{:x} polys {} reachesGoal {}",
-                startX, startY, startZ, px, py, pz, uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+                startRef ? startX : px, startRef ? startY : py, startRef ? startZ : pz, px, py, pz, uint32(pathStatus), polyCount,
+                reachesGoal ? 1 : 0);
         }
 
         return true;

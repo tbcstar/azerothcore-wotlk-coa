@@ -1625,39 +1625,38 @@ CoA.StarterGuild.Welcome = 1
 # 启动自愈与备用 SQL 不要同时使用。
 CoA.StarterGuild.MigrateExisting = 1
 
-# Winter Veil world boss The Abominable Greench in Winterspring.
-# Enable: 1 lands the Greench every IntervalHours hours while Winter Veil (game event 2) is active.
-# GMs can always start him with .greench start.
+# 冬幕节世界首领「恐怖的格林奇」降临在冬泉谷。
+# Enable：1 = 冬幕节（游戏事件 2）进行期间每隔 IntervalHours 小时让格林奇降临一次。
+# GM 随时可以用 .greench start 让他出现。
 CoA.WinterVeilGreench.Enable = 1
-# BaseHealth: the Greench's health for up to MinPlayers players.
+# BaseHealth：玩家人数不超过 MinPlayers 时格林奇的生命值。
 CoA.WinterVeilGreench.BaseHealth = 21177750
-# HealthPerExtraPlayer: extra health for each player above MinPlayers.
+# HealthPerExtraPlayer：超过 MinPlayers 后每多一名玩家增加的生命值。
 CoA.WinterVeilGreench.HealthPerExtraPlayer = 1270665
-# MinPlayers: the fight is tuned for at least this many players and never scales below it.
+# MinPlayers：战斗按至少这么多名玩家调校，且不会按更少的玩家缩放。
 CoA.WinterVeilGreench.MinPlayers = 10
-# WarningMinutes: minutes before the landing that the server-wide announcement goes out.
+# WarningMinutes：降临前多少分钟发出全服公告。
 CoA.WinterVeilGreench.WarningMinutes = 20
-# IntervalHours: hours between landings, counted from midnight server time (3 = 00:00, 03:00, 06:00, ...). Must divide 24
-# (1, 2, 3, 4, 6, 8, 12 or 24); any other value falls back to 3.
+# IntervalHours：两次降临之间的小时数，从服务器时间午夜起算（3 = 00:00、03:00、06:00……）。必须能整除 24
+#（1、2、3、4、6、8、12 或 24）；其他值回退为 3。
 CoA.WinterVeilGreench.IntervalHours = 3
-# DespawnMinutes: minutes the Greench waits for a fight before he leaves again.
+# DespawnMinutes：格林奇等待开战多少分钟后离开。
 CoA.WinterVeilGreench.DespawnMinutes = 60
-# Arena: where the Greench lands, as "map x y z orientation" (Lake Kel'Theril, Winterspring).
+# Arena：格林奇降临的位置，格式为 "地图 x y z 朝向"（冬泉谷，凯尔希利湖）。
 CoA.WinterVeilGreench.Arena = "1 6514.18 -3990.95 658.42 1.38"
-# GreatfatherWinter: where Greatfather Winter stands on the arena map, as "x y z orientation".
+# GreatfatherWinter：冬天爷爷在竞技场地图上的站立位置，格式为 "x y z 朝向"。
 CoA.WinterVeilGreench.GreatfatherWinter = "6523.51 -3943.39 658.56 4.47"
-# GiftPeriodDays: days between gift resets; each character can earn the gift once per period.
+# GiftPeriodDays：礼物重置之间的天数；每个角色在每个周期内可领取一次礼物。
 CoA.WinterVeilGreench.GiftPeriodDays = 2
-# GiftPeriodStart: the first day of the first gift period, as "year month day" (server time, from midnight).
+# GiftPeriodStart：第一个礼物周期的第一天，格式为 "年 月 日"（服务器时间，从午夜起算）。
 CoA.WinterVeilGreench.GiftPeriodStart = "2026 12 15"
-# TreeDistance: yards from the arena centre to the four Winter Veil trees. The sleigh circles 8 yards outside them and
-# patrols 25 yards outside them before the pull.
+# TreeDistance：竞技场中心到四棵冬幕节树的码数。雪橇绕着树的外侧 8 码环行，并在开战前于树外 25 码处巡游。
 CoA.WinterVeilGreench.TreeDistance = 50
-# ArenaRadius: yards from the arena centre that count as the arena, at least 10 yards outside the trees. The Greench
-# resets when he is dragged within 5 yards of its edge, and players up to 45 yards past it still count as fighting.
+# ArenaRadius：以竞技场中心为圆心、算作竞技场的半径（码），至少比树的范围再向外 10 码。格林奇被拖到
+# 距该边界 5 码以内时会重置；越过边界 45 码以内的玩家仍算在战斗中。
 CoA.WinterVeilGreench.ArenaRadius = 85
-# ClearRadius: yards around the arena in which spawned creatures without an NPC flag (no vendors, quest givers or
-# flight masters) are despawned while the Greench is there; never less than ArenaRadius. 0 leaves them alone.
+# ClearRadius：竞技场周围多少码内、格林奇在场时会移除没有 NPC 标记（商人、任务发布者、飞行管理员）的
+# 已刷出生物；该值不小于 ArenaRadius。0 = 不处理。
 CoA.WinterVeilGreench.ClearRadius = 100
-# ClearRespawnMinutes: minutes after the Greench is gone (defeated, died or left) before those creatures respawn.
+# ClearRespawnMinutes：格林奇走掉（被击败、死亡或自行离开）后，这些生物重新刷新的分钟数。
 CoA.WinterVeilGreench.ClearRespawnMinutes = 5

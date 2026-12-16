@@ -87,6 +87,7 @@ public:
             { "anim",           HandleDebugAnimCommand,                rbac::RBAC_PERM_COMMAND_DEBUG_COSMETIC, Console::No },
             { "arena",          HandleDebugArenaCommand,               rbac::RBAC_PERM_COMMAND_DEBUG,          Console::No },
             { "bg",             HandleDebugBattlegroundCommand,        rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
+            { "bginfo",         HandleDebugBattlegroundInfoCommand,    rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
             { "cooldown",       HandleDebugCooldownCommand,            rbac::RBAC_PERM_COMMAND_DEBUG,          Console::No },
             { "getitemstate",   HandleDebugGetItemStateCommand,        rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },
             { "lootrecipient",  HandleDebugGetLootRecipientCommand,    rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },
@@ -793,6 +794,31 @@ public:
     static bool HandleDebugBattlegroundCommand(ChatHandler* /*handler*/)
     {
         sBattlegroundMgr->ToggleTesting();
+        return true;
+    }
+
+    // One line per live instance: what it is, how long it has been running, how many players each
+    // side holds and what the objective score is. A battleground that never finishes has to be
+    // visible as a stuck instance before it can be explained, and a stuck instance is otherwise
+    // invisible from inside the game.
+    static bool HandleDebugBattlegroundInfoCommand(ChatHandler* handler)
+    {
+        std::vector<Battleground const*> const activeBattlegrounds = sBattlegroundMgr->GetActiveBattlegrounds();
+        handler->PSendSysMessage("战场测试模式：{}，活动实例 {} 个。", sBattlegroundMgr->isTesting() ? "开" : "关",
+            uint32(activeBattlegrounds.size()));
+
+        for (Battleground const* bg : activeBattlegrounds)
+        {
+            handler->PSendSysMessage(
+                "战场 {} 实例 {} 地图 {} 分组 {} 状态 {} 已进行 {}s 玩家 {}({})/{}({}) 总数 {} 比分 {}-{} 最少 {} 胜方 {}",
+                uint32(bg->GetBgTypeID()), bg->GetInstanceID(), bg->GetMapId(), uint32(bg->GetUniqueBracketId()),
+                uint32(bg->GetStatus()), bg->GetStartTime() / IN_MILLISECONDS,
+                bg->GetPlayersCountByTeam(TEAM_ALLIANCE), bg->GetInvitedCount(TEAM_ALLIANCE),
+                bg->GetPlayersCountByTeam(TEAM_HORDE), bg->GetInvitedCount(TEAM_HORDE),
+                bg->GetPlayersSize(), bg->GetTeamScore(TEAM_ALLIANCE), bg->GetTeamScore(TEAM_HORDE),
+                bg->GetMinPlayersPerTeam(), uint32(bg->GetWinner()));
+        }
+
         return true;
     }
 

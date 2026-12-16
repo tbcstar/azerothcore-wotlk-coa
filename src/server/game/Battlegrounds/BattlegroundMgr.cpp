@@ -1118,6 +1118,18 @@ uint32 BattlegroundMgr::GetPrematureFinishTime() const
     return sWorld->getIntConfig(CONFIG_BATTLEGROUND_PREMATURE_FINISH_TIMER);
 }
 
+uint32 BattlegroundMgr::GetMaxBattleTime(BattlegroundTypeId bgTypeId) const
+{
+    switch (bgTypeId)
+    {
+        case BATTLEGROUND_AV: return sWorld->getIntConfig(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AV);
+        case BATTLEGROUND_EY: return sWorld->getIntConfig(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_EY);
+        case BATTLEGROUND_AB: return sWorld->getIntConfig(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AB);
+        case BATTLEGROUND_IC: return sWorld->getIntConfig(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_IC);
+        default:              return 0;
+    }
+}
+
 void BattlegroundMgr::LoadBattleMastersEntry()
 {
     uint32 oldMSTime = getMSTime();

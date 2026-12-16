@@ -152,6 +152,7 @@ public:
     BattlegroundQueue& GetBattlegroundQueue(BattlegroundQueueTypeId bgQueueTypeId) { return m_BattlegroundQueues[bgQueueTypeId]; }
     void ScheduleQueueUpdate(uint32 arenaMatchmakerRating, uint8 arenaType, BattlegroundQueueTypeId bgQueueTypeId, BattlegroundTypeId bgTypeId, BattlegroundBracketId bracket_id);
     uint32 GetPrematureFinishTime() const;
+    uint32 GetMaxBattleTime(BattlegroundTypeId bgTypeId) const;
 
     void ToggleArenaTesting();
     void ToggleTesting();

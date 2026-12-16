@@ -553,6 +553,10 @@ void WorldConfig::BuildConfigCache()
     SetConfigValue<bool>(CONFIG_BATTLEGROUND_STORE_STATISTICS_ENABLE, "Battleground.StoreStatistics.Enable", false);
     SetConfigValue<bool>(CONFIG_BATTLEGROUND_TRACK_DESERTERS, "Battleground.TrackDeserters.Enable", false);
     SetConfigValue<uint32>(CONFIG_BATTLEGROUND_PREMATURE_FINISH_TIMER, "Battleground.PrematureFinishTimer", 300000);
+    SetConfigValue<uint32>(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AV, "Battleground.AlteracValley.MaxBattleTime", 1500000);
+    SetConfigValue<uint32>(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_EY, "Battleground.EyeOfTheStorm.MaxBattleTime", 1500000);
+    SetConfigValue<uint32>(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AB, "Battleground.Arathi.MaxBattleTime", 1500000);
+    SetConfigValue<uint32>(CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_IC, "Battleground.IsleOfConquest.MaxBattleTime", 1500000);
     SetConfigValue<uint32>(CONFIG_BATTLEGROUND_INVITATION_TYPE, "Battleground.InvitationType", 0);
     SetConfigValue<uint32>(CONFIG_BATTLEGROUND_PREMADE_GROUP_WAIT_FOR_MATCH, "Battleground.PremadeGroupWaitForMatch", 1800000);
     SetConfigValue<bool>(CONFIG_BG_XP_FOR_KILL, "Battleground.GiveXPForKills", false);

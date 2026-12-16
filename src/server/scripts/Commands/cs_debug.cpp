@@ -87,6 +87,8 @@ public:
             { "anim",           HandleDebugAnimCommand,                rbac::RBAC_PERM_COMMAND_DEBUG_COSMETIC, Console::No },
             { "arena",          HandleDebugArenaCommand,               rbac::RBAC_PERM_COMMAND_DEBUG,          Console::No },
             { "bg",             HandleDebugBattlegroundCommand,        rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
+            // Temporary observation tool while the battleground lifecycle is being investigated; making it
+            // permanent needs its own RBAC permission entry and command documentation.
             { "bginfo",         HandleDebugBattlegroundInfoCommand,    rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
             { "cooldown",       HandleDebugCooldownCommand,            rbac::RBAC_PERM_COMMAND_DEBUG,          Console::No },
             { "getitemstate",   HandleDebugGetItemStateCommand,        rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },

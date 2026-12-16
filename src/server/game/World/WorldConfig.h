@@ -292,6 +292,13 @@ enum ServerConfigs
     CONFIG_BATTLEGROUND_QUEUE_ANNOUNCER_SPAM_DELAY,
     CONFIG_BATTLEGROUND_QUEUE_ANNOUNCER_TIMER,
     CONFIG_BATTLEGROUND_PREMATURE_FINISH_TIMER,
+    // Wall-clock limits for the map-objective battlegrounds (Alterac, Eye of the Storm, Arathi, Isle of
+    // Conquest). Those have no end of their own besides scoring the objective, so a field that never
+    // scores runs forever. 0 disables the limit.
+    CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AV,
+    CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_EY,
+    CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_AB,
+    CONFIG_BATTLEGROUND_MAX_BATTLE_TIME_IC,
     CONFIG_BATTLEGROUND_PREMADE_GROUP_WAIT_FOR_MATCH,
     CONFIG_BATTLEGROUND_REPORT_AFK_TIMER,
     CONFIG_BATTLEGROUND_REPORT_AFK,

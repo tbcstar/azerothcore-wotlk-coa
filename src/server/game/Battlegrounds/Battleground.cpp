@@ -316,8 +316,26 @@ void Battleground::Update(uint32 diff)
             }
             else
             {
+                // Alterac, Arathi, Eye of the Storm and Isle of Conquest score their objective and stop; they
+                // have no wall-clock end of their own, so a field that never scores (stalemate, or bots that
+                // never capture) runs forever. At the limit the match settles by current score: the higher
+                // side wins, an equal score is a draw and ends without a winner. Ending goes through the
+                // normal EndBattleground path, so the end-of-match spell, scoreboard and exit handling stay
+                // the same as a scored victory. Warsong, the CTF types and Strand keep their own timers.
+                uint32 maxBattleTime = sBattlegroundMgr->GetMaxBattleTime(GetBgTypeID());
+                if (maxBattleTime && GetStartTime() && getMSTimeDiff(GetStartTime(), getMSTime()) > maxBattleTime)
+                {
+                    uint32 allianceScore = GetTeamScore(TEAM_ALLIANCE);
+                    uint32 hordeScore = GetTeamScore(TEAM_HORDE);
+                    EndBattleground(allianceScore > hordeScore ? TEAM_ALLIANCE : hordeScore > allianceScore ? TEAM_HORDE : TEAM_NEUTRAL);
+                    return;
+                }
+
                 _ProcessResurrect(diff);
-                if (sBattlegroundMgr->GetPrematureFinishTime() && (GetPlayersCountByTeam(TEAM_ALLIANCE) < GetMinPlayersPerTeam() || GetPlayersCountByTeam(TEAM_HORDE) < GetMinPlayersPerTeam()))
+                // Bots are Player objects, so counting them here keeps a battleground whose only participants
+                // are bots alive as long as the fill logic keeps placing them. Count humans only: a side with
+                // no real players is exactly the case this premature-finish timer exists for.
+                if (sBattlegroundMgr->GetPrematureFinishTime() && (GetPlayersCountByTeamExcludingBots(TEAM_ALLIANCE) < GetMinPlayersPerTeam() || GetPlayersCountByTeamExcludingBots(TEAM_HORDE) < GetMinPlayersPerTeam()))
                     _ProcessProgress(diff);
                 else if (m_PrematureCountDown)
                     m_PrematureCountDown = false;
@@ -433,9 +451,9 @@ inline void Battleground::_ProcessResurrect(uint32 diff)
 
 TeamId Battleground::GetPrematureWinner()
 {
-    if (GetPlayersCountByTeam(TEAM_ALLIANCE) >= GetMinPlayersPerTeam())
+    if (GetPlayersCountByTeamExcludingBots(TEAM_ALLIANCE) >= GetMinPlayersPerTeam())
         return TEAM_ALLIANCE;
-    else if (GetPlayersCountByTeam(TEAM_HORDE) >= GetMinPlayersPerTeam())
+    else if (GetPlayersCountByTeamExcludingBots(TEAM_HORDE) >= GetMinPlayersPerTeam())
         return TEAM_HORDE;
 
     return TEAM_NEUTRAL;
@@ -1887,6 +1905,16 @@ uint32 Battleground::GetAlivePlayersCountByTeam(TeamId teamId) const
     uint32 count = 0;
     for (BattlegroundPlayerMap::const_iterator itr = m_Players.begin(); itr != m_Players.end(); ++itr)
         if (itr->second->IsAlive() && itr->second->GetShapeshiftForm() != FORM_SPIRITOFREDEMPTION && itr->second->GetBgTeamId() == teamId)
+            ++count;
+
+    return count;
+}
+
+uint32 Battleground::GetPlayersCountByTeamExcludingBots(TeamId teamId) const
+{
+    uint32 count = 0;
+    for (BattlegroundPlayerMap::const_iterator itr = m_Players.begin(); itr != m_Players.end(); ++itr)
+        if (!itr->second->IsBot() && itr->second->GetBgTeamId() == teamId)
             ++count;
 
     return count;

@@ -4234,10 +4234,32 @@ Battleground.QueueAnnouncer.Timer = 30000
 #    Battleground.PrematureFinishTimer
 #        Description: Time (in milliseconds) before battleground will end prematurely if there are
 #                     not enough players on one team. (Values defined in battleground template)
+#                     Only real players are counted; a battleground whose participants are all bots
+#                     ends after this time instead of lasting as long as the fill logic keeps them there.
 #        Default:     300000 - (Enabled, 5 minutes)
 #                     0      - (Disabled, Not recommended)
 
 Battleground.PrematureFinishTimer = 300000
+
+#
+#    Battleground.AlteracValley.MaxBattleTime
+#    Battleground.EyeOfTheStorm.MaxBattleTime
+#    Battleground.Arathi.MaxBattleTime
+#    Battleground.IsleOfConquest.MaxBattleTime
+#        Description: Wall-clock limit (in milliseconds) for the map-objective battlegrounds. Those have
+#                     no time limit of their own; a match ends only when a side scores its objective, so a
+#                     field that never scores runs forever (a common outcome when battlegrounds are
+#                     filled by bots that do not capture). When the limit is reached the match ends by
+#                     current score: the higher score wins, an equal score is a draw without a winner.
+#                     Warsong, the CTF types and Strand keep their own hard timers and are unaffected.
+#        Warning:     A lower value overrides the stock no-limit design and can cut a legitimate
+#                     comeback short. 0 disables the limit.
+#        Default:     1500000 - (Enabled, 25 minutes)
+
+Battleground.AlteracValley.MaxBattleTime = 1500000
+Battleground.EyeOfTheStorm.MaxBattleTime = 1500000
+Battleground.Arathi.MaxBattleTime = 1500000
+Battleground.IsleOfConquest.MaxBattleTime = 1500000
 
 #
 #    Battleground.PremadeGroupWaitForMatch

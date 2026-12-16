@@ -50,12 +50,23 @@ void BuildPartyLockDungeonBlock(WorldPacket& data, lfg::LfgLockPartyMap const& l
 
 void WorldSession::HandleLfgJoinOpcode(WorldPackets::LFG::LFGJoin& packet)
 {
-    if (!sLFGMgr->isOptionEnabled(lfg::LFG_OPTION_ENABLE_DUNGEON_FINDER | lfg::LFG_OPTION_ENABLE_RAID_BROWSER | lfg::LFG_OPTION_ENABLE_SEASONAL_BOSSES) ||
-        (GetPlayer()->GetGroup() && GetPlayer()->GetGroup()->GetLeaderGUID() != GetPlayer()->GetGUID() &&
-         (GetPlayer()->GetGroup()->GetMembersCount() == MAXGROUPSIZE || !GetPlayer()->GetGroup()->isLFGGroup())))
+    if (!sLFGMgr->isOptionEnabled(lfg::LFG_OPTION_ENABLE_DUNGEON_FINDER | lfg::LFG_OPTION_ENABLE_RAID_BROWSER | lfg::LFG_OPTION_ENABLE_SEASONAL_BOSSES))
         return;
 
     Group* group = GetPlayer()->GetGroup();
+    if (group && group->GetLeaderGUID() != GetPlayer()->GetGUID() &&
+        (group->GetMembersCount() == MAXGROUPSIZE || !group->isLFGGroup()))
+    {
+        // The 3.3.5 protocol has no "party leader only" result: a full group maps exactly, anything else reports
+        // the generic requirement failure, so the client shows an error instead of swallowing the click.
+        lfg::LfgJoinResultData joinData(group->GetMembersCount() == MAXGROUPSIZE ? lfg::LFG_JOIN_GROUPFULL : lfg::LFG_JOIN_NOT_MEET_REQS);
+        SendLfgJoinResult(joinData);
+        LOG_INFO("lfg", "CMSG_LFG_JOIN {} refused: not the party leader (group {}, members {}, leader {}, lfg group {}, result {})",
+            GetPlayerInfo(), group->GetGUID().ToString(), group->GetMembersCount(), group->GetLeaderGUID().ToString(),
+            group->isLFGGroup(), uint32(joinData.result));
+        return;
+    }
+
     if (packet.Slots.empty())
     {
         LOG_INFO("lfg", "CMSG_LFG_JOIN {} no dungeons selected (guid {}, slots {}, group {}, members {}, leader {})",

@@ -832,7 +832,10 @@ public:
     // navprobe <x> <y> <z> [map] - reports the navmesh polygon nearest a world point, the gap between that point and the polygon, and
     // whether a path from the executor reaches it. Without a player (console) it takes the map id the same way .debug bginfo does and
     // uses the goal as the path start. Detour keeps world coordinates as (y, z, x), so every array below is built in that order.
-    static bool HandleDebugNavProbeCommand(ChatHandler* handler, float x, float y, float z, Optional<uint32> mapId)
+    // A scan walks the given step vector, so a doorway can be found in one command instead of one console line per point, and every point is
+    // written to the server log as well as the console: the operator's transcript is not the proof, the log line with its scan id is.
+    static bool HandleDebugNavProbeCommand(ChatHandler* handler, float x, float y, float z, Optional<uint32> mapId,
+        Optional<float> stepX, Optional<float> stepY, Optional<float> stepZ, Optional<uint32> count)
     {
         Player* player = handler->GetPlayer();
         Map* map = player ? player->GetMap() : nullptr;
@@ -874,28 +877,12 @@ public:
 
         dtQueryFilter filter;
         float const extents[3] = { 5.0f, 20.0f, 5.0f };
-        float const goal[3] = { y, z, x };
-
-        dtPolyRef goalRef = 0;
-        float goalPt[3] = { 0.0f, 0.0f, 0.0f };
-        dtStatus const goalStatus = query->findNearestPoly(goal, extents, &filter, &goalRef, goalPt);
-        if (!goalRef)
-        {
-        handler->PSendSysMessage("navprobe map {} goal ({:.1f} {:.1f} {:.1f}): no polygon within {:.0f} yards of the point (status 0x{:x})",
-            map->GetId(), x, y, z, extents[0], uint32(goalStatus));
-            return true;
-        }
-
-        float const gapX = goalPt[2] - x;
-        float const gapY = goalPt[0] - y;
-        float const gapZ = goalPt[1] - z;
-        float const gap = std::sqrt(gapX * gapX + gapY * gapY + gapZ * gapZ);
-        handler->PSendSysMessage("navprobe map {} goal ({:.1f} {:.1f} {:.1f}): polygon at ({:.1f} {:.1f} {:.1f}), gap {:.1f} yards",
-            map->GetId(), x, y, z, goalPt[2], goalPt[0], goalPt[1], gap);
+        uint32 const points = count ? std::min<uint32>(*count, 64u) : 1;
+        float const step[3] = { stepY ? *stepY : 0.0f, stepZ ? *stepZ : 0.0f, stepX ? *stepX : 0.0f };
+        bool const executorAsStart = player != nullptr;
 
         dtPolyRef startRef = 0;
         float startPt[3] = { 0.0f, 0.0f, 0.0f };
-        bool const executorAsStart = player != nullptr;
         if (executorAsStart)
         {
             float const start[3] = { player->GetPositionY(), player->GetPositionZ(), player->GetPositionX() };
@@ -907,20 +894,55 @@ public:
                 return true;
             }
         }
-        else
+
+        for (uint32 i = 0; i < points; ++i)
         {
-            startRef = goalRef;
-            startPt[0] = goalPt[0];
-            startPt[1] = goalPt[1];
-            startPt[2] = goalPt[2];
+            float const px = x + step[2] * i;
+            float const py = y + step[0] * i;
+            float const pz = z + step[1] * i;
+            float const goal[3] = { py, pz, px };
+
+            dtPolyRef goalRef = 0;
+            float goalPt[3] = { 0.0f, 0.0f, 0.0f };
+            dtStatus const goalStatus = query->findNearestPoly(goal, extents, &filter, &goalRef, goalPt);
+            if (!goalRef)
+            {
+                handler->PSendSysMessage(
+                    "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{}: no polygon within {:.0f} yards (status 0x{:x})",
+                    map->GetId(), x, y, z, points, i + 1, points, extents[0], uint32(goalStatus));
+                continue;
+            }
+
+            float const gapX = goalPt[2] - px;
+            float const gapY = goalPt[0] - py;
+            float const gapZ = goalPt[1] - pz;
+            float const gap = std::sqrt(gapX * gapX + gapY * gapY + gapZ * gapZ);
+
+            dtPolyRef pathStart = startRef;
+            float pathStartPt[3] = { startPt[0], startPt[1], startPt[2] };
+            if (!executorAsStart)
+            {
+                pathStart = goalRef;
+                pathStartPt[0] = goalPt[0];
+                pathStartPt[1] = goalPt[1];
+                pathStartPt[2] = goalPt[2];
+            }
+
+            dtPolyRef polys[256];
+            int polyCount = 0;
+            dtStatus const pathStatus = query->findPath(pathStart, goalRef, pathStartPt, goalPt, &filter, polys, &polyCount, 256);
+            bool const reachesGoal = polyCount > 0 && polys[polyCount - 1] == goalRef;
+
+            handler->PSendSysMessage(
+                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} path 0x{:x} polys {} reachesGoal {}",
+                map->GetId(), x, y, z, points, i + 1, points, px, py, pz, goalPt[2], goalPt[0], goalPt[1], gap,
+                uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+            LOG_INFO("server.worldserver",
+                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} path 0x{:x} polys {} reachesGoal {}",
+                map->GetId(), x, y, z, points, i + 1, points, px, py, pz, goalPt[2], goalPt[0], goalPt[1], gap,
+                uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
         }
 
-        dtPolyRef polys[256];
-        int polyCount = 0;
-        dtStatus const pathStatus = query->findPath(startRef, goalRef, startPt, goalPt, &filter, polys, &polyCount, 256);
-        bool const reachesGoal = polyCount > 0 && polys[polyCount - 1] == goalRef;
-        handler->PSendSysMessage("navprobe path{}: status 0x{:x} polys {} reachesGoal {}", executorAsStart ? "" : " (start = goal, console)",
-            uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
         return true;
     }
 

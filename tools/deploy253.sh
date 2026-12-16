@@ -43,6 +43,15 @@
 #   the one of the failed step, and the first rollback log line names the failing
 #   step and the reason, so a silent restore cannot happen.
 #
+# PROVENANCE
+#   Every install writes env/dist/bin/.build-info and env/dist/etc/.build-info:
+#   the main-repo commit, the modules/mod-coa-playerbots commit, how many files
+#   each tree has dirty, the deploy time and the installed binary's build-id and
+#   sha256. When the source tree has no .git the file says source_is_git=0 and
+#   main_head=unknown instead of guessing. A rollback repins both files with
+#   state=rolled-back so the pin always describes the binary that is running.
+#   Answer "which commit is 253 running?" with --status, which prints it.
+#
 # PORTS ON THIS BOX (measured 2026-12-14)
 #   8086 worldserver (NOT 8085), 3724 authserver, 17878 SOAP. SOAP is recorded as
 #   non-answering, so the bot count is read from the tmux console instead.
@@ -127,6 +136,73 @@ build_id() {
 }
 
 sha256_of() { sha256sum "$1" 2>/dev/null | awk '{ print $1 }'; }
+
+# ---- provenance (build-info) --------------------------------------------------
+
+# git_state <repo dir> -- "1 <branch> <head> <dirty count> <sample>" when the
+# directory is a git work tree, "0 - - - -" otherwise. Every field is read with
+# a fallback so a broken or absent repository can never abort a deploy.
+git_state() {
+    local dir=$1 branch head dirty sample
+    if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+        printf '0 - unknown - -\n'
+        return 0
+    fi
+    branch=$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+    head=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo unknown)
+    dirty=$(git -C "$dir" status --porcelain 2>/dev/null | wc -l | tr -d ' ') || dirty=0
+    sample=$(git -C "$dir" status --porcelain 2>/dev/null | head -5 \
+        | awk '{ print $NF }' | paste -sd, - 2>/dev/null) || sample=
+    printf '1 %s %s %s %s\n' "$branch" "$head" "${dirty:-0}" "${sample:--}"
+}
+
+# write_build_info <state> <installed sha256> <installed md5> [build-id]
+# Records which source commit the deployed binary came from, in two places:
+# env/dist/bin/.build-info (next to the binary) and env/dist/etc/.build-info.
+# A hand-rolled rsync deploy leaves no trace; this file is the trace. When the
+# source tree has no .git the pin is filled with "unknown"/source_is_git=0
+# instead of failing, so a pre-git tree still produces evidence.
+write_build_info() { # $1 = state, $2 = sha256, $3 = md5, $4 = build-id
+    local state=$1 sha=$2 md5=$3 bid=${4:-}
+    local src=$ACORE/src mod=$ACORE/src/modules/mod-coa-playerbots
+    local main_is_git main_branch main_head main_dirty main_sample
+    local mod_is_git mod_branch mod_head mod_dirty mod_sample script_sha tmp
+    read -r main_is_git main_branch main_head main_dirty main_sample <<<"$(git_state "$src")"
+    read -r mod_is_git mod_branch mod_head mod_dirty mod_sample <<<"$(git_state "$mod")"
+    script_sha=$(sha256_of "$0" || true)
+    tmp=$(mktemp "$DIST/bin/.build-info.XXXXXX")
+    {
+        echo "# .build-info -- which source tree this worldserver was built from."
+        echo "# Written by tools/deploy253.sh on every install; do not edit by hand."
+        echo "# Pin of the running binary: grep -E '^(main_head|module_head)=' .build-info"
+        echo "format=1"
+        echo "state=$state"
+        echo "written_at_utc=$(utc)"
+        echo "deploy_mode=$([ "$SKIP_BUILD" = "1" ] && echo skip-build || echo full)"
+        echo "deploy_script_sha256=$script_sha"
+        echo "source_root=$src"
+        echo "source_is_git=$main_is_git"
+        echo "main_branch=$main_branch"
+        echo "main_head=$main_head"
+        echo "main_dirty_files=$main_dirty"
+        echo "main_dirty_sample=$main_sample"
+        echo "module_path=$mod"
+        echo "module_is_git=$mod_is_git"
+        echo "module_branch=$mod_branch"
+        echo "module_head=$mod_head"
+        echo "module_dirty_files=$mod_dirty"
+        echo "module_dirty_sample=$mod_sample"
+        echo "binary_path=$BIN"
+        echo "binary_build_id=${bid:-none}"
+        echo "binary_sha256=$sha"
+        echo "binary_md5=$md5"
+    } > "$tmp"
+    cp -f "$tmp" "$DIST/bin/.build-info"
+    mkdir -p "$DIST/etc"
+    cp -f "$tmp" "$DIST/etc/.build-info"
+    rm -f "$tmp"
+    log "build-info: state=$state main_head=$main_head module_head=$mod_head dirty(main=$main_dirty module=$mod_dirty)"
+}
 
 # install_wrote_binary <install log> -- cmake reported writing the worldserver binary
 install_wrote_binary() {
@@ -363,6 +439,9 @@ rollback() { # $1 = bak path, $2 = expected old md5, $3 = failing rc, $4 = reaso
         log "ROLLBACK: md5 mismatch after copy (want $old_md5 got $now_md5)"
         exit "$rc"
     fi
+    # the restored binary is no longer the build that was just installed: repin the
+    # provenance files so .build-info always describes the binary that is running.
+    write_build_info rolled-back "$(sha256_of "$BIN")" "$now_md5" "$(build_id "$BIN" || true)"
     stop_world || { log "rollback: could not stop the running process"; exit "$rc"; }
     start_world || { log "rollback: could not restart worldserver"; exit "$rc"; }
     pid=$(worldserver_pid || true)
@@ -433,6 +512,14 @@ status_mode() {
     bid_a=$(build_id "$ARTIFACT" || true)
     printf 'build-id   installed=%s\n' "${bid_i:-none}"
     printf 'build-id   artifact =%s\n' "${bid_a:-none}"
+    local bi=$DIST/bin/.build-info
+    if [ -f "$bi" ]; then
+        echo "build-info $bi"
+        grep -E '^(state|written_at_utc|deploy_mode|source_is_git|main_branch|main_head|main_dirty_files|module_head|module_dirty_files|binary_build_id|binary_sha256)=' "$bi" \
+            | sed 's/^/  /'
+    else
+        echo "build-info none: $bi missing (installed by hand, or before provenance was recorded)"
+    fi
     if [ -n "${bid_i:-}" ] && [ -n "${bid_a:-}" ]; then
         echo "same build as installed? $([ "$bid_i" = "$bid_a" ] && echo YES || echo NO) (build-id)"
     else
@@ -588,6 +675,7 @@ fi
 printf '%s  %s\n' "$NEW_SHA" "$(basename "$BIN")" > "$DIST/bin/worldserver.installed.sha256"
 log "installed sha256=$NEW_SHA recorded in $DIST/bin/worldserver.installed.sha256"
 log "installed md5=$NEW_MD5 size=$NEW_SIZE (identity verified against the fresh artifact)"
+write_build_info installed "$NEW_SHA" "$NEW_MD5" "$BID_BIN"
 
 # 6. restart
 log "[6/8] restart worldserver"

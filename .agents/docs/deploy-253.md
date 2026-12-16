@@ -33,6 +33,9 @@ git -C /home/wow/acore/src/modules/mod-coa-playerbots fetch /home/wow/backup/bun
 git -C /home/wow/acore/src/modules/mod-coa-playerbots reset --hard <module-sha>
 ```
 
+`git bundle` refuses a **shallow** clone (`did not send all necessary objects`): run
+`git fetch --unshallow <remote>` once in the module repository before bundling it.
+
 Then `git -C /home/wow/acore/src status --porcelain` must be empty in **both** repositories, and
 
 ```bash
@@ -40,9 +43,10 @@ bash deploy253.sh            # build → install → restart → stability watch
 bash deploy253.sh --status   # build-id in place, ports, sessions, lock holder
 ```
 
-`tools/sync253.sh` is the scripted form of one such migration (scratch clone from a bundle → rsync → `.git` →
-pin → prove). It is only needed when the checkout has to be rebuilt from scratch; for the routine case the five
-lines above are enough.
+A deploy that changes no source can pass `--skip-build`: it still installs, rewrites `.build-info`, restarts and
+watches for 75 s. `sync253.sh` (kept on the box at `/home/wow/backup/sync253.sh`, not in the repository yet) is the
+scripted form of one such migration (scratch clone from a bundle → rsync → `.git` → pin → prove). It is only needed
+when the checkout has to be rebuilt from scratch; for the routine case the five lines above are enough.
 
 ## Trap: `reset --hard` deletes `data/sql`
 
@@ -67,9 +71,10 @@ fact, not repository content.
 
 ## Trap: a freshly scanned tree breaks the clang PCH
 
-`tar` and `rsync -a` restore old mtimes; clang then rejects the precompiled header (`mtime changed`) while make
-believes it is fresh, and the build fails. `touch` the tree after replacing sources. `deploy253.sh` does not
-touch anything, so do it by hand before deploying a freshly synced tree.
+`tar` restores the mtimes it archived, so a freshly extracted tree breaks the clang precompiled header
+(`mtime changed`) while make still believes it is fresh. `touch` the tree after replacing sources that way.
+`rsync` copies only what changed and gives each copied file a new mtime, so an rsync-synced tree built cleanly on
+2026-12-16 without a `touch`; `deploy253.sh` itself never touches sources.
 
 ## Why the deploy compares build-id, not md5
 

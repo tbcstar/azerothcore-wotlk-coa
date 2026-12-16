@@ -34,6 +34,7 @@
 #include "LootMgr.h"
 #include "M2Stores.h"
 #include "MapMgr.h"
+#include "MapCollisionData.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "PoolMgr.h"
@@ -91,6 +92,10 @@ public:
             // permanent needs its own RBAC permission entry and command documentation.
             { "bginfo",         HandleDebugBattlegroundInfoCommand,    rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
             { "cooldown",       HandleDebugCooldownCommand,            rbac::RBAC_PERM_COMMAND_DEBUG,          Console::No },
+            // Temporary tool for the battleground objective work: it reports whether a world point has a navmesh polygon and whether
+            // a path from the executor reaches it, which no other command can answer. Making it permanent needs its own RBAC
+            // permission entry and command documentation, like the bginfo tool above.
+            { "navprobe",       HandleDebugNavProbeCommand,            rbac::RBAC_PERM_COMMAND_DEBUG,          Console::Yes},
             { "getitemstate",   HandleDebugGetItemStateCommand,        rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },
             { "lootrecipient",  HandleDebugGetLootRecipientCommand,    rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },
             { "getvalue",       HandleDebugGetValueCommand,            rbac::RBAC_PERM_COMMAND_DEBUG_INFO,     Console::No },
@@ -821,6 +826,101 @@ public:
                 bg->GetMinPlayersPerTeam(), uint32(bg->GetWinner()));
         }
 
+        return true;
+    }
+
+    // navprobe <x> <y> <z> [map] - reports the navmesh polygon nearest a world point, the gap between that point and the polygon, and
+    // whether a path from the executor reaches it. Without a player (console) it takes the map id the same way .debug bginfo does and
+    // uses the goal as the path start. Detour keeps world coordinates as (y, z, x), so every array below is built in that order.
+    static bool HandleDebugNavProbeCommand(ChatHandler* handler, float x, float y, float z, Optional<uint32> mapId)
+    {
+        Player* player = handler->GetPlayer();
+        Map* map = player ? player->GetMap() : nullptr;
+        if (!map)
+        {
+            if (!mapId)
+            {
+                handler->PSendSysMessage("navprobe: run it in game, or give the map id from the console (navprobe {} {} {} 1682)", x, y, z);
+                return true;
+            }
+
+            // A battleground map is not reachable through MapMgr: the instance map is created for, and owned by, its
+            // Battleground, so FindMap(mapId, 0), FindBaseMap(mapId) and a scan of every registered map are all empty for
+            // a running instance. Take the map from the active battleground that runs on this map id instead. It is
+            // FindBgMap and not GetBgMap on purpose: GetBgMap asserts m_Map, and a console probe can run before the
+            // instance has built its map. Do not turn this back into a MapMgr lookup.
+            for (Battleground const* bg : sBattlegroundMgr->GetActiveBattlegrounds())
+            {
+                if (bg->GetMapId() == *mapId && bg->FindBgMap())
+                {
+                    map = bg->FindBgMap();
+                    break;
+                }
+            }
+
+            if (!map)
+            {
+                handler->PSendSysMessage("navprobe: no running battleground instance on map {} (see .debug bginfo)", *mapId);
+                return true;
+            }
+        }
+
+        dtNavMeshQuery const* query = map->GetMapCollisionData().GetMMapData().GetNavMeshQuery();
+        if (!query)
+        {
+            handler->PSendSysMessage("navprobe map {}: no navmesh query for this map", map->GetId());
+            return true;
+        }
+
+        dtQueryFilter filter;
+        float const extents[3] = { 5.0f, 20.0f, 5.0f };
+        float const goal[3] = { y, z, x };
+
+        dtPolyRef goalRef = 0;
+        float goalPt[3] = { 0.0f, 0.0f, 0.0f };
+        dtStatus const goalStatus = query->findNearestPoly(goal, extents, &filter, &goalRef, goalPt);
+        if (!goalRef)
+        {
+        handler->PSendSysMessage("navprobe map {} goal ({:.1f} {:.1f} {:.1f}): no polygon within {:.0f} yards of the point (status 0x{:x})",
+            map->GetId(), x, y, z, extents[0], uint32(goalStatus));
+            return true;
+        }
+
+        float const gapX = goalPt[2] - x;
+        float const gapY = goalPt[0] - y;
+        float const gapZ = goalPt[1] - z;
+        float const gap = std::sqrt(gapX * gapX + gapY * gapY + gapZ * gapZ);
+        handler->PSendSysMessage("navprobe map {} goal ({:.1f} {:.1f} {:.1f}): polygon at ({:.1f} {:.1f} {:.1f}), gap {:.1f} yards",
+            map->GetId(), x, y, z, goalPt[2], goalPt[0], goalPt[1], gap);
+
+        dtPolyRef startRef = 0;
+        float startPt[3] = { 0.0f, 0.0f, 0.0f };
+        bool const executorAsStart = player != nullptr;
+        if (executorAsStart)
+        {
+            float const start[3] = { player->GetPositionY(), player->GetPositionZ(), player->GetPositionX() };
+            query->findNearestPoly(start, extents, &filter, &startRef, startPt);
+            if (!startRef)
+            {
+                handler->PSendSysMessage("navprobe: the executor at ({:.1f} {:.1f} {:.1f}) has no polygon itself", player->GetPositionX(),
+                    player->GetPositionY(), player->GetPositionZ());
+                return true;
+            }
+        }
+        else
+        {
+            startRef = goalRef;
+            startPt[0] = goalPt[0];
+            startPt[1] = goalPt[1];
+            startPt[2] = goalPt[2];
+        }
+
+        dtPolyRef polys[256];
+        int polyCount = 0;
+        dtStatus const pathStatus = query->findPath(startRef, goalRef, startPt, goalPt, &filter, polys, &polyCount, 256);
+        bool const reachesGoal = polyCount > 0 && polys[polyCount - 1] == goalRef;
+        handler->PSendSysMessage("navprobe path{}: status 0x{:x} polys {} reachesGoal {}", executorAsStart ? "" : " (start = goal, console)",
+            uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
         return true;
     }
 

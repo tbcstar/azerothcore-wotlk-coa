@@ -1,64 +1,96 @@
-# 253 test box deploy (build → install → restart)
+# 253 test box: sync to a commit, build, install, restart
 
-Applies to `/home/wow/acore` on the 253 test box (`ssh wow@10.10.10.253`). That machine is **not a git
-checkout** (no `.git` under `/home/wow`) and has **no outbound network**, so code only arrives by human transfer.
-There is no CI, no cron and no service unit: `tools/deploy253.sh` (installed on the box as
-`/home/wow/acore/deploy253.sh`) is the single explicit entry point.
+Applies to `/home/wow/acore` on the 253 box (`ssh wow@10.10.10.253`). The box has **no outbound network**, so
+GitHub is unreachable and code arrives as a **git bundle** over `scp`.
 
-## Usage
+Since 2026-12-16 `/home/wow/acore/src` **is a real git checkout** and its HEAD is what runs, so "which code is on
+the 253 box" is answerable from the machine itself:
 
-| Command | Effect |
-| --- | --- |
-| `bash deploy253.sh` | build → verify artifact → back up the current binary → install → verify install → stop/restart → 75 s stability watch → evidence card |
-| `bash deploy253.sh --status` | read-only: installed build-id, whether it matches the build tree, ports, tmux sessions, lock holder |
-| `bash deploy253.sh --dry-run` | print the plan, change nothing |
-| `bash deploy253.sh --skip-build` | skip the build, only install → restart → watch (use when sources did not change) |
-| `bash deploy253.sh --rollback <bak>` | restore one of `env/dist/bin/worldserver.bak-*` |
+```bash
+cat /home/wow/acore/env/dist/bin/.build-info      # heads, build-id, dirty files, binary hashes
+bash deploy253.sh --status                        # build-id in place vs build tree, ports, sessions, lock
+```
 
-One exclusive advisory lock (`/home/wow/acore/.deploy253.lock`, `flock`, non-blocking): a second deploy exits 3
-immediately and prints the holder's pid.
+Two repositories are pinned, independently:
 
-## Why step 5 compares build-id, not md5
+| path | repository | branch |
+| --- | --- | --- |
+| `/home/wow/acore/src` | the fork (`tbcstar/*`) | `main` |
+| `/home/wow/acore/src/modules/mod-coa-playerbots` | `mod-coa-playerbots` | `master` |
 
-`cmake --install` rewrites the RPATH with patchelf (`-- Set non-toolchain portion of runtime path of "<bin>" to
-"<lib>"`), so the installed bytes never equal the build artifact. Verifying `md5(installed) == md5(artifact)` once
-**reported a correct deploy as failed and rolled it back**. The check is now: the install log must contain
-`-- Installing: <prefix>/bin/worldserver` **and** the two files must share the GNU build-id (`readelf -n`). A
-differing md5 is accepted when the patchelf rewrite is visible in the log, and the installed sha256 is recorded in
-`env/dist/bin/worldserver.installed.sha256`. Every failure rolls back and writes `ROLLBACK: reason: ... (failing
-step exit code N)` as the first line of the deploy log — read that line first when diagnosing.
+`modules/` holds separate repositories: the main repository's `.gitignore` ignores `/modules/*` except a tracked
+set, so a main-repository commit never carries module changes. Pin both or the box lies about half of itself.
 
-## Source sync (overlay, never delete)
+## The sync flow (five lines)
 
-1. `tar czf backups/src-align-<ts>.tar.gz` the box's `src/` and modules first.
-2. Package the local `src/` plus the modules **present on both sides**; exclude modules the box does not build
-   (`mod-azzar-faire`) so the build target set does not change.
-3. Unpack over the tree, then compare sha256 per file: expect `DIFF=0` and `localOnly=0`, with the remainder being
-   the 253-only items listed below.
+```bash
+# local, once per change: bundle the origin ref, not the work tree
+git bundle create main.bundle refs/remotes/origin/main && scp main.bundle wow@10.10.10.253:/home/wow/backup/bundles/
+# box: fetch the bundle into the existing checkout, then move the pin
+git -C /home/wow/acore/src fetch /home/wow/backup/bundles/main.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
+git -C /home/wow/acore/src reset --mixed <main-sha>            # --mixed, never --hard (see below)
+git -C /home/wow/acore/src/modules/mod-coa-playerbots fetch /home/wow/backup/bundles/mod-playerbots.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
+git -C /home/wow/acore/src/modules/mod-coa-playerbots reset --hard <module-sha>
+```
 
-## Pitfall: unpacking a tar moves mtimes and breaks the clang PCH
+Then `git -C /home/wow/acore/src status --porcelain` must be empty in **both** repositories, and
 
-`tar` restores files with their old mtimes and clang refuses the precompiled header: `file
-'.../src/common/Define.h' has been modified since the precompiled header '.../cmake_pch.hxx.pch' was built: mtime
-changed`. make believes the PCH is still fresh, clang disagrees, and the whole build fails. Fix: `touch` the tree
-after unpacking and re-run `cmake -S src -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo`. **The script's build step does
-not touch anything**, so do this by hand before deploying a freshly synced tree.
+```bash
+bash deploy253.sh            # build → install → restart → stability watch → evidence card
+bash deploy253.sh --status   # build-id in place, ports, sessions, lock holder
+```
 
-## The two 253-only sources (why the build is not reproducible)
+`tools/sync253.sh` is the scripted form of one such migration (scratch clone from a bundle → rsync → `.git` →
+pin → prove). It is only needed when the checkout has to be rebuilt from scratch; for the routine case the five
+lines above are enough.
 
-Neither exists in this repository, so "the 253 binary" is never byte-identical to "the repository at HEAD":
+## Trap: `reset --hard` deletes `data/sql`
 
-- `src/server/coa/CoABlackrockDepths.cpp` — 253-only script (no `.bak` suffix, picked up by the glob).
-- `modules/mod-dungeon-clear/` — 253-only module (plus `mod-ethereal-bazaar` client art and several `.bak`/`.orig`
-  files that do not compile).
+`data/sql` is kept out of the work tree with a sparse checkout (`/*`, `!/data/sql/`), because the box carries SQL
+that the repository does not own and a sync must never apply or revert it. That makes a hard reset destructive in
+a way that leaves no trace in `git status`:
 
-Check these first when a behaviour differs between the box and a fresh checkout.
+- `git reset --hard <sha>` re-materialises the index and **deletes the entire sparse-excluded `data/sql` tree**
+  (11,467 files, 2026-12-16). `git status` stays empty afterwards, so nothing warns you.
+- Use `git reset --mixed <sha>`: it rewrites the index only, and the work tree is already at the commit.
+- If it does happen, restore from `backup/src.bak-<ts>/data/sql` or `backup/data-sql-<ts>.tar.gz`; both carry the
+  same 11,467 files.
+
+The box's own SQL is then hidden from `git status` with index bits only, never by rewriting files:
+
+- `git update-index --skip-worktree` for migrations the commit has and the box never had (129 on 2026-12-16),
+- `git update-index --assume-unchanged` for files the box has edited and the repository has not seen (36),
+- `data/sql/` in `.git/info/exclude` (local, never committed) for anything untracked.
+
+**Never apply SQL from `data/sql` during a sync**, and never `git clean`: the box's SQL state is a deployment
+fact, not repository content.
+
+## Trap: a freshly scanned tree breaks the clang PCH
+
+`tar` and `rsync -a` restore old mtimes; clang then rejects the precompiled header (`mtime changed`) while make
+believes it is fresh, and the build fails. `touch` the tree after replacing sources. `deploy253.sh` does not
+touch anything, so do it by hand before deploying a freshly synced tree.
+
+## Why the deploy compares build-id, not md5
+
+`cmake --install` rewrites the RPATH with patchelf, so the installed bytes never equal the build artifact.
+Comparing md5 once **reported a correct deploy as failed and rolled it back**. The check is: the install log must
+contain `-- Installing: <prefix>/bin/worldserver` and both files must share the GNU build-id (`readelf -n`); the
+installed sha256 is recorded in `env/dist/bin/worldserver.installed.sha256`. Every failure rolls back and writes
+`ROLLBACK: reason: ... (failing step exit code N)` as the first line of the deploy log.
+
+## Source files that are not the repository's
+
+The box used to carry scripts the repository never had (`CoABlackrockDepths.cpp`, `AscensionPrimalistTorn.cpp`,
+`mod-dungeon-clear`, client art, `.bak`/`.orig` leftovers). They are archived, not deleted, in
+`/home/wow/acore/backup/253-only-<ts>/` with a `README-253-only.md` naming each one. Nothing in that directory
+is part of the build any more: what runs is the repository at the pinned commit, plus the tracked modules it
+builds (including `mod-azzar-faire`, which the box had never compiled before the pin).
 
 ## Database drift (the usual cause of a boot crash after a source sync)
 
 A freshly synced binary can abort because the database lags the repository SQL: `[1054] Unknown column '...' in
-'field list'`, `[1146] Table '...' doesn't exist`, or a `Could not prepare statements of the Character database`
-error during startup. The box's `updates` table is **not** proof that content is applied: when an upstream commit
-edits an already-recorded `data/sql/updates/pending_db_*/` file, the new columns and tables are never applied
-automatically. To repair, take a `SHOW TABLES` snapshot and a `mysqldump` backup first, apply the repository SQL
-verbatim, and drop whatever the round created if it fails.
+'field list'`, `[1146] Table '...' doesn't exist`, or `Could not prepare statements of the Character database`.
+The box's `updates` table is **not** proof that content is applied: when a commit edits an already-recorded
+`data/sql/updates/pending_db_*/` file, the new columns are never applied automatically. Take a `SHOW TABLES`
+snapshot and a `mysqldump` first, apply the repository SQL verbatim, and drop what a failed round created.

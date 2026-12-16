@@ -41,6 +41,8 @@ Read the relevant sections when needed for the work. Do not read every guide or 
   `.agents/skills/coa-development/references/issue-queue.md` (topic requests default to 32 issues and one PR per
   batch)
 - Subsystem-specific questions → the relevant section in `.agents/docs/systems/`
+- Building, installing or restarting on the 253 test box → `.agents/docs/deploy-253.md`
+  (`tools/deploy253.sh`)
 - Ascension damage/healing, AP/RAP/SP coefficients, triggered spells or tooltip parity →
   `.agents/docs/systems/ascension-spell-parity.md`
 - Warcraft Reborn spell twins, namesakes, `GetSpellTwinFor` or stock code running for Reborn spells →

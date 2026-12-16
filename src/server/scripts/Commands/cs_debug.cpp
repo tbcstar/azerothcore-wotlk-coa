@@ -835,7 +835,8 @@ public:
     // A scan walks the given step vector, so a doorway can be found in one command instead of one console line per point, and every point is
     // written to the server log as well as the console: the operator's transcript is not the proof, the log line with its scan id is.
     static bool HandleDebugNavProbeCommand(ChatHandler* handler, float x, float y, float z, Optional<uint32> mapId,
-        Optional<float> stepX, Optional<float> stepY, Optional<float> stepZ, Optional<uint32> count)
+        Optional<float> stepX, Optional<float> stepY, Optional<float> stepZ, Optional<uint32> count, Optional<float> fromX,
+        Optional<float> fromY, Optional<float> fromZ)
     {
         Player* player = handler->GetPlayer();
         Map* map = player ? player->GetMap() : nullptr;
@@ -880,17 +881,39 @@ public:
         uint32 const points = count ? std::min<uint32>(*count, 64u) : 1;
         float const step[3] = { stepY ? *stepY : 0.0f, stepZ ? *stepZ : 0.0f, stepX ? *stepX : 0.0f };
         bool const executorAsStart = player != nullptr;
+        bool const fromAsStart = !executorAsStart && fromX && fromY && fromZ;
 
+        // Where the path starts. With no player and no from point the path starts at the probed point itself, which only shows that a polygon
+        // exists at that height; the from point is what turns the scan into a reachability test from where a bot actually stands.
         dtPolyRef startRef = 0;
         float startPt[3] = { 0.0f, 0.0f, 0.0f };
+        float startX = 0.0f;
+        float startY = 0.0f;
+        float startZ = 0.0f;
+        char const* startName = "goal";
         if (executorAsStart)
         {
-            float const start[3] = { player->GetPositionY(), player->GetPositionZ(), player->GetPositionX() };
+            startX = player->GetPositionX();
+            startY = player->GetPositionY();
+            startZ = player->GetPositionZ();
+            startName = "executor";
+        }
+        else if (fromAsStart)
+        {
+            startX = *fromX;
+            startY = *fromY;
+            startZ = *fromZ;
+            startName = "from";
+        }
+
+        if (executorAsStart || fromAsStart)
+        {
+            float const start[3] = { startY, startZ, startX };
             query->findNearestPoly(start, extents, &filter, &startRef, startPt);
             if (!startRef)
             {
-                handler->PSendSysMessage("navprobe: the executor at ({:.1f} {:.1f} {:.1f}) has no polygon itself", player->GetPositionX(),
-                    player->GetPositionY(), player->GetPositionZ());
+                handler->PSendSysMessage("navprobe: the {} point at ({:.1f} {:.1f} {:.1f}) has no polygon itself", startName, startX, startY,
+                    startZ);
                 return true;
             }
         }
@@ -920,7 +943,7 @@ public:
 
             dtPolyRef pathStart = startRef;
             float pathStartPt[3] = { startPt[0], startPt[1], startPt[2] };
-            if (!executorAsStart)
+            if (!startRef)
             {
                 pathStart = goalRef;
                 pathStartPt[0] = goalPt[0];
@@ -941,6 +964,12 @@ public:
                 "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} path 0x{:x} polys {} reachesGoal {}",
                 map->GetId(), x, y, z, points, i + 1, points, px, py, pz, goalPt[2], goalPt[0], goalPt[1], gap,
                 uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+            handler->PSendSysMessage(
+                "navprobe path-summary start ({:.1f} {:.1f} {:.1f}) goal ({:.1f} {:.1f} {:.1f}) status 0x{:x} polys {} reachesGoal {}",
+                startX, startY, startZ, px, py, pz, uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+            LOG_INFO("server.worldserver",
+                "navprobe path-summary start ({:.1f} {:.1f} {:.1f}) goal ({:.1f} {:.1f} {:.1f}) status 0x{:x} polys {} reachesGoal {}",
+                startX, startY, startZ, px, py, pz, uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
         }
 
         return true;

@@ -389,7 +389,7 @@ start_world() {
     return 1
 }
 
-wait_stable() { # $1 = crash-log mtime before restart, $2 = Errors.log lines before, $3 = size before
+wait_stable() { # $1 = crash-log floor (the instant the fresh process appeared), $2 = Errors.log lines before, $3 = size before
     local pre_crash=$1 pre_lines=$2 pre_size=$3 pid i
     for i in $(seq 1 "$WAIT_SEC"); do
         sleep 1
@@ -398,7 +398,7 @@ wait_stable() { # $1 = crash-log mtime before restart, $2 = Errors.log lines bef
             return 1
         fi
         if [ "$(crash_mtime)" -gt "$pre_crash" ]; then
-            log "watch: $CRASHLOG was written at ${i}s (crash backtrace)"
+            log "watch: $CRASHLOG was written at ${i}s, after the fresh process started (crash backtrace)"
             return 1
         fi
         if [ $((i % 15)) -eq 0 ]; then
@@ -711,9 +711,17 @@ if ! start_world; then
     rollback "$BAK" "$OLD_MD5" 6 "the fresh binary did not start"
 fi
 
+# The stability watch measures the crash log from the instant the fresh process appeared, not from the pre-restart mtime. SIGINT shutdown
+# writes a backtrace for the process being stopped, and that write lands between the pre-restart snapshot and the fresh start: on
+# 2026-12-16 the shutdown backtrace of the old pid (mtime 05:41:20.259) was 2 s older than the fresh process (started 05:41:22), so the
+# pre-restart comparison reported "written at 1s" for a deploy that was healthy and rolled it back. Only a write after this instant can
+# belong to the fresh process. A crash inside the same second is still caught, because a crash also ends the process and the pid check in
+# wait_stable returns first.
+STABLE_SINCE=$(date +%s)
+
 # 7. stability watch + crash/self-kill detection
 log "[7/8] stability watch for ${WAIT_SEC}s"
-if ! wait_stable "$PRE_CRASH_MTIME" "$PRE_ERRS_LINES" "$PRE_ERRS_SIZE"; then
+if ! wait_stable "$STABLE_SINCE" "$PRE_ERRS_LINES" "$PRE_ERRS_SIZE"; then
     rollback "$BAK" "$OLD_MD5" 7 "stability watch failed (crash, exit, port down or fatal log line)"
 fi
 

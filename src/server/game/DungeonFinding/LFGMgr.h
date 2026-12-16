@@ -46,7 +46,7 @@ namespace lfg
 
     enum LFGMgrEnum
     {
-        LFG_TIME_ROLECHECK                           = 45 * IN_MILLISECONDS,
+        LFG_TIME_ROLECHECK                           = 45, // seconds: LfgRoleCheck::cancelTime is compared against a seconds clock
         LFG_TIME_BOOT                                = 120,
         LFG_TIME_PROPOSAL                            = 40,
         LFG_QUEUEUPDATE_INTERVAL                     = 8 * IN_MILLISECONDS,

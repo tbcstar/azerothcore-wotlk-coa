@@ -5433,7 +5433,7 @@ RelayServerSecret = ""
 
 #
 #    CoA.Mythic.ExtraAbilities.Enable
-#        Description: Extra Mythic boss abilities for classic dungeons. Needs the matching client Spell.dbc patch.
+#        Description: 为经典副本的史诗难度首领启用额外技能。需要客户端安装对应的 Spell.dbc 补丁。
 #        Default:     0 - (Disabled)
 #                     1 - (Enabled)
 

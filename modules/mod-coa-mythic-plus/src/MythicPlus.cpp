@@ -73,6 +73,7 @@
 #include "AscensionSpecLoot.h"
 #include "CoADungeonCompletion.h"
 #include "CoADungeonTuning.h"
+#include "CoAMythicExtras.h"
 #include "CoAEconomyLog.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
@@ -2754,6 +2755,13 @@ bool InRunningKey(Map* map)
     return run && run->state == STATE_RUNNING;
 }
 
+float MythicPlusHealthFactor(Map* map)
+{
+    std::lock_guard<std::recursive_mutex> guard(g_lock);
+    Run* run = RunFor(map);
+    return run && run->state == STATE_RUNNING ? run->scaling.health : 1.0f;
+}
+
 std::vector<Player*> BoonTargets(Player* user);
 
 class npc_coa_mythic_boon : public CreatureScript
@@ -3537,6 +3545,7 @@ void AddCoaMythicPlusScripts()
     new coa_mythic_plus_boss_casts();
     new coa_mythic_plus_boss_kills();
     new coa_mythic_plus_keystone_use();
+    CoAMythicExtrasSetHealthFactorSource(MythicPlusHealthFactor);
     RegisterSpellScript(spell_coa_mythic_life_steal);
     RegisterSpellScript(spell_coa_mythic_horde);
 }

@@ -5430,3 +5430,11 @@ Social.AccountWideFriends = 0
 #        instead of the relay.
 
 RelayServerSecret = ""
+
+#
+#    CoA.Mythic.ExtraAbilities.Enable
+#        Description: Extra Mythic boss abilities for classic dungeons. Needs the matching client Spell.dbc patch.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+
+CoA.Mythic.ExtraAbilities.Enable = 0

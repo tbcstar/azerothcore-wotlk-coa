@@ -1630,9 +1630,9 @@ CoA.StarterGuild.MigrateExisting = 1
 # GM 随时可以用 .greench start 让他出现。
 CoA.WinterVeilGreench.Enable = 1
 # BaseHealth：玩家人数不超过 MinPlayers 时格林奇的生命值。
-CoA.WinterVeilGreench.BaseHealth = 21177750
+CoA.WinterVeilGreench.BaseHealth = 18001088
 # HealthPerExtraPlayer：超过 MinPlayers 后每多一名玩家增加的生命值。
-CoA.WinterVeilGreench.HealthPerExtraPlayer = 1270665
+CoA.WinterVeilGreench.HealthPerExtraPlayer = 1080065
 # MinPlayers：战斗按至少这么多名玩家调校，且不会按更少的玩家缩放。
 CoA.WinterVeilGreench.MinPlayers = 10
 # WarningMinutes：降临前多少分钟发出全服公告。

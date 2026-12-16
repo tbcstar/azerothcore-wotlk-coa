@@ -602,6 +602,12 @@ namespace lfg
         LFGDungeonData const* GetLFGDungeon(uint32 id);
         LFGDungeonData const* GetClassicRandomFallback(uint32 completedDungeonId);
 
+        // A script veto may answer the join with its own, more precise result packet; tracked here so the
+        // generic refusal below does not send a second one.
+        void SetJoinResultSent(ObjectGuid const guid) { _joinResultSent.insert(guid); }
+        [[nodiscard]] bool IsJoinResultSent(ObjectGuid const guid) const { return _joinResultSent.find(guid) != _joinResultSent.end(); }
+        void ClearJoinResultSent(ObjectGuid const guid) { _joinResultSent.erase(guid); }
+
     private:
         TeamId GetTeam(ObjectGuid guid);
         void RestoreState(ObjectGuid guid, char const* debugMsg);
@@ -634,6 +640,7 @@ namespace lfg
         LfgGuidSet const& GetPlayers(ObjectGuid guid);
 
         // General variables
+        GuidSet _joinResultSent;                           ///< players already answered with a join result for the current attempt
         uint32 m_lfgProposalId;                            ///< used as internal counter for proposals
         uint32 m_options;                                  ///< Stores config options
         uint32 lastProposalId;                             ///< pussywizard, store it here because of splitting LFGMgr update into tasks

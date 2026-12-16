@@ -98,6 +98,12 @@ struct ScriptAction
 #define DEFAULT_HEIGHT_SEARCH     50.0f                     // default search distance to find height at nearby locations
 #define MIN_UNLOAD_DELAY      1                             // immediate unload
 #define UPDATABLE_OBJECT_LIST_RECHECK_TIMER 30 * IN_MILLISECONDS // Time to recheck update object list
+// The updatable object list of a densely loaded map holds every creature and game object in it.
+// Updating all of them in one tick makes that single map update, and the world tick that waits
+// for it, long enough to be felt as input latency, so the list is walked round-robin within a
+// per tick time budget; the walk continues on the following ticks until every entry was visited.
+#define MAP_UPDATE_OBJECT_BUDGET_MS 4                        // Per tick round-robin budget in ms; 0 disables it
+#define MAP_CELL_MARK_FRAMES 3                               // Full ticks a player cell mark cycle is split over
 
 struct PositionFullTerrainStatus
 {
@@ -704,7 +710,7 @@ private:
     template<class T>
     void DeleteFromWorld(T*);
 
-    void UpdateNonPlayerObjects(uint32 const diff);
+    void UpdateNonPlayerObjects(uint32 const diff, bool const startPass, bool const pruneAllowed);
 
     void _AddObjectToUpdateList(WorldObject* obj);
     void _RemoveObjectFromUpdateList(WorldObject* obj);
@@ -772,6 +778,9 @@ private:
     std::atomic<bool> m_combatLoggingEnabled{false};
     PendingAddUpdatableObjectList _pendingAddUpdatableObjectList;
     IntervalTimer _updatableObjectListRecheckTimer;
+    std::size_t _updatableObjectUpdateCursor{0};            // Next entry of _updatableObjectList to visit
+    bool _updatableObjectPassActive{false};                 // A round-robin walk has not reached every entry yet
+    uint8 _cellMarkFrame{0};                                // Current frame of the player cell mark cycle
     ZoneWideVisibleWorldObjectsMap _zoneWideVisibleWorldObjectsMap;
 
     TimeTrackerSmall _redirectKickTimer;

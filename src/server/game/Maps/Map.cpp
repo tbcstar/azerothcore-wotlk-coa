@@ -450,6 +450,12 @@ void Map::Update(const uint32 t_diff, const uint32 s_diff, bool  /*thread*/)
     if (t_diff)
         _mapCollisionData.GetDynamicTree().update(t_diff);
 
+    // The recheck timer always advances on the wall clock: the tick that carries t_diff is only
+    // one step of the MapMgr rotation, so advancing the timer with t_diff would tie the interval
+    // to the rotation length instead of to the configured value.
+    _updatableObjectListRecheckTimer.Update(s_diff);
+    bool const recheckDue = !GameTime::IsSimulated() || _updatableObjectListRecheckTimer.Passed();
+
     // Update world sessions and players
     for (m_mapRefIter = m_mapRefMgr.begin(); m_mapRefIter != m_mapRefMgr.end(); ++m_mapRefIter)
     {
@@ -469,54 +475,70 @@ void Map::Update(const uint32 t_diff, const uint32 s_diff, bool  /*thread*/)
 
     Events.Update(t_diff);
 
+    bool pruneAllowed = false;
+
+    if (t_diff)
+    {
+        /// Process any due respawns (non-compatibility mode spawns)
+        if (!sWorld->getBoolConfig(CONFIG_RESPAWN_FORCE_COMPATIBILITY_MODE))
+        {
+            if (_respawnCheckTimer <= t_diff)
+            {
+                ProcessRespawns();
+                _respawnCheckTimer = 5000; // Check every 5 seconds
+            }
+            else
+                _respawnCheckTimer -= t_diff;
+        }
+
+        if (recheckDue && _cellMarkFrame == 0)
+            resetMarkedCells();
+
+        // Update players
+        uint32 playerIndex = 0;
+        for (m_mapRefIter = m_mapRefMgr.begin(); m_mapRefIter != m_mapRefMgr.end(); ++m_mapRefIter)
+        {
+            Player* player = m_mapRefIter->GetSource();
+
+            if (!player || !player->IsInWorld())
+                continue;
+
+            player->Update(s_diff);
+
+            // Marking the cells of every player in one tick made that tick depend on the number of
+            // players online; the cycle is split over MAP_CELL_MARK_FRAMES ticks instead. The cell
+            // set is still complete once the last frame is done, which is when objects are pruned.
+            if (recheckDue && (playerIndex % MAP_CELL_MARK_FRAMES) == _cellMarkFrame)
+            {
+                MarkNearbyCellsOf(player);
+
+                // If player is using far sight, update viewpoint
+                if (WorldObject* viewPoint = player->GetViewpoint())
+                {
+                    if (Creature* viewCreature = viewPoint->ToCreature())
+                        MarkNearbyCellsOf(viewCreature);
+                    else if (DynamicObject* viewObject = viewPoint->ToDynObject())
+                        MarkNearbyCellsOf(viewObject);
+                }
+            }
+
+            ++playerIndex;
+        }
+
+        if (recheckDue && ++_cellMarkFrame >= MAP_CELL_MARK_FRAMES)
+        {
+            _cellMarkFrame = 0;
+            pruneAllowed = true;
+        }
+    }
+
+    UpdateNonPlayerObjects(s_diff, t_diff != 0, pruneAllowed);
+
     if (!t_diff)
     {
         HandleDelayedVisibility();
         return;
     }
-
-    /// Process any due respawns (non-compatibility mode spawns)
-    if (!sWorld->getBoolConfig(CONFIG_RESPAWN_FORCE_COMPATIBILITY_MODE))
-    {
-        if (_respawnCheckTimer <= t_diff)
-        {
-            ProcessRespawns();
-            _respawnCheckTimer = 5000; // Check every 5 seconds
-        }
-        else
-            _respawnCheckTimer -= t_diff;
-    }
-
-    _updatableObjectListRecheckTimer.Update(t_diff);
-    if (!GameTime::IsSimulated() || _updatableObjectListRecheckTimer.Passed())
-        resetMarkedCells();
-
-    // Update players
-    for (m_mapRefIter = m_mapRefMgr.begin(); m_mapRefIter != m_mapRefMgr.end(); ++m_mapRefIter)
-    {
-        Player* player = m_mapRefIter->GetSource();
-
-        if (!player || !player->IsInWorld())
-            continue;
-
-        player->Update(s_diff);
-
-        if (_updatableObjectListRecheckTimer.Passed())
-        {
-            MarkNearbyCellsOf(player);
-
-            // If player is using far sight, update viewpoint
-            if (WorldObject* viewPoint = player->GetViewpoint())
-            {
-                if (Creature* viewCreature = viewPoint->ToCreature())
-                    MarkNearbyCellsOf(viewCreature);
-                else if (DynamicObject* viewObject = viewPoint->ToDynObject())
-                    MarkNearbyCellsOf(viewObject);
-            }
-        }
-    }
-
-    UpdateNonPlayerObjects(t_diff);
 
     SendObjectUpdates();
 
@@ -550,11 +572,24 @@ void Map::Update(const uint32 t_diff, const uint32 s_diff, bool  /*thread*/)
         METRIC_TAG("map_instanceid", std::to_string(GetInstanceId())));
 }
 
-void Map::UpdateNonPlayerObjects(uint32 const diff)
+void Map::UpdateNonPlayerObjects(uint32 const diff, bool const startPass, bool const pruneAllowed)
 {
     for (WorldObject* obj : _pendingAddUpdatableObjectList)
         _AddObjectToUpdateList(obj);
     _pendingAddUpdatableObjectList.clear();
+
+    // A walk that has not reached every entry yet continues on the following ticks; a new walk
+    // only starts on a full tick, so a list that fits the time budget below keeps its previous
+    // update cadence.
+    if (!startPass && !_updatableObjectPassActive)
+        return;
+
+    if (_updatableObjectList.empty())
+    {
+        _updatableObjectPassActive = false;
+        _updatableObjectUpdateCursor = 0;
+        return;
+    }
 
     uint32 const simulatedPhases = GameTime::IsSimulated() ? _simulatedUpdatePhases.load(std::memory_order_relaxed) : 0;
     auto const skipped = [simulatedPhases](WorldObject const* obj)
@@ -562,41 +597,66 @@ void Map::UpdateNonPlayerObjects(uint32 const diff)
         return simulatedPhases && !(obj->GetPhaseMask() & simulatedPhases);
     };
 
-    if (_updatableObjectListRecheckTimer.Passed())
+    // Every entry is owed the timespan of the ticks it has not been visited on, this one included.
+    for (WorldObject* obj : _updatableObjectList)
+        if (UpdatableMapObject* updatable = dynamic_cast<UpdatableMapObject*>(obj))
+            updatable->_pendingUpdateDiff += diff;
+
+    uint32 const count = _updatableObjectList.size();
+    uint32 visited = 0;
+    uint32 const start = getMSTime();
+
+    while (visited < count && !_updatableObjectList.empty())
     {
-        for (uint32 i = 0; i < _updatableObjectList.size();)
+        if (_updatableObjectUpdateCursor >= _updatableObjectList.size())
+            _updatableObjectUpdateCursor = 0;
+
+        WorldObject* obj = _updatableObjectList[_updatableObjectUpdateCursor];
+        UpdatableMapObject* updatable = dynamic_cast<UpdatableMapObject*>(obj);
+        ++visited;
+
+        if (!updatable || !obj->IsInWorld() || skipped(obj))
         {
-            WorldObject* obj = _updatableObjectList[i];
-            if (!obj->IsInWorld() || skipped(obj))
-            {
-                ++i;
-                continue;
-            }
+            if (++_updatableObjectUpdateCursor >= _updatableObjectList.size())
+                _updatableObjectUpdateCursor = 0;
+            continue;
+        }
 
-            obj->Update(diff);
+        uint32 const objectDiff = updatable->_pendingUpdateDiff;
+        updatable->_pendingUpdateDiff = 0;
+        obj->Update(objectDiff);
 
+        if (pruneAllowed)
+        {
             if (!obj->IsUpdateNeeded())
             {
-                _RemoveObjectFromUpdateList(obj);
-                // Intentional no iteration here, obj is swapped with last element in
-                // _updatableObjectList so next loop will update that object at the same index
+                // An entry is dropped only after two rechecks in a row reported it as unneeded:
+                // the cell mark set can lag behind a cell change and would otherwise drop an
+                // object that has just become visible again. Removing it again requires a
+                // re-add through AddObjectToPendingUpdateList.
+                if (++updatable->_notNeededCheck >= 2)
+                {
+                    _RemoveObjectFromUpdateList(obj);
+                    // The last entry of the list is swapped into this cursor position, so it is
+                    // the next one to update; leave the cursor alone.
+                    continue;
+                }
             }
             else
-                ++i;
+                updatable->_notNeededCheck = 0;
         }
-        _updatableObjectListRecheckTimer.Reset();
-    }
-    else
-    {
-        for (uint32 i = 0; i < _updatableObjectList.size(); ++i)
-        {
-            WorldObject* obj = _updatableObjectList[i];
-            if (!obj->IsInWorld() || skipped(obj))
-                continue;
 
-            obj->Update(diff);
-        }
+        if (++_updatableObjectUpdateCursor >= _updatableObjectList.size())
+            _updatableObjectUpdateCursor = 0;
+
+        if (MAP_UPDATE_OBJECT_BUDGET_MS && !(visited & 0x1F) &&
+            getMSTimeDiff(start, getMSTime()) >= MAP_UPDATE_OBJECT_BUDGET_MS)
+            break;
     }
+
+    _updatableObjectPassActive = !_updatableObjectList.empty() && visited < count;
+    if (!_updatableObjectPassActive)
+        _updatableObjectUpdateCursor = 0;
 }
 
 void Map::AddObjectToPendingUpdateList(WorldObject* obj)
@@ -620,6 +680,8 @@ void Map::_AddObjectToUpdateList(WorldObject* obj)
 
     mapUpdatableObject->SetUpdateState(UpdatableMapObject::UpdateState::Updating);
     mapUpdatableObject->SetMapUpdateListOffset(_updatableObjectList.size());
+    mapUpdatableObject->_pendingUpdateDiff = 0;
+    mapUpdatableObject->_notNeededCheck = 0;
     _updatableObjectList.push_back(obj);
 }
 

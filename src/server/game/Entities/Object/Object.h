@@ -470,6 +470,13 @@ private:
 private:
     std::size_t _mapUpdateListOffset;
     UpdateState _mapUpdateState;
+    // Elapsed time this object is owed: the map update list is walked round-robin, so an object
+    // that is only visited on a later tick must still receive the whole timespan since its last
+    // update or its timers and movement generators would run slow.
+    uint32 _pendingUpdateDiff{0};
+    // Consecutive periodic rechecks that reported the object as not needed. A cell mark set that
+    // is one recheck old can make a just-reappearing object look unneeded, so it takes two.
+    uint32 _notNeededCheck{0};
 };
 
 class WorldObject : public Object, public WorldLocation

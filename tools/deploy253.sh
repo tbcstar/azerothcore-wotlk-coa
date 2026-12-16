@@ -432,7 +432,14 @@ rollback() { # $1 = bak path, $2 = expected old md5, $3 = failing rc, $4 = reaso
     echo
     log "ROLLBACK: reason: $reason (failing step exit code $rc)"
     log "ROLLBACK: restoring $bak"
-    cp -p "$bak" "$BIN" || { log "rollback copy failed"; exit "$rc"; }
+    # cp straight onto a running binary fails with ETXTBSY; rename replaces the directory
+    # entry atomically and the running process keeps its old inode.
+    if ! cp -p "$bak" "$BIN.rollback.$$" || ! mv -f "$BIN.rollback.$$" "$BIN"; then
+        rm -f "$BIN.rollback.$$"
+        log "rollback copy failed"
+        exit "$rc"
+    fi
+
     local now_md5
     now_md5=$(md5sum "$BIN" | awk '{print $1}')
     if [ "$now_md5" != "$old_md5" ]; then
@@ -646,8 +653,20 @@ NEW_MD5=$(md5sum "$BIN" | awk '{print $1}')
 NEW_SIZE=$(stat -c %s "$BIN")
 NEW_SHA=$(sha256_of "$BIN")
 if ! install_wrote_binary "$INSTALLLOG"; then
-    log "install log does not report writing $BIN (see $INSTALLLOG)"
-    rollback "$BAK" "$OLD_MD5" 5 "install never wrote $BIN"
+    # An install over a byte-identical binary is a no-op: cmake -E copy_if_different skips the
+    # copy, so the log carries no Installing line for worldserver. That is not a failure when the
+    # installed file already is the fresh artifact -- prove it with the build-id.
+    BID_NOW=$(build_id "$BIN" || true)
+    BID_FRESH=$(build_id "$ARTIFACT" || true)
+    if [ -n "${BID_NOW:-}" ] && [ "${BID_NOW:-}" = "${BID_FRESH:-}" ]; then
+        INSTALL_NOOP=1
+        log "install was a no-op: installed binary already is the fresh artifact (build-id $BID_NOW)"
+    else
+
+        log "install log does not report writing $BIN (see $INSTALLLOG)"
+        rollback "$BAK" "$OLD_MD5" 5 "install never wrote $BIN"
+    fi
+
 fi
 BID_BIN=$(build_id "$BIN" || true)
 BID_ART=$(build_id "$ARTIFACT" || true)
@@ -664,7 +683,11 @@ else
         rollback "$BAK" "$OLD_MD5" 5 "installed bytes differ from the fresh build without an RPATH rewrite"
     fi
 fi
-if [ "$NEW_MD5" != "$NEW_MD5_EXPECT" ]; then
+if [ "$NEW_MD5" != "$NEW_MD5_EXPECT" ] && [ "${INSTALL_NOOP:-0}" = "1" ]; then
+    log "installed md5 $NEW_MD5 differs from artifact md5 $NEW_MD5_EXPECT because the install was a no-op over a byte-identical binary (same build-id, no RPATH rewrite to perform)"
+fi
+if [ "$NEW_MD5" != "$NEW_MD5_EXPECT" ] && [ "${INSTALL_NOOP:-0}" != "1" ]; then
+
     if rpath_rewritten "$INSTALLLOG"; then
         log "installed md5 differs from the artifact by design: cmake --install rewrote the RPATH with patchelf (artifact md5=$NEW_MD5_EXPECT vs installed md5=$NEW_MD5, size $NEW_SIZE)"
     else

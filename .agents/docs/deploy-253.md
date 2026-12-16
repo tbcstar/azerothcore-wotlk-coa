@@ -79,6 +79,18 @@ contain `-- Installing: <prefix>/bin/worldserver` and both files must share the 
 installed sha256 is recorded in `env/dist/bin/worldserver.installed.sha256`. Every failure rolls back and writes
 `ROLLBACK: reason: ... (failing step exit code N)` as the first line of the deploy log.
 
+## Trap: an install over an identical binary is a no-op
+
+`cmake -E copy_if_different` skips the copy when the installed binary already equals the fresh build, so a correct
+install prints **no** `-- Installing: .../bin/worldserver` line and performs no patchelf RPATH rewrite. The deploy
+therefore reported `install never wrote ...` and rolled back a perfectly good install; the rollback then hit a
+second trap, because `cp` of the backup over a **running** binary dies with `Text file busy` (`ETXTBSY`) and left
+the tree half-rolled-back. Both are fixed: a missing `Installing` line is accepted when the installed build-id
+equals the artifact's (the md5 comparison is skipped in that same no-op case, where no RPATH rewrite exists to
+explain a difference), and the rollback restores through a temporary file plus `rename`, which replaces the
+directory entry while the running process keeps its old inode. Reproduced on 2026-12-16 by a manual
+`cmake --install` followed by a `--skip-build` deploy of the same artifact.
+
 ## Source files that are not the repository's
 
 The box used to carry scripts the repository never had (`CoABlackrockDepths.cpp`, `AscensionPrimalistTorn.cpp`,

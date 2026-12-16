@@ -286,6 +286,9 @@ namespace
         BattlegroundQueue& queue = sBattlegroundMgr->GetBattlegroundQueue(queueType);
         GroupQueueInfo* ginfo = queue.AddGroup(player, nullptr, BATTLEGROUND_AA, bracketEntry, bracket->ArenaType, true,
             false, arenaRating, matchmakerRating, team->GetId(), team->GetPreviousOpponents());
+        if (!ginfo)
+            return;
+
         uint32 averageWaitTime = queue.GetAverageQueueWaitTime(ginfo);
         uint32 queueSlot = player->AddBattlegroundQueueId(queueType);
 
@@ -442,6 +445,13 @@ namespace
         BattlegroundQueue& queue = sBattlegroundMgr->GetBattlegroundQueue(queueType);
         GroupQueueInfo* ginfo = queue.AddGroup(leader, group, BATTLEGROUND_AA, bracketEntry, bracket.ArenaType, true,
             false, arenaRating, matchmakerRating, personalTeams[leader->GetGUID()], 0);
+        if (!ginfo)
+        {
+            for (Player* member : members)
+                SendJoinResult(member, result);
+            return;
+        }
+
         uint32 averageWaitTime = queue.GetAverageQueueWaitTime(ginfo);
 
         for (Player* member : members)

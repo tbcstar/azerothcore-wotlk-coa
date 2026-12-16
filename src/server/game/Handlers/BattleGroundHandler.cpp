@@ -204,9 +204,31 @@ void WorldSession::HandleBattlemasterJoinOpcode(WorldPacket& recvData)
             return;
         }
 
+        // AddBattlegroundQueueId returns PLAYER_MAX_BATTLEGROUND_QUEUES when all three slots are taken
+        // by other queue types. The player would then stay registered in this queue without a slot of
+        // their own, and a later join would register them a second time. Refuse the join up front; the
+        // arena branch below already refuses an extra queue this way.
+        if (!_player->HasFreeBattlegroundQueueId())
+        {
+            return;
+        }
+
         GroupQueueInfo* ginfo = bgQueue.AddGroup(_player, nullptr, bgTypeId, bracketEntry, 0, false, isPremade, 0, 0);
+        if (!ginfo) // the queue already holds this player; AddGroup logged and refused the duplicate
+        {
+            return;
+        }
+
         uint32 avgWaitTime = bgQueue.GetAverageQueueWaitTime(ginfo);
         uint32 queueSlot = _player->AddBattlegroundQueueId(bgQueueTypeId);
+
+        // No slot was recorded even though a free one was checked above: never leave a registration
+        // behind that the player cannot see (that state is what let a second join register them twice).
+        if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        {
+            bgQueue.RemovePlayer(_player->GetGUID(), false);
+            return;
+        }
 
         // send status packet
         WorldPacket data;
@@ -245,6 +267,10 @@ void WorldSession::HandleBattlemasterJoinOpcode(WorldPacket& recvData)
             {
                 err = ERR_BATTLEGROUND_NONE;
             }
+            else if (!member->HasFreeBattlegroundQueueId()) // all three slots taken by other queue types
+            {
+                err = ERR_GROUP_JOIN_BATTLEGROUND_FAIL;
+            }
             else if (!member->GetBGAccessByLevel(bgTypeId))
             {
                 err = ERR_BATTLEGROUND_JOIN_TIMED_OUT;
@@ -277,6 +303,17 @@ void WorldSession::HandleBattlemasterJoinOpcode(WorldPacket& recvData)
         uint32 avgWaitTime = 0;
 
         GroupQueueInfo* ginfo = bgQueue.AddGroup(_player, grp, bgTypeId, bracketEntry, 0, false, isPremade, 0, 0);
+        if (!ginfo) // a member is already registered in this queue; AddGroup logged and refused the duplicate
+        {
+            grp->DoForAllMembers([](Player* member)
+            {
+                WorldPacket data;
+                sBattlegroundMgr->BuildGroupJoinedBattlegroundPacket(&data, ERR_GROUP_JOIN_BATTLEGROUND_FAIL);
+                member->SendDirectMessage(&data);
+            });
+            return;
+        }
+
         avgWaitTime = bgQueue.GetAverageQueueWaitTime(ginfo);
 
         grp->DoForAllMembers([bg, err, bgQueueTypeId, avgWaitTime](Player* member)
@@ -829,6 +866,11 @@ void WorldSession::HandleBattlemasterJoinArena(WorldPacket& recvData)
             return;
 
         GroupQueueInfo* ginfo = bgQueue.AddGroup(_player, nullptr, bgTypeId, bracketEntry, arenatype, isRated != 0, false, arenaRating, matchmakerRating, ateamId, previousOpponents);
+        if (!ginfo) // already registered in this queue; AddGroup logged and refused the duplicate
+        {
+            return;
+        }
+
         uint32 avgWaitTime = bgQueue.GetAverageQueueWaitTime(ginfo);
         uint32 queueSlot = _player->AddBattlegroundQueueId(bgQueueTypeId);
 
@@ -902,6 +944,17 @@ void WorldSession::HandleBattlemasterJoinArena(WorldPacket& recvData)
             }
 
             GroupQueueInfo* ginfo = bgQueue.AddGroup(_player, grp, bgTypeId, bracketEntry, arenatype, isRated != 0, false, arenaRating, matchmakerRating, ateamId, previousOpponents);
+            if (!ginfo) // a member is already registered in this queue; AddGroup logged the duplicate
+            {
+                grp->DoForAllMembers([](Player* member)
+                {
+                    WorldPacket data;
+                    sBattlegroundMgr->BuildGroupJoinedBattlegroundPacket(&data, ERR_GROUP_JOIN_BATTLEGROUND_FAIL);
+                    member->SendDirectMessage(&data);
+                });
+                return;
+            }
+
             avgWaitTime = bgQueue.GetAverageQueueWaitTime(ginfo);
         }
 

@@ -155,6 +155,30 @@ GroupQueueInfo* BattlegroundQueue::AddGroup(Player* leader, Group* group, Battle
 
     ginfo->Players.clear();
 
+    // A player can only be registered in one group per queue: the bookkeeping below keys every
+    // member by GUID. The upstream code asserted that invariant, and a duplicate registration
+    // anywhere upstream (a queue path that only tracks the joining player's own queue-id array,
+    // a repeated opcode, a script re-adding a group member) therefore took the whole worldserver
+    // down in the middle of a match. Refusing the second registration keeps the server and the
+    // running battleground alive while still making the caller's mistake visible in the log.
+    bool duplicateRegistration = false;
+    if (group)
+        group->DoForAllMembers([this, &duplicateRegistration](Player* member)
+        {
+            if (m_QueuedPlayers.count(member->GetGUID()))
+                duplicateRegistration = true;
+        });
+    else
+        duplicateRegistration = m_QueuedPlayers.count(leader->GetGUID()) != 0;
+
+    if (duplicateRegistration)
+    {
+        LOG_ERROR("bg.battleground", "BattlegroundQueue::AddGroup refused a duplicate registration: player {} (group {}) is already queued for bg type {} in bracket {}.",
+            leader->GetName(), group ? group->GetGUID().GetCounter() : 0, uint32(bgTypeId), uint32(bracketId));
+        delete ginfo;
+        return nullptr;
+    }
+
     //compute index (if group is premade or joined a rated match) to queues
     uint32 index = 0;
 
@@ -178,14 +202,13 @@ GroupQueueInfo* BattlegroundQueue::AddGroup(Player* leader, Group* group, Battle
     {
         group->DoForAllMembers([this, ginfo](Player* member)
         {
-            ASSERT(m_QueuedPlayers.count(member->GetGUID()) == 0);
+            // No duplicate can reach this point: the registration check above refused it.
             m_QueuedPlayers[member->GetGUID()] = ginfo;
             ginfo->Players.emplace(member->GetGUID());
         });
     }
     else
     {
-        ASSERT(m_QueuedPlayers.count(leader->GetGUID()) == 0);
         m_QueuedPlayers[leader->GetGUID()] = ginfo;
         ginfo->Players.emplace(leader->GetGUID());
     }
@@ -1375,6 +1398,26 @@ void BattlegroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, Battleground* bg,
         if (!player)
             continue;
 
+        // A player can be registered in this queue without a local queue slot: AddBattlegroundQueueId
+        // returns PLAYER_MAX_BATTLEGROUND_QUEUES when all three slots are taken by other queue types.
+        // This used to abort the worldserver on the ASSERT below; restore the slot instead, because the
+        // registration (not the slot) is what the matchmaker needs. Only if all slots are still taken
+        // the player cannot be shown an invite and is left out of this one.
+        uint32 queueSlot = player->GetBattlegroundQueueIndex(bgQueueTypeId);
+        if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        {
+            queueSlot = player->AddBattlegroundQueueId(bgQueueTypeId);
+            LOG_ERROR("bg.battleground", "Battleground: invited player {} ({}) had no queue slot for queue type {}; restored as {}.",
+                player->GetName(), player->GetGUID().ToString(), bgQueueTypeId, queueSlot);
+        }
+
+        if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        {
+            LOG_ERROR("bg.battleground", "Battleground: player {} ({}) has no free queue slot; skipping the invite to instance {}.",
+                player->GetName(), player->GetGUID().ToString(), bg->GetInstanceID());
+            continue;
+        }
+
         // update average wait time
         bgQueue.PlayerInvitedToBGUpdateAverageWaitTime(ginfo);
 
@@ -1390,10 +1433,6 @@ void BattlegroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, Battleground* bg,
         // create automatic remove events
         BGQueueRemoveEvent* removeEvent = new BGQueueRemoveEvent(player->GetGUID(), ginfo->IsInvitedToBGInstanceGUID, bgTypeId, bgQueueTypeId, ginfo->RemoveInviteTime);
         bgQueue.AddEvent(removeEvent, INVITE_ACCEPT_WAIT_TIME);
-
-        // Check queueSlot
-        uint32 queueSlot = player->GetBattlegroundQueueIndex(bgQueueTypeId);
-        ASSERT(queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES);
 
         LOG_DEBUG("bg.battleground", "Battleground: invited player {} {} to BG instance {} queueindex {} bgtype {}",
             player->GetName(), player->GetGUID().ToString(), bg->GetInstanceID(), queueSlot, bgTypeId);
@@ -1430,6 +1469,12 @@ bool BGQueueInviteEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
     // check if still in queue for this battleground
     BattlegroundQueueTypeId bgQueueTypeId = BattlegroundMgr::BGQueueTypeId(m_BgTypeId, m_ArenaType);
     uint32 queueSlot = player->GetBattlegroundQueueIndex(bgQueueTypeId);
+
+    // The queue registration can outlive the player's own queue slot (a join that could not store a
+    // slot, see InviteGroupToBG). Repair the slot so the reminder can still be delivered.
+    if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        queueSlot = player->AddBattlegroundQueueId(bgQueueTypeId);
+
     if (queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES)
     {
         // confirm the player is invited to this instance id (he didn't requeue in the meanwhile)
@@ -1465,6 +1510,14 @@ bool BGQueueRemoveEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
 
     // check if still in queue for this battleground
     uint32 queueSlot = player->GetBattlegroundQueueIndex(m_BgQueueTypeId);
+
+    // A join that could not store a queue slot (all three slots taken by other queue types) leaves a
+    // registration without a local slot. The old code then did nothing at all here, so the invite and
+    // the queue registration stayed behind forever and a later join registered the same player twice,
+    // aborting the worldserver in AddGroup. Repair the slot and clean up regardless.
+    if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        queueSlot = player->AddBattlegroundQueueId(m_BgQueueTypeId);
+
     if (queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES) // player is in queue
     {
         // confirm the player is invited to this instance id (he didn't requeue in the meanwhile)

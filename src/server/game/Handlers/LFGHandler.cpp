@@ -412,8 +412,34 @@ void WorldSession::SendLfgRoleCheckUpdate(lfg::LfgRoleCheck const& roleCheck)
     else
         dungeons = roleCheck.dungeons;
 
+    // Collect first: the member count and the payload have to come from the same snapshot, because a member
+    // disconnecting halfway used to leave the count ahead of the bytes that followed.
+    struct RoleCheckMember
+    {
+        ObjectGuid guid;
+        uint8 roles;
+        uint8 level;
+    };
+
+    std::vector<RoleCheckMember> members;
+    members.reserve(roleCheck.roles.size() + 1);
+
+    auto collect = [&members](ObjectGuid guid, uint8 roles)
+    {
+        Player* player = ObjectAccessor::FindConnectedPlayer(guid);
+        members.push_back({ guid, roles, uint8(player ? player->GetLevel() : 0) });
+    };
+
+    // Leader info MUST be sent 1st :S; an inconsistent map must not dereference end().
+    lfg::LfgRolesMap::const_iterator leaderIt = roleCheck.roles.find(roleCheck.leader);
+    collect(roleCheck.leader, leaderIt != roleCheck.roles.end() ? leaderIt->second : uint8(lfg::PLAYER_ROLE_NONE));
+
+    for (auto const& [guid, roles] : roleCheck.roles)
+        if (guid != roleCheck.leader)
+            collect(guid, roles);
+
     LOG_DEBUG("network", "SMSG_LFG_ROLE_CHECK_UPDATE [{}]", GetPlayer()->GetGUID().ToString());
-    WorldPacket data(SMSG_LFG_ROLE_CHECK_UPDATE, 4 + 1 + 1 + dungeons.size() * 4 + 1 + roleCheck.roles.size() * (8 + 1 + 4 + 1));
+    WorldPacket data(SMSG_LFG_ROLE_CHECK_UPDATE, 4 + 1 + 1 + dungeons.size() * 4 + 1 + members.size() * (8 + 1 + 4 + 1));
 
     data << uint32(roleCheck.state);                       // Check result
     data << uint8(roleCheck.state == lfg::LFG_ROLECHECK_INITIALITING);
@@ -422,31 +448,13 @@ void WorldSession::SendLfgRoleCheckUpdate(lfg::LfgRoleCheck const& roleCheck)
         for (lfg::LfgDungeonSet::iterator it = dungeons.begin(); it != dungeons.end(); ++it)
             data << uint32(sLFGMgr->GetLFGDungeonEntry(*it)); // Dungeon
 
-    data << uint8(roleCheck.roles.size());                 // Players in group
-    if (!roleCheck.roles.empty())
+    data << uint8(members.size());                         // Players in group
+    for (RoleCheckMember const& member : members)
     {
-        // Leader info MUST be sent 1st :S
-        ObjectGuid guid = roleCheck.leader;
-        uint8 roles = roleCheck.roles.find(guid)->second;
-        data << guid;                                      // Guid
-        data << uint8(roles > 0);                          // Ready
-        data << uint32(roles);                             // Roles
-        Player* player = ObjectAccessor::FindConnectedPlayer(guid);
-        data << uint8(player ? player->GetLevel() : 0);    // Level
-
-        for (lfg::LfgRolesMap::const_iterator it = roleCheck.roles.begin(); it != roleCheck.roles.end(); ++it)
-        {
-            if (it->first == roleCheck.leader)
-                continue;
-
-            guid = it->first;
-            roles = it->second;
-            data << guid;                                  // Guid
-            data << uint8(roles > 0);                      // Ready
-            data << uint32(roles);                         // Roles
-            player = ObjectAccessor::FindConnectedPlayer(guid);
-            data << uint8(player ? player->GetLevel() : 0);// Level
-        }
+        data << member.guid;                               // Guid
+        data << uint8(member.roles > 0);                   // Ready
+        data << uint32(member.roles);                      // Roles
+        data << uint8(member.level);                       // Level
     }
     SendPacket(&data);
 }

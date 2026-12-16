@@ -1475,6 +1475,15 @@ Visibility.ObjectQuestMarkers = 1
 
 MapUpdateInterval = 10
 
+#    Map.UpdateWaitLimitMs
+#        Description: 世界线程等待本拍地图更新完成的上限（毫秒）。单张地图的一次更新超过该值
+#                     时，本拍跳过延迟更新（DelayedUpdate）并在下一拍重试，仍在运行的那张地图
+#                     要到它结束时才会再次被调度，避免世界线程被一张地图无限期拖住。
+#                     设得越小，世界线程越不会卡；但地图更新会顺延，极端情况下会一直顺延。
+#        Default:     250
+
+Map.UpdateWaitLimitMs = 250
+
 #
 #    MapUpdate.Threads
 #        Description: 更新地图的线程数。

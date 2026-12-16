@@ -22,6 +22,7 @@
 #include "Map.h"
 #include "MapMgr.h"
 #include "Metric.h"
+#include <chrono>
 
 class UpdateRequest
 {
@@ -44,6 +45,7 @@ public:
     {
         METRIC_TIMER("map_update_time_diff", METRIC_TAG("map_id", std::to_string(m_map.GetId())));
         m_map.Update(m_diff, s_diff);
+        m_updater.map_update_finished(m_map);
         m_updater.update_finished();
     }
 
@@ -123,12 +125,25 @@ void MapUpdater::deactivate()
 
 void MapUpdater::wait()
 {
-    std::unique_lock<std::mutex> guard(_lock);  // Guard lock for safe waiting
+    wait(0);
+}
 
-    // Wait until there are no pending requests
-    _condition.wait(guard, [this] {
+bool MapUpdater::wait(uint32 maxMs)
+{
+    std::unique_lock<std::mutex> guard(_lock);  // Guard lock for safe waiting
+    auto const idle = [this]
+    {
         return pending_requests.load(std::memory_order_acquire) == 0;
-    });
+    };
+
+    // Wait until there are no pending requests, either for as long as it takes or at most maxMs.
+    if (!maxMs)
+    {
+        _condition.wait(guard, idle);
+        return true;
+    }
+
+    return _condition.wait_for(guard, std::chrono::milliseconds(maxMs), idle);
 }
 
 void MapUpdater::schedule_task(UpdateRequest* request)
@@ -138,9 +153,22 @@ void MapUpdater::schedule_task(UpdateRequest* request)
     _queue.Push(request);
 }
 
-void MapUpdater::schedule_update(Map& map, uint32 diff, uint32 s_diff)
+bool MapUpdater::try_schedule_update(Map& map, uint32 diff, uint32 s_diff)
 {
+    {
+        std::lock_guard<std::mutex> guard(_inFlightLock);
+        if (!_inFlightMaps.insert(&map).second)
+            return false;
+    }
+
     schedule_task(new MapUpdateRequest(map, *this, diff, s_diff));
+    return true;
+}
+
+void MapUpdater::map_update_finished(Map const& map)
+{
+    std::lock_guard<std::mutex> guard(_inFlightLock);
+    _inFlightMaps.erase(&map);
 }
 
 void MapUpdater::schedule_map_preload(uint32 mapid)

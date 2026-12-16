@@ -63,7 +63,13 @@ void MapInstanced::Update(const uint32 t, const uint32 s_diff, bool /*thread*/)
         {
             // update only here, because it may schedule some bad things before delete
             if (sMapMgr->GetMapUpdater()->activated())
-                sMapMgr->GetMapUpdater()->schedule_update(*i->second, t, s_diff);
+            {
+                // Only when this instance does not still have an update in flight; the next
+                // rotation picks it up otherwise.
+                if (!sMapMgr->GetMapUpdater()->try_schedule_update(*i->second, t, s_diff))
+                    LOG_DEBUG("maps", "Instance {} of map {} skipped, its update is still running",
+                        i->second->GetInstanceId(), i->second->GetId());
+            }
             else
                 i->second->Update(t, s_diff);
             ++i;

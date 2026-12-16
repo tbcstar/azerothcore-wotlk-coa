@@ -442,6 +442,12 @@ void MapMgr::Update(uint32 diff)
     for (uint8 i = 0; i < 4; ++i)
         i_timer[i].Update(diff);
 
+    // How long this tick may wait for the map updates it scheduled (Map.UpdateWaitLimitMs). One
+    // map update that needs longer than a whole world tick must not stall the world thread for
+    // as long as it needs: the delayed updates of this tick are skipped and retried on a later
+    // tick, and the map that is still running is not scheduled again until it finished.
+    uint32 const mapUpdateWaitLimitMs = sWorld->getIntConfig(CONFIG_INTERVAL_MAP_UPDATE_WAIT);
+
     // pussywizard: lfg compatibles update, schedule before maps so it is processed from the very beginning
     //if (mapUpdateStep == 0)
     {
@@ -455,7 +461,11 @@ void MapMgr::Update(uint32 diff)
         }
     }
 
-    auto const UpdateScriptedPrivateWorldMaps = [this, diff](uint32 mapDiff)
+    // A map that still has an update in flight cannot be scheduled again: its timespan would be
+    // applied twice. Such a map is retried on a later tick instead.
+    bool refused = false;
+
+    auto const UpdateScriptedPrivateWorldMaps = [this, diff, &refused](uint32 mapDiff)
     {
         for (auto privateItr = _scriptedPrivateWorldMaps.begin(); privateItr != _scriptedPrivateWorldMaps.end();)
         {
@@ -469,7 +479,10 @@ void MapMgr::Update(uint32 diff)
             }
 
             if (m_updater.activated())
-                m_updater.schedule_update(*map, mapDiff, diff);
+            {
+                if (!m_updater.try_schedule_update(*map, mapDiff, diff))
+                    refused = true;
+            }
             else
                 map->Update(mapDiff, diff);
 
@@ -484,25 +497,32 @@ void MapMgr::Update(uint32 diff)
         for (auto const& [mapId, map] : i_maps)
         {
             if (m_updater.activated())
-                m_updater.schedule_update(*map, t_diff, diff);
+            {
+                if (!m_updater.try_schedule_update(*map, t_diff, diff))
+                    refused = true;
+            }
             else
                 map->Update(t_diff, diff);
         }
 
         UpdateScriptedPrivateWorldMaps(t_diff);
 
-        if (m_updater.activated())
-            m_updater.wait();
+        bool const updatesComplete = !m_updater.activated() || m_updater.wait(mapUpdateWaitLimitMs);
 
         if (full)
         {
-            for (auto const& [mapId, map] : i_maps)
-                map->DelayedUpdate(t_diff);
+            if (updatesComplete && !refused)
+            {
+                for (auto const& [mapId, map] : i_maps)
+                    map->DelayedUpdate(t_diff);
 
-            for (auto const& [key, map] : _scriptedPrivateWorldMaps)
-                map->DelayedUpdate(t_diff);
+                for (auto const& [key, map] : _scriptedPrivateWorldMaps)
+                    map->DelayedUpdate(t_diff);
 
-            i_timer[3].SetCurrent(0);
+                i_timer[3].SetCurrent(0);
+            }
+            else
+                LOG_DEBUG("maps", "Deferred the delayed map updates of this tick, a map update is still running");
         }
 
         return;
@@ -512,19 +532,31 @@ void MapMgr::Update(uint32 diff)
     for (; iter != i_maps.end(); ++iter)
     {
         bool full = mapUpdateStep < 3 && ((mapUpdateStep == 0 && !iter->second->IsBattlegroundOrArena() && !iter->second->IsDungeon()) || (mapUpdateStep == 1 && iter->second->IsBattlegroundOrArena()) || (mapUpdateStep == 2 && iter->second->IsDungeon()));
+        uint32 const mapDiff = uint32(full ? i_timer[mapUpdateStep].GetCurrent() : 0);
         if (m_updater.activated())
-            m_updater.schedule_update(*iter->second, uint32(full ? i_timer[mapUpdateStep].GetCurrent() : 0), diff);
+        {
+            if (!m_updater.try_schedule_update(*iter->second, mapDiff, diff))
+                refused = true;
+        }
         else
-            iter->second->Update(uint32(full ? i_timer[mapUpdateStep].GetCurrent() : 0), diff);
+            iter->second->Update(mapDiff, diff);
     }
 
     UpdateScriptedPrivateWorldMaps(uint32(mapUpdateStep == 0 ? i_timer[0].GetCurrent() : 0));
 
-    if (m_updater.activated())
-        m_updater.wait();
+    bool const updatesComplete = !m_updater.activated() || m_updater.wait(mapUpdateWaitLimitMs);
 
     if (mapUpdateStep < 3)
     {
+        if (!updatesComplete || refused)
+        {
+            // Either a map update from an earlier tick is still running, or a map was not
+            // scheduled because of it. Running the delayed updates now would apply that map's
+            // result twice or before its own update, so the step is retried on the next tick
+            // with everything it has accumulated.
+            LOG_DEBUG("maps", "Deferred map update step {}, the map updater is still busy", mapUpdateStep);
+            return;
+        }
         for (iter = i_maps.begin(); iter != i_maps.end(); ++iter)
         {
             bool full = ((mapUpdateStep == 0 && !iter->second->IsBattlegroundOrArena() && !iter->second->IsDungeon()) || (mapUpdateStep == 1 && iter->second->IsBattlegroundOrArena()) || (mapUpdateStep == 2 && iter->second->IsDungeon()));

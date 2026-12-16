@@ -345,6 +345,7 @@ SHIPPED_EXCLUSIVE = {'personal-bank-gold-refund-mail', 'personal-bank-gold-refun
                      'greench-scaling', 'greench-phase1', 'greench-phase2', 'greench-phase3',
                      'greench-phase2-wipe', 'greench-rewards', 'greench-schedule', 'greench-pet-mount',
                      'greench-heart-shrink', 'greench-spawn', 'greench-ground-wipe', 'greench-wave-melee', 'greench-wave-melee-damage-taken',
+                     'greench-blizzard-damage', 'greench-arena-size', 'greench-surrender-command',
                      'mythic-plus-release-stage-keystone-stays-at-cap',
                      'mythic-plus-pack-tactics-ends-with-run',
                      'deadmines-sneed-gives-the-credit-12662',
@@ -451,7 +452,8 @@ SHIPPED_EXCLUSIVE = {'personal-bank-gold-refund-mail', 'personal-bank-gold-refun
                      'battleground-stat-term-parity-unfinished-classes-b-off',
                      'battleground-stat-term-parity-unfinished-classes-b-on',
                      'crows-cache-mercenary-wall-12720', 'crows-cache-carrier-cannot-hide-12720',
-                     'crows-cache-carrier-drops-12720', 'challenges-cache-toctou',
+                     'crows-cache-carrier-drops-12720', 'crows-cache-carrier-travel-forms-15806',
+                     'challenges-cache-toctou',
                      'pvp-callboard-arena-participation', 'pvp-callboard-rated-offer-gate'}
 UTC_EVENING = datetime(2026, 9, 24, 22, 40, tzinfo=timezone.utc)
 HYPER_THREAD_GROUPS = ('0-7,16-23', '8-15,24-31')

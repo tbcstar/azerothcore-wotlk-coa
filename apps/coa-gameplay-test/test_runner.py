@@ -208,6 +208,22 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'in_container only applies'):
             run.validate(scenario)
 
+    def test_item_loot_items_is_a_non_empty_list_of_entries(self):
+        step = {'action': 'assert', 'actor': 'caster', 'metric': 'item_loot_item_rate', 'entry': 9426001, 'equals': 0}
+        scenario = copy.deepcopy(self.scenario)
+        scenario['steps'].append({**step, 'items': [9426002, 173178]})
+        self.assertIs(run.validate(scenario), scenario)
+        for items, message in (([], 'items must be a non-empty list'), ('9426002', 'items must be a non-empty list'),
+                               ([0], r'items\[0\]')):
+            scenario = copy.deepcopy(self.scenario)
+            scenario['steps'].append({**step, 'items': items})
+            with self.assertRaisesRegex(ValueError, message):
+                run.validate(scenario)
+        scenario = copy.deepcopy(self.scenario)
+        scenario['steps'].append({**step, 'item': 9426002, 'items': [173178]})
+        with self.assertRaisesRegex(ValueError, 'item or items, not both'):
+            run.validate(scenario)
+
     def test_collect_loot_all_is_a_boolean(self):
         for value in (True, False):
             scenario = copy.deepcopy(self.scenario)
@@ -861,6 +877,16 @@ class RunnerTests(unittest.TestCase):
             invalid = copy.deepcopy(scenario)
             invalid['steps'].append(step)
             with self.subTest(step=step), self.assertRaises(ValueError):
+                run.validate(invalid)
+
+    def test_group_loot_money_is_a_copper_amount(self):
+        scenario = run.read_json(Path(__file__).parent / 'scenarios' / 'group-roll-corpse-exhausted-6058.json')
+        self.assertIs(run.validate(scenario), scenario)
+        index = next(index for index, step in enumerate(scenario['steps']) if 'money' in step)
+        for money in ('100', 1.5, -1, 2**32, True):
+            invalid = copy.deepcopy(scenario)
+            invalid['steps'][index]['money'] = money
+            with self.subTest(money=money), self.assertRaises(ValueError):
                 run.validate(invalid)
 
     def test_optional_character_names(self):

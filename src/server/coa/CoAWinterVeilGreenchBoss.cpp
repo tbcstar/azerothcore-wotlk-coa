@@ -14,6 +14,7 @@
 #include "Player.h"
 #include "PoolMgr.h"
 #include "Random.h"
+#include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "SpellAuras.h"
 #include "TemporarySummon.h"
@@ -45,7 +46,6 @@ enum Events : uint32
     EVENT_WAVE_CHECK,
 };
 
-constexpr float TREE_DISTANCE = 30.0f;
 constexpr float SACK_TREE_OFFSET = 8.0f;
 constexpr uint32 SACKS_PER_TREE = 4;
 constexpr float BOMB_BOT_TREE_OFFSET = 4.0f;
@@ -65,14 +65,9 @@ constexpr uint8 GIFT_LEVEL = 60;
 constexpr uint32 CLEAR_HOLD_SECONDS = 600;
 constexpr uint32 CLEAR_REFRESH_MS = 30000;
 
-uint32 NowMs()
+uint32 PctOf(Unit const* unit, float pct)
 {
-    return uint32(GameTime::GetGameTimeMS().count());
-}
-
-uint32 PctOf(uint32 maxHealth, float pct)
-{
-    return CoAGreench::PctOfMaxHealth(maxHealth, pct);
+    return std::max<uint32>(1, unit->CountPctFromMaxHealth(int32(pct)));
 }
 
 std::vector<ObjectGuid::LowType> ArenaSpawns(Map const* map, Position const& center, float radius)
@@ -133,6 +128,7 @@ struct boss_winter_veil_greench : public ScriptedAI
 
     ~boss_winter_veil_greench() override
     {
+        EndCombatLog(false);
         if (Active().guid == me->GetGUID())
             Active() = ActiveBoss();
     }
@@ -180,6 +176,7 @@ struct boss_winter_veil_greench : public ScriptedAI
         }
         _settings = LoadSettings();
         _engaged = true;
+        StartCombatLog();
         _events.Reset();
         Talk(SAY_AGGRO);
         _events.ScheduleEvent(EVENT_SCALE, 1s);
@@ -193,6 +190,8 @@ struct boss_winter_veil_greench : public ScriptedAI
     {
         if (_phase == PHASE_DONE)
             return;
+
+        EndCombatLog(false);
 
         ClearRaidAuras();
         if (Creature* sleigh = ObjectAccessor::GetCreature(*me, _sleighGuid))
@@ -229,6 +228,7 @@ struct boss_winter_veil_greench : public ScriptedAI
 
     void JustDied(Unit*) override
     {
+        EndCombatLog(true);
         if (Creature* sleigh = ObjectAccessor::GetCreature(*me, _sleighGuid))
             sleigh->AI()->DoAction(ACTION_RESET);
         if (Creature* winter = ObjectAccessor::GetCreature(*me, _winterGuid))
@@ -260,19 +260,19 @@ struct boss_winter_veil_greench : public ScriptedAI
     {
         if (attacker)
             if (Player* player = attacker->GetCharmerOrOwnerPlayerOrPlayerItself())
-                _participants.OnDamage(player->GetGUID(), NowMs());
+                _participants.OnDamage(player->GetGUID());
 
         uint32 floor = 0;
         switch (_phase)
         {
             case PHASE_GROUND:
-                floor = PctOf(me->GetMaxHealth(), WINTERS_WEIGHT_PCT);
+                floor = PctOf(me, WINTERS_WEIGHT_PCT);
                 break;
             case PHASE_CRASH:
-                floor = PctOf(me->GetMaxHealth(), SURRENDER_PCT);
+                floor = PctOf(me, SURRENDER_PCT);
                 break;
             case PHASE_PATROL:
-                floor = PctOf(me->GetMaxHealth(), PULL_FLOOR_PCT);
+                floor = PctOf(me, PULL_FLOOR_PCT);
                 break;
             default:
                 damage = 0;
@@ -284,6 +284,11 @@ struct boss_winter_veil_greench : public ScriptedAI
             damage = 0;
         else if (health - floor < damage)
             damage = health - floor;
+    }
+
+    float GetLeashRadius() const override
+    {
+        return _settings.radii.leash;
     }
 
     bool CanAIAttack(Unit const* target) const override
@@ -337,7 +342,7 @@ struct boss_winter_veil_greench : public ScriptedAI
                 if (_phase == PHASE_SLEIGH)
                 {
                     ++_reindeerFreed;
-                    uint32 const loss = PctOf(me->GetMaxHealth(), REINDEER_HEALTH_PCT);
+                    uint32 const loss = PctOf(me, REINDEER_HEALTH_PCT);
                     me->SetHealth(me->GetHealth() > loss ? me->GetHealth() - loss : 1);
                 }
                 break;
@@ -347,6 +352,17 @@ struct boss_winter_veil_greench : public ScriptedAI
                 if (Creature* sleigh = ObjectAccessor::GetCreature(*me, _sleighGuid))
                     sleigh->AI()->DoAction(ACTION_RESET);
                 Crash();
+                break;
+            case ACTION_FORCE_SURRENDER:
+                if (_phase == PHASE_PATROL || _phase == PHASE_DONE)
+                    break;
+                if (_phase == PHASE_SLEIGH)
+                {
+                    if (Creature* sleigh = ObjectAccessor::GetCreature(*me, _sleighGuid))
+                        sleigh->AI()->DoAction(ACTION_RESET);
+                    Crash();
+                }
+                Surrender();
                 break;
             default:
                 break;
@@ -443,10 +459,10 @@ struct boss_winter_veil_greench : public ScriptedAI
             return;
         }
 
-        if (!UpdateVictim())
+        if (CheckHealthThresholds())
             return;
 
-        if (CheckHealthThresholds())
+        if (!UpdateVictim())
             return;
 
         _events.Update(diff);
@@ -545,7 +561,7 @@ private:
     bool CheckHealthThresholds()
     {
         float const pct = me->GetHealthPct();
-        if (_phase == PHASE_GROUND && CoAGreench::ReachedPct(me->GetHealth(), me->GetMaxHealth(), WINTERS_WEIGHT_PCT))
+        if (_phase == PHASE_GROUND && me->GetHealth() <= PctOf(me, WINTERS_WEIGHT_PCT))
         {
             StartWintersWeight();
             return true;
@@ -570,7 +586,7 @@ private:
         for (uint32 i = 0; i < tantrums; ++i)
             DoCastSelf(SPELL_TANTRUM, true);
 
-        if (CoAGreench::ReachedPct(me->GetHealth(), me->GetMaxHealth(), SURRENDER_PCT))
+        if (me->GetHealth() <= PctOf(me, SURRENDER_PCT))
         {
             Surrender();
             return true;
@@ -584,7 +600,7 @@ private:
             return;
         _arenaSpawned = true;
         SpawnArena();
-        _clearedSpawns = ArenaSpawns(me->GetMap(), me->GetHomePosition(), _settings.clearRadius);
+        _clearedSpawns = ArenaSpawns(me->GetMap(), me->GetHomePosition(), _settings.radii.clear);
         Board();
     }
 
@@ -708,15 +724,15 @@ private:
                     _events.Repeat(1s);
                     break;
                 case EVENT_BLIZZARD:
+                {
                     for (Player* player : ArenaPlayers())
                         me->EngageWithTarget(player);
-                    for (Unit* target : RandomPlayers(MechanicCount(3, 5), Tanks()))
-                    {
-                        me->CastSpell(target, SPELL_BLIZZARD_SHARDS, true);
+                    uint32 const zones = CoAGreench::BlizzardZones(_participants.PeakCount(), _settings.minPlayers);
+                    for (Unit* target : RandomPlayers(zones, Tanks()))
                         me->CastSpell(target, SPELL_BLIZZARD, true);
-                    }
-                    _events.Repeat(3s);
+                    _events.Repeat(8s);
                     break;
+                }
                 case EVENT_PRESENT_BOMBS:
                     DropPresentBombs();
                     _events.Repeat(8s);
@@ -786,9 +802,10 @@ private:
         me->SetFaction(GREENCH_SURRENDER_FACTION);
         Talk(SAY_SURRENDER);
 
-        GrantRewards(me, _participants);
         ClearRaidAuras();
         me->CombatStop(true);
+        EndCombatLog(true);
+        GrantRewards(me, _participants);
         _summons.DespawnAll();
 
         Creature* winter = ObjectAccessor::GetCreature(*me, _winterGuid);
@@ -807,6 +824,7 @@ private:
 
     void OnDespawn() override
     {
+        EndCombatLog(false);
         if (_phase != PHASE_DONE)
             ReleaseEncounterActors();
         ReleaseArenaSpawns();
@@ -833,6 +851,7 @@ private:
 
     void DespawnAll()
     {
+        EndCombatLog(false);
         ReleaseEncounterActors();
         _phase = PHASE_DONE;
         ReleaseArenaSpawns();
@@ -927,6 +946,7 @@ private:
                 player->RemoveAurasDueToSpell(SPELL_COAL_DUST);
             }
         }
+        me->RemoveDynObject(SPELL_BLIZZARD);
     }
 
     uint32 MechanicCount(uint32 base, uint32 playersPerExtra) const
@@ -947,7 +967,7 @@ private:
     bool InEncounter(Player const* player) const
     {
         Position const& home = me->GetHomePosition();
-        return player->GetExactDist2d(home.GetPositionX(), home.GetPositionY()) <= ENCOUNTER_RADIUS;
+        return player->GetExactDist2d(home.GetPositionX(), home.GetPositionY()) <= _settings.radii.encounter;
     }
 
     std::vector<Player*> ArenaPlayers() const
@@ -957,7 +977,7 @@ private:
         me->GetMap()->DoForAllPlayers([&](Player* player)
         {
             if (player->IsAlive() && !player->IsGameMaster() && player->GetLevel() >= GIFT_LEVEL && player->InSamePhase(me)
-                && player->GetExactDist2d(home.GetPositionX(), home.GetPositionY()) <= ARENA_RADIUS)
+                && player->GetExactDist2d(home.GetPositionX(), home.GetPositionY()) <= _settings.radii.arena)
                 players.push_back(player);
         });
         return players;
@@ -1047,8 +1067,8 @@ private:
         for (uint32 i = 0; i < 4; ++i)
         {
             float const angle = float(M_PI) / 4.0f + float(i) * float(M_PI) / 2.0f;
-            float x = home.GetPositionX() + TREE_DISTANCE * std::cos(angle);
-            float y = home.GetPositionY() + TREE_DISTANCE * std::sin(angle);
+            float x = home.GetPositionX() + _settings.radii.trees * std::cos(angle);
+            float y = home.GetPositionY() + _settings.radii.trees * std::sin(angle);
             float z = home.GetPositionZ();
             me->UpdateGroundPositionZ(x, y, z);
             me->SummonGameObject(GO_TREE, x, y, z, angle, 0.0f, 0.0f, 0.0f, 0.0f, 0);
@@ -1063,12 +1083,34 @@ private:
                 SummonUsableObject(GO_LASSO_SACK, sx, sy, sz, angle, 0);
             }
 
-            float bx = home.GetPositionX() + (TREE_DISTANCE - BOMB_BOT_TREE_OFFSET) * std::cos(angle);
-            float by = home.GetPositionY() + (TREE_DISTANCE - BOMB_BOT_TREE_OFFSET) * std::sin(angle);
+            float bx = home.GetPositionX() + (_settings.radii.trees - BOMB_BOT_TREE_OFFSET) * std::cos(angle);
+            float by = home.GetPositionY() + (_settings.radii.trees - BOMB_BOT_TREE_OFFSET) * std::sin(angle);
             float bz = z;
             me->UpdateGroundPositionZ(bx, by, bz);
             _bombBotSpots.emplace_back(bx, by, bz, angle + float(M_PI));
         }
+    }
+
+    void StartCombatLog()
+    {
+        if (_combatLogOpen)
+            return;
+        Map* map = me->FindMap();
+        if (!map)
+            return;
+        _combatLogOpen = true;
+        Position const& home = me->GetHomePosition();
+        sScriptMgr->OnCombatLogOpenWorldEncounterStart(map, LOCKOUT_MAP, me, home.GetPositionX(),
+            home.GetPositionY(), _settings.radii.encounter);
+    }
+
+    void EndCombatLog(bool kill)
+    {
+        if (!_combatLogOpen)
+            return;
+        _combatLogOpen = false;
+        if (Map* map = me->FindMap())
+            sScriptMgr->OnCombatLogOpenWorldEncounterEnd(map, LOCKOUT_MAP, me, kill);
     }
 
     Settings _settings;
@@ -1098,6 +1140,7 @@ private:
     bool _engaged = false;
     bool _tantrumFirst = false;
     bool _tantrumSecond = false;
+    bool _combatLogOpen = false;
 };
 
 struct npc_greench_wrapped_present : public ScriptedAI

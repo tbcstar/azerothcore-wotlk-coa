@@ -826,13 +826,13 @@
     },
     {
       "aura": 706220,
-      "name": "Terrasmash (off-hand 30% proc rate)",
-      "tooltip": "Damage dealt by your off hand weapon now has a $h% chance to launch a |cffffffffGeode|r at the enemy.@s:804002:0@",
-      "chance_token": "$h",
+      "name": "Terrasmash (off-hand 60% proc rate)",
+      "tooltip": "Damage dealt by your off hand weapon now has a 60% chance to launch a |cffffffffGeode|r at the enemy.@s:804002:0@",
+      "chance_token": "60%",
       "band": true,
       "baseline": true,
       "residual_target": 0.001,
-      "min_detectable": 4,
+      "min_detectable": 6,
       "sized_attempts": 38165,
       "trial_hand": 1,
       "trigger": {
@@ -844,7 +844,7 @@
       "proc_spell": 804002,
       "events_per_proc": 1,
       "proc_spell_source": "706220 Effect[0] aura 42 SPELL_AURA_PROC_TRIGGER_SPELL EffectTriggerSpell 804002 (Geode; Spell.dbc). Mountain King weapon set equips dual 2028 Hammer (2400 ms); trial_hand 1 counts landed off-hand hits only.",
-      "handler": "data/sql/updates/pending_db_world/rev_1789904506505340400.sql:7 sets spell_proc 706220 (ProcFlags 8388608 PROC_FLAG_DONE_OFFHAND_ATTACK, SpellTypeMask 1, SpellPhaseMask 2 HIT, HitMask 3, AttributesMask 2, DisableEffectsMask 4, Chance 30 = $h, Cooldown 0) + aura_ascension_primalist_direct_damage (src/server/coa/AscensionPrimalistGuidance.cpp:40-63, checks direct non-DOT damage > 0 on hostile target). Paired with mh_no_proc negative control proving main-hand swings never trigger 804002. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern.",
+      "handler": "data/sql/updates/pending_db_world/rev_1789904506505340400.sql:7 sets spell_proc 706220 (ProcFlags 8388608 PROC_FLAG_DONE_OFFHAND_ATTACK, SpellTypeMask 1, SpellPhaseMask 2 HIT, HitMask 3, AttributesMask 2, DisableEffectsMask 4, Cooldown 0); rev_20261214_13229_coa_terrasmash_proc_chance.sql sets its Chance 60 (Spell.dbc ProcChance 30) and streams the Description with the literal 60% in place of $h. Owner ruling, 2026-12-14 (#13229): 60%, from the live patch of 20-22 August 2026 (kami-labs.fr article published 2026-08-23, from the Ascension Discord changelog): \"Terrasmash now has a 60% chance to proc up from 30%.\" + aura_ascension_primalist_direct_damage (src/server/coa/AscensionPrimalistGuidance.cpp:40-63, checks direct non-DOT damage > 0 on hostile target). Paired with mh_no_proc negative control proving main-hand swings never trigger 804002. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern.",
       "dbc": {
         "706220": {
           "ProcChance": 30,
@@ -860,7 +860,7 @@
           "HitMask": 3,
           "AttributesMask": 2,
           "DisableEffectsMask": 4,
-          "Chance": 30,
+          "Chance": 60,
           "Cooldown": 0
         }
       },
@@ -4557,12 +4557,25 @@
       "kind": "cost_gate",
       "variant": "rage_cost",
       "label_suffix": "rage_cost",
-      "quote": "Reduces the Rage cost of Hand of the Earthmother by $/10;s1.",
+      "quote": "Reduces the Rage cost of Hand of the Earthmother",
       "gated_spell": 502808,
       "resource": "power",
       "reduction": 50,
       "target": "caster",
       "observe_source": "561208 Effect[0] aura 107 SPELL_AURA_ADD_FLAT_MODIFIER, EffectMiscValue[0] 14 (SPELLMOD_COST), EffectBasePoints[0] -51 + EffectDieSides[0] 1 = -50 internal Rage (-5 displayed, $/10;s1), EffectSpellClassMask[1] 0x108 matching Hand of the Earthmother 502808 (SpellFamilyFlags[1] 0x8, PowerType 1 Rage, ManaCost 350 = 35 Rage; Spell.dbc). cost_gate (regeneration off) attempts 502808 at 300 Rage (refused 85 without 561208, succeeds 0 after real learn) and 299 Rage (beyond: refused 85). Reference search 2026-11-27: coa-history (186 indexed logs, positive controls 503264 Seismic Crash 415 casts, 520566 Wildclaw 7717 hits, 803138 Geode Barrage 16671 hits, 680421 Earthen Avatar 444 applies): 0 events for this passive; coabuildhub spells_master_index.json 561208 matches ('by -5')."
+    },
+    {
+      "spell": 561208,
+      "name": "Hand of a God (Seismic Wave -5 Rage cost)",
+      "kind": "cost_gate",
+      "variant": "seismic_wave",
+      "label_suffix": "seismic_wave",
+      "quote": "and Seismic Wave by $/10;s1.",
+      "gated_spell": 572878,
+      "resource": "power",
+      "reduction": 50,
+      "target": "caster",
+      "observe_source": "Owner ruling, 2026-12-14 (Primalist ADR 0024, supersedes the #15103 / PR #15121 narrowing): follow the DBC. 561208 Effect[0] aura 107 SPELL_AURA_ADD_FLAT_MODIFIER, EffectMiscValue[0] 14 (SPELLMOD_COST), EffectBasePoints[0] -51 + EffectDieSides[0] 1 = -50 internal Rage (-5 displayed, $/10;s1), EffectSpellClassMask[1] 0x108 matching Seismic Wave 572878 (SpellFamilyFlags[1] 0x100, PowerType 1 Rage, ManaCost 400 = 40 Rage, ManaCostPerlevel 0; Spell.dbc). The streamed text (rev_20261214_15279_coa_hand_of_a_god_seismic_wave_text.sql) names Seismic Wave. cost_gate (regeneration off) attempts 572878 at 350 Rage (refused 85 without 561208, succeeds 0 after real learn) and 349 Rage (beyond: refused 85). Live evidence: #15378 screenshot (Seismic Wave usable at 29 Rage on Ascension)."
     },
     {
       "spell": 574313,
@@ -4878,8 +4891,11 @@
       "quote": "Your Primal Rush now generates $/10;s1 additional Rage.",
       "trigger_spell": 502724,
       "gate_spell": 706165,
-      "target": "caster",
+      "target": "dummy",
       "cast_power": 2000,
+      "relocate_before_trigger": {
+        "dx": -12
+      },
       "phase_power": [
         1,
         0,
@@ -4898,7 +4914,7 @@
       "wait_ms": 1500,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "$/10;s1 = 10 Rage = 100 raw Rage (Spell.dbc 706165 Effect[0] aura 107 SPELL_AURA_ADD_FLAT_MODIFIER MiscValue 3 SPELLMOD_EFFECT1, BasePoints 99 + DieSides 1 = +100 on EffectSpellClassMask[0] 0x4000 matching Primal Rush 502724 SpellFamilyFlags[0] 0x4000; 502724 Effect[0] SPELL_EFFECT_ENERGIZE MiscValue 1 Rage BasePoints 199 + DieSides 1 = 200 raw Rage, ManaCostPercentage 10, cast_power 2000; Wildwalker set 2533 War Maul). Both phases zero Rage with regeneration disabled; cumulative spell_energize_total (502724, power 1) reads 200 after the baseline cast (control) and 500 after learning 706165 and casting again (+300 raw Rage = 200 base + 100 bonus, tol 0 excludes 400 [no effect], 600 [doubled], and 10% off). Reference search 2026-11-27: coa-history spell 706165: 0 events in 186 logs (passive); bindmysoul talents.normalized.json (id 31-87-2-4a) and coabuildhub spells_master_index.json match verbatim; installed /srv/coa/server-data/dbc Spell.dbc governs."
+      "observe_source": "$/10;s1 = 10 Rage = 100 raw Rage (Spell.dbc 706165 Effect[0] aura 107 SPELL_AURA_ADD_FLAT_MODIFIER MiscValue 3 SPELLMOD_EFFECT1, BasePoints 99 + DieSides 1 = +100 on EffectSpellClassMask[0] 0x4000 matching Primal Rush 502724 SpellFamilyFlags[0] 0x4000; 502724 Effect[0] SPELL_EFFECT_ENERGIZE MiscValue 1 Rage BasePoints 199 + DieSides 1 = 200 raw Rage, ManaCostPercentage 10, cast_power 2000; Wildwalker set 2533 War Maul). Primal Rush grants this amount once per enemy hit (owner ruling, 2026-12-14, Primalist ADR 0026), so each cast is aimed at the dummy after moving the caster 12 yd back, which leaves the dummy 15 yd ahead in the 20 yd line for both casts (Blessed by the Earth primal_rush_grant layout, whose ally arm counts that hit in both phases). Both phases zero Rage with regeneration disabled; cumulative spell_energize_total (502724, power 1) reads 200 after the baseline cast (control) and 500 after learning 706165 and casting again (+300 raw Rage = 200 base + 100 bonus, tol 0 excludes 400 [no effect], 600 [doubled], and 10% off). Reference search 2026-11-27: coa-history spell 706165: 0 events in 186 logs (passive); bindmysoul talents.normalized.json (id 31-87-2-4a) and coabuildhub spells_master_index.json match verbatim; installed /srv/coa/server-data/dbc Spell.dbc governs."
     },
     {
       "spell": 706203,
@@ -9685,7 +9701,7 @@
       "wait_ms": 3500,
       "expire_ms": 16000,
       "void_on_cast_failure": true,
-      "observe_source": "rev_1789936973624039100.sql inserts (1033, 560288) into spell_group 1033 (stack_rule 1 SPELL_GROUP_STACK_RULE_EXCLUSIVE 'Bleed Debuffs', base spell_group_stack_rules.sql:59) alongside Mangle (Cat) 33876 (Effect[1] aura 255 MiscValue 15 MECHANIC_BLEED +30%). Both phases set Mangle (Cat) 33876 on dummy (precondition fixture), add player_attack_power 30000 (total AP 30126; rev_1789913112885178100.sql:12 ap_dot_bonus 0.01125 -> (38.75 + 30126*0.01125) * 0.85 class tuning 887019 * 1.30 Mangle = ~417 per tick, avoiding low-value truncation), and learn Torn to Shreds 500294, then cast Totemic Smash 802557 (force_crit 'melee', 33143 prevents bleed tick crit; phase_since true, expire_ms 16000 > 12000 ms bleed duration): bleed 560313 single-tick damage stays identical with 560286 learned (ratio 1.00 +- 0.02, strictly excluding additive +60% ratio 1.231 and multiplicative +69% ratio 1.300; bleed_damage proves 560286 alone gives 1.30). Reference search 2026-11-27: see bleed_damage."
+      "observe_source": "rev_1789936973624039100.sql inserts (1033, 560288) into spell_group 1033 (stack_rule 1 SPELL_GROUP_STACK_RULE_EXCLUSIVE 'Bleed Debuffs', base spell_group_stack_rules.sql:59) alongside Mangle (Cat) 33876 (Effect[1] aura 255 MiscValue 15 MECHANIC_BLEED +30%). Both phases set Mangle (Cat) 33876 on dummy (precondition fixture), add player_attack_power 30000 (total AP 30126; rev_1789913112885178100.sql:12 ap_dot_bonus 0.045 -> (153.05 + 30126*0.045) * 0.85 class tuning 887019 * 1.30 Mangle = ~1667 per tick, avoiding low-value truncation), and learn Torn to Shreds 500294, then cast Totemic Smash 802557 (force_crit 'melee', 33143 prevents bleed tick crit; phase_since true, expire_ms 16000 > 12000 ms bleed duration): bleed 560313 single-tick damage stays identical with 560286 learned (ratio 1.00 +- 0.02, strictly excluding additive +60% ratio 1.231 and multiplicative +69% ratio 1.300; bleed_damage proves 560286 alone gives 1.30). Reference search 2026-11-27: see bleed_damage."
     },
     {
       "spell": 561191,
@@ -28185,13 +28201,13 @@
         "target": "dummy"
       },
       "before_expected": 0,
-      "expected": 132,
-      "after_at_least": 128,
-      "after_at_most": 136,
+      "expected": 536,
+      "after_at_least": 530,
+      "after_at_most": 542,
       "wait_ms": 12500,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "500294 Effect[0] aura 42 triggers 560313 (rev_1789913112885178100.sql spell_proc Mask2 80 = 16 Totemic Smash | 64 Rylak's Bite, Chance 100; spell_bonus_data 560313 ap_dot_bonus 0.01125 = 0.045/4 per tick). Spell.dbc 560313 Effect[0] aura 3 SPELL_AURA_PERIODIC_DAMAGE, BasePoints 154 + DieSides 1 = 155, Amplitude 3000 ms, DurationIndex 29 = 12000 ms (4 ticks), Mechanic 15 Bleed (ignores armor). AscensionScalingBase.cpp:13-16 multiplies by ScalingBase(60) = 0.987431 -> 153.052; AscensionPrimalistTorn.cpp:25-26 divides by 4 ticks = 38.263/tick; + 126 * 0.01125 = 39.68/tick (total 158.72 raw = packet resolved tooltip); Primalist tuning 887019 (-15%, AscensionClassTuning.h:40) truncates per tick to 33 -> 4 ticks = 132 (bounds [128, 136] exclude 0, untuned 159, and 2-stack ~264). Paired with totemic_smash_bleed_ap and rylaks_bite_bleed. Reference search 2026-11-27: coa-history (186 indexed logs, positive controls 503264 Seismic Crash 415 casts, 582532 Seismic Spike 590 casts, 802557 Totemic Smash 1161 casts, 502724 Primal Rush 407 casts): 0 events for passive 500294, 560313 has 6752 SPELL_PERIODIC_DAMAGE and 596 APPLIED_DOSE events across 9 logs; bindmysoul and coabuildhub 500294 match verbatim; installed /srv/coa/server-data/dbc Spell.dbc governs."
+      "observe_source": "500294 Effect[0] aura 42 triggers 560313 (rev_1789913112885178100.sql spell_proc Mask2 80 = 16 Totemic Smash | 64 Rylak's Bite, Chance 100; rev_1797328900789902700.sql spell_bonus_data 560313 ap_dot_bonus 0.045 per tick, owner ruling 2026-12-15 in Primalist ADR 0023). Spell.dbc 560313 Effect[0] aura 3 SPELL_AURA_PERIODIC_DAMAGE, BasePoints 154 + DieSides 1 = 155, Amplitude 3000 ms, DurationIndex 29 = 12000 ms (4 ticks), Mechanic 15 Bleed (ignores armor). AscensionScalingBase.cpp:13-16 multiplies by ScalingBase(60) = 0.987431 -> 153.052 per tick (the tooltip amount, not divided by the tick count); + 126 * 0.045 = 158.72/tick; Primalist tuning 887019 (-15%, AscensionClassTuning.h:40) truncates per tick to 134 -> 4 ticks = 536 (bounds [530, 542] exclude 0, the old per-tick split 132, untuned 635, and 2-stack ~1072). Paired with totemic_smash_bleed_ap and rylaks_bite_bleed. Reference search 2026-11-27: coa-history (186 indexed logs, positive controls 503264 Seismic Crash 415 casts, 582532 Seismic Spike 590 casts, 802557 Totemic Smash 1161 casts, 502724 Primal Rush 407 casts): 0 events for passive 500294, 560313 has 6752 SPELL_PERIODIC_DAMAGE and 596 APPLIED_DOSE events across 9 logs; bindmysoul and coabuildhub 500294 match verbatim; installed /srv/coa/server-data/dbc Spell.dbc governs."
     },
     {
       "spell": 500294,
@@ -28212,13 +28228,13 @@
         "target": "dummy"
       },
       "before_expected": 0,
-      "expected": 896,
-      "after_at_least": 890,
-      "after_at_most": 904,
+      "expected": 3596,
+      "after_at_least": 3580,
+      "after_at_most": 3612,
       "wait_ms": 12500,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "AP-scaling arm for 500294 -> 560313 (rev_1789913112885178100.sql ap_dot_bonus 0.01125/tick = 0.045 total over 4 ticks, ignores armor): at AP = 126 + 20000 = 20126, per-tick raw = 38.263 + 226.4175 = 264.68, x 0.85 class tuning 887019 = 224/tick -> 4 ticks = 896 (bounds [890, 904] exclude unscaled ~132, half-AP ~514, and doubled AP ~1660). Reference search 2026-11-27: see totemic_smash_bleed_base."
+      "observe_source": "AP-scaling arm for 500294 -> 560313 (rev_1797328900789902700.sql ap_dot_bonus 0.045 per tick, ignores armor): at AP = 126 + 20000 = 20126, per-tick raw = 153.052 + 905.67 = 1058.72, x 0.85 class tuning 887019 = 899/tick -> 4 ticks = 3596 (bounds [3580, 3612] exclude the old per-tick split 896, unscaled ~536, half-AP ~2056, and doubled AP ~6676). Reference search 2026-11-27: see totemic_smash_bleed_base."
     },
     {
       "spell": 500294,
@@ -28257,13 +28273,13 @@
         "target": "dummy"
       },
       "before_expected": 0,
-      "expected": 132,
-      "after_at_least": 128,
-      "after_at_most": 136,
+      "expected": 536,
+      "after_at_least": 530,
+      "after_at_most": 542,
       "wait_ms": 12500,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "Second trigger spell for 500294 Torn to Shreds: Rylak's Bite 706494 (SpellFamilyFlags[2] 64 matching rev_1789913112885178100.sql Mask2 80 = 16|64). Reads 560313 bleed total over 4 ticks (12500 ms) at base AP 126: 0 in control -> [128, 136] (expected 132) after real learn of 500294. Reference search 2026-11-27: see totemic_smash_bleed_base."
+      "observe_source": "Second trigger spell for 500294 Torn to Shreds: Rylak's Bite 706494 (SpellFamilyFlags[2] 64 matching rev_1789913112885178100.sql Mask2 80 = 16|64). Reads 560313 bleed total over 4 ticks (12500 ms) at base AP 126: 0 in control -> [530, 542] (expected 536) after real learn of 500294. Reference search 2026-11-27: see totemic_smash_bleed_base."
     },
     {
       "spell": 500294,
@@ -28748,17 +28764,17 @@
     },
     {
       "spell": 502724,
-      "name": "Primal Rush (generates 20 Rage)",
+      "name": "Primal Rush (generates 20 Rage per enemy hit)",
       "kind": "metric_delta",
       "variant": "rage_gain",
       "label_suffix": "rage_gain",
       "quote": "Generates $/10;s1 Rage.",
       "trigger_spell": 502724,
-      "target": "caster",
+      "target": "dummy",
       "cast_in_before": false,
       "cast_power": 1000,
       "relocate_before_trigger": {
-        "dx": -20
+        "dx": -12
       },
       "metric": "spell_energize_total",
       "fields": {
@@ -28771,7 +28787,7 @@
       "wait_ms": 1500,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "$/10;s1 = 20 Rage = 200 raw Rage (Spell.dbc 502724 Effect[0] SPELL_EFFECT_ENERGIZE, MiscValue 1 POWER_RAGE, BasePoints 199 + DieSides 1 = 200). Reads spell_energize_total of 502724 (power 1): 0 in uncast control -> 200 after casting 502724 (tol 0, excludes 0 and 400). Reference search 2026-11-27: coa-history 502724 has 407 SPELL_ENERGIZE events (min 20, max 30 with Rage talents); see rush_displacement."
+      "observe_source": "$/10;s1 = 20 Rage = 200 raw Rage (Spell.dbc 502724 Effect[0] SPELL_EFFECT_ENERGIZE, MiscValue 1 POWER_RAGE, BasePoints 199 + DieSides 1 = 200), granted once per enemy hit (owner ruling, 2026-12-14, Primalist ADR 0026; a cast that hits no enemy grants 0). The caster is moved 12 yd back so the dummy stands 15 yd ahead in the 20 yd line and is the only enemy hit (Blessed by the Earth primal_rush_grant layout). Reads spell_energize_total of 502724 (power 1): 0 in uncast control -> 200 after casting 502724 (tol 0, excludes 0 [no enemy credited] and 400). Reference search 2026-11-27: coa-history 502724 has 407 SPELL_ENERGIZE events (min 20, max 30 with Rage talents); see rush_displacement. Per-enemy counts 0, 1 and 3 and the 100 Rage cap: primalist-primal-rush-rage-per-enemy-14984."
     },
     {
       "spell": 503264,
@@ -35406,7 +35422,7 @@
       "kind": "metric_delta",
       "variant": "melee_crit",
       "label_suffix": "melee_crit",
-      "quote": "Increases your critical strike chance by $s2% and your citical strikes now grant allies Replenishment.",
+      "quote": "Increases your critical strike chance by $s2% and your critical strikes now grant allies Replenishment.",
       "trigger_spell": 804247,
       "gate_spell": 560548,
       "target": "caster",
@@ -35426,7 +35442,7 @@
       "kind": "metric_delta",
       "variant": "spell_crit",
       "label_suffix": "spell_crit",
-      "quote": "Increases your critical strike chance by $s2% and your citical strikes now grant allies Replenishment.",
+      "quote": "Increases your critical strike chance by $s2% and your critical strikes now grant allies Replenishment.",
       "trigger_spell": 804247,
       "gate_spell": 560548,
       "target": "caster",
@@ -35448,7 +35464,7 @@
       "kind": "metric_delta",
       "variant": "proc_crit_ally",
       "label_suffix": "proc_crit_ally",
-      "quote": "Increases your critical strike chance by $s2% and your citical strikes now grant allies Replenishment.",
+      "quote": "Increases your critical strike chance by $s2% and your critical strikes now grant allies Replenishment.",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35505,7 +35521,7 @@
       "kind": "metric_delta",
       "variant": "non_crit_no_proc",
       "label_suffix": "non_crit_no_proc",
-      "quote": "Increases your critical strike chance by $s2% and your citical strikes now grant allies Replenishment.",
+      "quote": "Increases your critical strike chance by $s2% and your critical strikes now grant allies Replenishment.",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35563,7 +35579,7 @@
       "kind": "metric_delta",
       "variant": "outsider_no_proc",
       "label_suffix": "outsider_no_proc",
-      "quote": "Increases your critical strike chance by $s2% and your citical strikes now grant allies Replenishment.",
+      "quote": "Increases your critical strike chance by $s2% and your critical strikes now grant allies Replenishment.",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35610,7 +35626,7 @@
       "kind": "metric_delta",
       "variant": "replenish_tick",
       "label_suffix": "replenish_tick",
-      "quote": "your citical strikes now grant allies Replenishment.@s:1257670:0@",
+      "quote": "your critical strikes now grant allies Replenishment.@s:1257670:0@",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35663,7 +35679,7 @@
       "kind": "metric_delta",
       "variant": "replenish_period_before",
       "label_suffix": "replenish_period_before",
-      "quote": "your citical strikes now grant allies Replenishment.@s:1257670:0@",
+      "quote": "your critical strikes now grant allies Replenishment.@s:1257670:0@",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35714,7 +35730,7 @@
       "kind": "metric_delta",
       "variant": "replenish_period_after",
       "label_suffix": "replenish_period_after",
-      "quote": "your citical strikes now grant allies Replenishment.@s:1257670:0@",
+      "quote": "your critical strikes now grant allies Replenishment.@s:1257670:0@",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35747,7 +35763,7 @@
       "kind": "metric_delta",
       "variant": "replenish_total",
       "label_suffix": "replenish_total",
-      "quote": "your citical strikes now grant allies Replenishment.@s:1257670:0@",
+      "quote": "your critical strikes now grant allies Replenishment.@s:1257670:0@",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "target": "dummy",
@@ -35800,7 +35816,7 @@
       "kind": "metric_delta",
       "variant": "duration",
       "label_suffix": "duration",
-      "quote": "your citical strikes now grant allies Replenishment.@s:1257670:0@",
+      "quote": "your critical strikes now grant allies Replenishment.@s:1257670:0@",
       "trigger_spell": 706494,
       "gate_spell": 560548,
       "gate_timing": "start",
@@ -38936,7 +38952,7 @@
       "kind": "metric_delta",
       "variant": "mh_no_proc",
       "label_suffix": "mh_no_proc",
-      "quote": "Damage dealt by your off hand weapon now has a $h% chance to launch a Geode at the enemy.",
+      "quote": "Damage dealt by your off hand weapon now has a 60% chance to launch a Geode at the enemy.",
       "trigger_spell": 15601,
       "gate_spell": 706220,
       "target": "caster",
@@ -40202,7 +40218,7 @@
       "quote": "and your Geode Barrage, Geode, and Seismic ability damage now additionally scales with your parry rating.",
       "observe_spell": 803138,
       "metric": "spell_damage_total",
-      "expected": 1.3623,
+      "expected": 1.3408,
       "critical": false,
       "trials": 10,
       "fixture": {
@@ -40231,7 +40247,7 @@
           ]
         ]
       },
-      "expected_source": "Tests Stone Skin 806583 + +500 Parry Rating (13668 aura 189 CR_PARRY) alone on a Level 60 Primalist WITHOUT any separate MOD_PARRY_PERCENT aura (like Unyielding Form 706161 or 681469). From gtCombatRatings.dbc[359] (CR_PARRY level 60 = 13.80 rating/%, gtOCTClassCombatRatingScalar = 1.0) and StatSystem.cpp:949 (undiminished PLAYER_PARRY_PERCENTAGE), +500 parry rating corresponds to +500/13.80 = +36.2319% -> expected ratio 1.3623. However, Unit.cpp:9392-9395 reads PLAYER_PARRY_PERCENTAGE, and Primalist starts with CanParry() == false (Player.cpp:311, AscensionLiveBaselineData.h omits Parry 3127), so StatSystem.cpp:935 forces PLAYER_PARRY_PERCENTAGE = 0.0f despite +500 parry rating -> measures 1.000 (+0.0%) -> deterministic server defect ALERT. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
+      "expected_source": "Since Primalist ADR 0005 (Parry 3127 granted, CanParry true) and owner ruling 2026-12-14 (#12570, Primalist ADR 0025, 818049: 25% of Strength as parry rating, reference Strength 73 -> int32(73 * 0.25) = 18 rating = 1.3043%), the control reads 5 + 1.3043 = 6.3043% parry and the treatment 6.3043 + 36.2319 = 42.5362%: 142.5362 / 106.3043 = 1.3408 (+34.08%), replacing the 1.3623 and the alert premise below. Tests Stone Skin 806583 + +500 Parry Rating (13668 aura 189 CR_PARRY) alone on a Level 60 Primalist WITHOUT any separate MOD_PARRY_PERCENT aura (like Unyielding Form 706161 or 681469). From gtCombatRatings.dbc[359] (CR_PARRY level 60 = 13.80 rating/%, gtOCTClassCombatRatingScalar = 1.0) and StatSystem.cpp:949 (undiminished PLAYER_PARRY_PERCENTAGE), +500 parry rating corresponds to +500/13.80 = +36.2319% -> expected ratio 1.3623. However, Unit.cpp:9392-9395 reads PLAYER_PARRY_PERCENTAGE, and Primalist starts with CanParry() == false (Player.cpp:311, AscensionLiveBaselineData.h omits Parry 3127), so StatSystem.cpp:935 forces PLAYER_PARRY_PERCENTAGE = 0.0f despite +500 parry rating -> measures 1.000 (+0.0%) -> deterministic server defect ALERT. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
     },
     {
       "spell": 806583,
@@ -40242,7 +40258,7 @@
       "quote": "and your Geode Barrage, Geode, and Seismic ability damage now additionally scales with your parry rating.",
       "observe_spell": 803138,
       "metric": "spell_damage_total",
-      "expected": 1.3324,
+      "expected": 1.3285,
       "critical": false,
       "trials": 10,
       "fixture": {
@@ -40281,7 +40297,7 @@
           ]
         ]
       },
-      "expected_source": "Unit.cpp:9392-9395 adds PLAYER_PARRY_PERCENTAGE to DoneTotalMod for SpellFamilyFlags & (4176, 4194592, 263168) when HasAura(806583). Geode Barrage 803138 has SpellFamilyFlags[0] = 4096 (matches). Both arms hold 806583 + 681469 (enabling CanParry -> 5% base + 4% = 9% parry -> 1.09x); treatment adds +500 Parry Rating (13668 aura 189 CR_PARRY): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 undiminished value -> +500/13.80 = +36.2319% parry -> 1.452319 / 1.09 = 1.332403 (+33.24%), isolating pure parry-rating scaling on Geode Barrage. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
+      "expected_source": "Since owner ruling 2026-12-14 (#12570, Primalist ADR 0025) the reference Primalist also knows 818049, 25% of Strength as parry rating: reference Strength 73 -> int32(73 * 0.25) = 18 rating = 18/13.80 = 1.3043% parry in both arms, so the control reads 5 + 4 + 1.3043 = 10.3043% and the treatment 10.3043 + 36.2319 = 46.5362%: 146.5362 / 110.3043 = 1.3285 (+32.85%), replacing the 1.3324 below. Unit.cpp:9392-9395 adds PLAYER_PARRY_PERCENTAGE to DoneTotalMod for SpellFamilyFlags & (4176, 4194592, 263168) when HasAura(806583). Geode Barrage 803138 has SpellFamilyFlags[0] = 4096 (matches). Both arms hold 806583 + 681469 (enabling CanParry -> 5% base + 4% = 9% parry -> 1.09x); treatment adds +500 Parry Rating (13668 aura 189 CR_PARRY): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 undiminished value -> +500/13.80 = +36.2319% parry -> 1.452319 / 1.09 = 1.332403 (+33.24%), isolating pure parry-rating scaling on Geode Barrage. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
     },
     {
       "spell": 806583,
@@ -40292,7 +40308,7 @@
       "quote": "and your Geode Barrage, Geode, and Seismic ability damage now additionally scales with your parry rating.",
       "observe_spell": 804002,
       "metric": "spell_damage_total",
-      "expected": 1.3324,
+      "expected": 1.3285,
       "critical": false,
       "trials": 10,
       "fixture": {
@@ -40331,7 +40347,7 @@
           ]
         ]
       },
-      "expected_source": "Geode 804002 has SpellFamilyFlags (0, 32, 4096) matching Unit.cpp:9394 mask (4176, 4194592, 263168). Both arms hold 806583 + 681469 (9% parry -> 1.09x); treatment adds +500 Parry Rating (13668): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 -> (109 + 500/13.80) / 109 = 1.3324 (+33.24%), isolating pure parry-rating scaling on Geode. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
+      "expected_source": "Since owner ruling 2026-12-14 (#12570, Primalist ADR 0025) the reference Primalist also knows 818049, 25% of Strength as parry rating: reference Strength 73 -> int32(73 * 0.25) = 18 rating = 18/13.80 = 1.3043% parry in both arms, so the control reads 5 + 4 + 1.3043 = 10.3043% and the treatment 10.3043 + 36.2319 = 46.5362%: 146.5362 / 110.3043 = 1.3285 (+32.85%), replacing the 1.3324 below. Geode 804002 has SpellFamilyFlags (0, 32, 4096) matching Unit.cpp:9394 mask (4176, 4194592, 263168). Both arms hold 806583 + 681469 (9% parry -> 1.09x); treatment adds +500 Parry Rating (13668): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 -> (109 + 500/13.80) / 109 = 1.3324 (+33.24%), isolating pure parry-rating scaling on Geode. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
     },
     {
       "spell": 806583,
@@ -40342,7 +40358,7 @@
       "quote": "and your Geode Barrage, Geode, and Seismic ability damage now additionally scales with your parry rating.",
       "observe_spell": 300693,
       "metric": "spell_damage_total",
-      "expected": 1.3324,
+      "expected": 1.3285,
       "critical": false,
       "trials": 10,
       "cast_power": 1000,
@@ -40382,7 +40398,7 @@
           ]
         ]
       },
-      "expected_source": "Seismic Smash 300693 has SpellFamilyFlags (4, 0, 1024) matching Unit.cpp:9394 mask (4176, 4194592, 263168). Both arms hold 806583 + 681469 (9% parry -> 1.09x); treatment adds +500 Parry Rating (13668): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 -> (109 + 500/13.80) / 109 = 1.3324 (+33.24%), isolating pure parry-rating scaling on Seismic abilities. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
+      "expected_source": "Since owner ruling 2026-12-14 (#12570, Primalist ADR 0025) the reference Primalist also knows 818049, 25% of Strength as parry rating: reference Strength 73 -> int32(73 * 0.25) = 18 rating = 18/13.80 = 1.3043% parry in both arms, so the control reads 5 + 4 + 1.3043 = 10.3043% and the treatment 10.3043 + 36.2319 = 46.5362%: 146.5362 / 110.3043 = 1.3285 (+32.85%), replacing the 1.3324 below. Seismic Smash 300693 has SpellFamilyFlags (4, 0, 1024) matching Unit.cpp:9394 mask (4176, 4194592, 263168). Both arms hold 806583 + 681469 (9% parry -> 1.09x); treatment adds +500 Parry Rating (13668): gtCombatRatings.dbc[359] = 13.80 rating/%, StatSystem.cpp:949 -> (109 + 500/13.80) / 109 = 1.3324 (+33.24%), isolating pure parry-rating scaling on Seismic abilities. Reference search 2026-11-27: ~/Projects/coa-log-history/coa-history (186 indexed logs, Primalist positive controls 803138 Geode Barrage 16671 hits, 804002 Geode 6030 hits, 520841 Soothing Touch 15 casts, 805107 Earthmother's Binding 10 casts / 807858 243 splits, 504784 Thorns 2 applies / 2 broken_spell / 1 tick) and ~/CoaServer/reference/snapshots/ (bindmysoul/talents.normalized.json, ascension-data/coabuildhub/spells_master_index.json) checked; installed /srv/coa/server-data/dbc/Spell.dbc and data/sql/updates/pending_db_world/ govern."
     },
     {
       "spell": 806583,
@@ -45946,7 +45962,7 @@
       "wait_ms": 22000,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "Per-tick formula $504684m1+$504684ppl1+$AP*0.05 at level 60, ref AP 126 (Spell.dbc 504684 BasePoints 75 + DieSides 1 = 76, RealPointsPerLevel 0.458333, BaseLevel 55, MaxLevel 61 -> int32(76 + 5*0.458333) = 78; primalist_primal_shred_bleed AscensionPrimalistTalents.cpp:247,255-270 adds 0.05 * owner AP = 6.3 -> 84.3; note Spell.dbc 504684 AuraTT writes $AP*0.08 while cast spell 502732 Description and C++ use $AP*0.05 \u2014 G-7 cast spell governs; Bear family passive 17208 SkillLine 210 Effect[0] aura 79 adds +5% Physical -> int(84.3*1.05) = 88/tick; periodic bleed ignores armor and player tuning auras 887019/887084 do not apply to pet). D-9 / Q-pr-e2a-1: 504684 carries AttributesEx5 0x8200 (0x200 SPELL_ATTR5_EXTRA_INITIAL_PERIOD) over DurationIndex 86 (21000 ms) / Amplitude 3000 ms -> 8 ticks (1 immediate + 7 periodic; archived live Ascension coa-history confirms 648/648 immediate ticks and 109/115 full-duration 8-tick casts, e.g. 2026-08-16-18.59.34 19:03:20.118..19:03:41.089, vs the DBC 7-tick formula $504684d*1000/$504684t1 = 616); owner decision OD-19 A (2026-11-29, Primalist ADR 0019, Witch Hunter D-143 precedent) keeps 8 ticks and streams the formula as ${(($504684d*1000/$504684t1)+1)*(...)} (rev_20261129_40_primalist_client_texts.sql), so 8*88 = 704 ([696, 712]) proves the claim. Level-60 pet with settle_ms 3500 (61017) and 33143 on dummy (snapshotted at apply, AscensionPrimalistTalents.cpp:228-237); paired with bleed_ap. Reference search 2026-11-27: checked ~/CoaServer/reference snapshots (bindmysoul/talents.normalized.json, ascension-data/extracted/advancement.tsv, coabuildhub/spells_master_index.json) and ~/Projects/coa-log-history/coa-history (186 indexed logs, positive controls 574302 62 casts, 502732 515 casts, 706494 682 casts, 704098 1657 ticks); installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
+      "observe_source": "Per-tick formula $504684m1+$504684ppl1+$AP*0.05 at level 60, ref AP 126 (Spell.dbc 504684 BasePoints 75 + DieSides 1 = 76, RealPointsPerLevel 0.458333, BaseLevel 55, MaxLevel 61 -> int32(76 + 5*0.458333) = 78; primalist_primal_shred_bleed AscensionPrimalistTalents.cpp:251,351-368 adds 0.05 * owner AP = 6.3 -> 84.3; note Spell.dbc 504684 AuraTT writes $AP*0.08 while cast spell 502732 Description and C++ use $AP*0.05 \u2014 G-7 cast spell governs; Bear family passive 17208 SkillLine 210 Effect[0] aura 79 adds +5% Physical -> int(84.3*1.05) = 88/tick; periodic bleed ignores armor and player tuning auras 887019/887084 do not apply to pet). D-9 / Q-pr-e2a-1: 504684 carries AttributesEx5 0x8200 (0x200 SPELL_ATTR5_EXTRA_INITIAL_PERIOD) over DurationIndex 86 (21000 ms) / Amplitude 3000 ms -> 8 ticks (1 immediate + 7 periodic; archived live Ascension coa-history confirms 648/648 immediate ticks and 109/115 full-duration 8-tick casts, e.g. 2026-08-16-18.59.34 19:03:20.118..19:03:41.089, vs the DBC 7-tick formula $504684d*1000/$504684t1 = 616); owner decision OD-19 A (2026-11-29, Primalist ADR 0019, Witch Hunter D-143 precedent) keeps 8 ticks and streams the formula as ${(($504684d*1000/$504684t1)+1)*(...)} (rev_20261129_40_primalist_client_texts.sql), so 8*88 = 704 ([696, 712]) proves the claim. Level-60 pet with settle_ms 3500 (61017) and 33143 on dummy (snapshotted at apply, AscensionPrimalistTalents.cpp:228-237); paired with bleed_ap. Reference search 2026-11-27: checked ~/CoaServer/reference snapshots (bindmysoul/talents.normalized.json, ascension-data/extracted/advancement.tsv, coabuildhub/spells_master_index.json) and ~/Projects/coa-log-history/coa-history (186 indexed logs, positive controls 574302 62 casts, 502732 515 casts, 706494 682 casts, 704098 1657 ticks); installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
     },
     {
       "spell": 502732,
@@ -46009,7 +46025,7 @@
       "wait_ms": 22000,
       "expire_ms": 500,
       "void_on_cast_failure": true,
-      "observe_source": "Owner AP scaling arm for Primal Shred 504684 (AscensionPrimalistTalents.cpp:247,267-268 adds 0.05 * owner AP per tick; note Spell.dbc 504684 AuraTT writes $AP*0.08 while cast spell 502732 Description and C++ use $AP*0.05 \u2014 G-7 cast spell governs; Bear passive 17208 adds +5% Physical). D-9 / Q-pr-e2a-1: 504684 AttributesEx5 0x200 EXTRA_INITIAL_PERIOD delivers 8 ticks (live coa-history 648/648 immediate + 109/115 full-duration 8-tick casts vs the DBC 7-tick formula 7966); owner decision OD-19 A (2026-11-29, Primalist ADR 0019) streams the 8-tick formula ${(($504684d*1000/$504684t1)+1)*(...)}, so owner AP 126 + 20000 = 20126 -> tick int((78 + 0.05*20126) * 1.05) = 1138 -> 8*1138 = 9104 ([9070, 9138]) proves the claim. Level-60 pet with settle_ms 3500 (61017) and 33143 snapshotted at apply on dummy; uncast control reads 0. Reference search 2026-11-27: checked ~/CoaServer/reference snapshots (bindmysoul/talents.normalized.json, ascension-data/extracted/advancement.tsv, coabuildhub/spells_master_index.json) and ~/Projects/coa-log-history/coa-history (186 indexed logs, positive controls 574302 62 casts, 502732 515 casts, 706494 682 casts, 704098 1657 ticks); installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
+      "observe_source": "Owner AP scaling arm for Primal Shred 504684 (AscensionPrimalistTalents.cpp:251,345-349,366 adds 0.05 * owner AP per tick; note Spell.dbc 504684 AuraTT writes $AP*0.08 while cast spell 502732 Description and C++ use $AP*0.05 \u2014 G-7 cast spell governs; Bear passive 17208 adds +5% Physical). D-9 / Q-pr-e2a-1: 504684 AttributesEx5 0x200 EXTRA_INITIAL_PERIOD delivers 8 ticks (live coa-history 648/648 immediate + 109/115 full-duration 8-tick casts vs the DBC 7-tick formula 7966); owner decision OD-19 A (2026-11-29, Primalist ADR 0019) streams the 8-tick formula ${(($504684d*1000/$504684t1)+1)*(...)}, so owner AP 126 + 20000 = 20126 -> tick int((78 + 0.05*20126) * 1.05) = 1138 -> 8*1138 = 9104 ([9070, 9138]) proves the claim. Level-60 pet with settle_ms 3500 (61017) and 33143 snapshotted at apply on dummy; uncast control reads 0. Reference search 2026-11-27: checked ~/CoaServer/reference snapshots (bindmysoul/talents.normalized.json, ascension-data/extracted/advancement.tsv, coabuildhub/spells_master_index.json) and ~/Projects/coa-log-history/coa-history (186 indexed logs, positive controls 574302 62 casts, 502732 515 casts, 706494 682 casts, 704098 1657 ticks); installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
     },
     {
       "spell": 502732,
@@ -46286,10 +46302,10 @@
     },
     {
       "spell": 707367,
-      "name": "Spiritual Frenzy (Primal Shred empowers pet auto attacks to cleave up to 4 enemies)",
+      "name": "Spiritual Frenzy (Primal Shred empowers pet auto attacks to strike 3 enemies with 707370)",
       "kind": "metric_delta",
-      "variant": "cleave_4_enemies",
-      "label_suffix": "cleave_4_enemies",
+      "variant": "strike_3_enemies",
+      "label_suffix": "strike_3_enemies",
       "quote": "Casting Primal Shred now empowers your pet, causing its auto attacks to strike up to $707369s1 nearby enemies for $707369d.",
       "trigger_spell": 502732,
       "gate_spell": 707367,
@@ -46330,24 +46346,27 @@
             "actors": [
               "caster"
             ],
-            "metric": "pet_melee_hits",
-            "fields": {},
-            "before_expected": 1,
-            "expected": 5,
+            "metric": "spell_damage_count",
+            "fields": {
+              "spell": 707370,
+              "pet": true
+            },
+            "before_expected": 0,
+            "expected": 3,
             "tolerance": 0,
-            "source": "1 primary melee hit in control + 4 hits (1 primary + 3 cleave out of 5 extra enemies) in treatment = 5 cumulative."
+            "source": "No 707370 in control; the one damaging treatment swing makes the pet cast 707370 on its victim and the 2 nearest of 5 extra enemies (707370 MaxAffectedTargets 3) = 3 cumulative."
           }
         ]
       },
       "metric": "pet_melee_swings",
       "fields": {},
       "before_expected": 1,
-      "expected": 5,
+      "expected": 2,
       "tolerance": 0,
       "wait_ms": 200,
       "expire_ms": 3000,
       "void_on_cast_failure": true,
-      "observe_source": "$707369s1 = 4 (Spell.dbc 707367 passive proc on 502732 Primal Shred -> 707368 FORCE_CAST -> 707369 on pet BasePoints 3 + DieSides 1 = 4; rev_1789946749806723800.sql; AscensionPrimalistSpiritualFrenzy.cpp:67-100 Cleave strikes clamp(4 - 1, 0, 3) = 3 additional melee-range enemies via AttackerStateUpdate). Spawns 6 dummies in melee range (2.0..2.5 yd) and runs pet_attack_ms 1500 (< 2000 ms Grizzled Black Bear BaseAttackTime -> exactly 1 primary swing per phase; expire_ms 3000 resets swing timer). Before learning 707367: casting 502732 grants 0 stacks of 707369 and pet deals 1 melee swing/hit. After learning 707367: casting 502732 grants 707369 (1) and 1 primary swing cleaves 3 of 5 extra dummies -> +4 swings/hits (cumulative 1 -> 5, tol 0, excluding +1 un-cleaved and +6 uncapped). coa-history 707369: 244 applied / 282 refreshed across 7 logs; bindmysoul and coabuildhub 707367 match verbatim. Reference search 2026-11-27: checked ~/CoaServer/reference snapshots (bindmysoul/talents.normalized.json, ascension-data/extracted/advancement.tsv, coabuildhub/spells_master_index.json) and ~/Projects/coa-log-history/coa-history (186 indexed logs, positive controls 574302 62 casts, 502732 515 casts, 706494 682 casts, 704098 1657 ticks); installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
+      "observe_source": "Owner ruling, 2026-12-14: Spiritual Frenzy's extra hits are the pet spell 707370, as on live. Live logs (coa-history 707370: 8,053 SPELL_DAMAGE and 10 SPELL_MISSED events, all from the pet, crits included) show 1 to 3 707370 hits per damaging pet swing, usually including the swing's victim, never more than 3. Spell.dbc 707370: SPELL_EFFECT_SCHOOL_DAMAGE, BasePoints 0, DieSides 0, DmgClass 2 melee, SchoolMask 1, TARGET_UNIT_TARGET_ENEMY, MaxAffectedTargets 3, no spell_bonus_data row. AscensionPrimalistSpiritualFrenzy.cpp Strike: each damaging pet auto attack under 707369 casts 707370 with the swing's damage before armor, times the swing's critical multiplier when it crit, as base points (ADR 0028 amendment) on the victim and the nearest other melee-range enemies up to MaxAffectedTargets. Spawns 6 dummies in melee range (2.0..2.5 yd) and runs pet_attack_ms 1500 (< 2000 ms Grizzled Black Bear BaseAttackTime -> exactly 1 primary swing per phase; expire_ms 3000 resets swing timer). Before learning 707367: casting 502732 grants 0 stacks of 707369, the pet swings once and casts no 707370. After learning 707367: casting 502732 grants 707369 (1); the one swing adds 1 swing (cumulative 1 -> 2, no extra melee swing) and 3 707370 hits (0 -> 3, tol 0, excluding 4 and the old re-swing's 0). $707369s1 is 4 (BasePoints 3 + DieSides 1); the 3-hit cap follows live and 707370 MaxAffectedTargets. bindmysoul and coabuildhub 707367 match verbatim; installed /srv/coa/server-data/dbc Spell.dbc and pending_db_world govern."
     },
     {
       "spell": 707367,
@@ -54535,6 +54554,11 @@
       "spell": 574306,
       "name": "Animal Spirit Visual Aura",
       "reason": "Internal passive visual overlay taught by 92148 (AscensionTaughtAbilityData.h:42); Spell.dbc has empty Description[enUS] and ToolTip[enUS], zero-magnitude summon auras (Eff[0] aura 34 bp=-1/ds=1, Eff[1] aura 286 bp=-1/ds=1; AscensionPrimalistSpiritBeast.cpp:50-57,169-182), 0 combat-log events, and no kit entry; no tooltip claim to conform."
+    },
+    {
+      "spell": 818049,
+      "name": "Descension Aura: Strength to parry conversion",
+      "reason": "Hidden helper passive granted by owner ruling 2026-12-14 (#12570, Primalist ADR 0025): AscensionLiveBaselineData.h {31, 0, 818049} only, no ClassSpells, trainer or CharacterAdvancement row. Spell.dbc Attributes 0x1D0 (IS_ABILITY, PASSIVE, DO_NOT_DISPLAY, DO_NOT_LOG), empty Description[enUS] and ToolTip[enUS], so no tooltip claim to conform. Its one effect is aura 220 SPELL_AURA_MOD_RATING_FROM_STAT, MiscValue 8 (CR_PARRY), MiscValueB 0 (Strength), corrected from 20% to 25% by AscensionPrimalistStrengthParry.cpp; scenario primalist-strength-parry-12570 measures it (+100 Strength -> +25 parry rating)."
     }
   ],
   "weapon_sets": {

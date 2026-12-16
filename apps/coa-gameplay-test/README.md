@@ -632,7 +632,7 @@ assert stable maximums and final levels when testing damage coefficients.
 | `group` | `actor`, `target`, optional `loot_method` (0-4) and `master_looter` (a player id, read with `loot_method`) and `raid` (boolean): fixture party; creates the actor's group if needed, adds an ungrouped player and sets the loot method and master looter; `raid: true` then makes the group a raid. |
 | `guild` | Player `actor` (the leader, without a guild), `members` (other player ids), optional `name` (1-24 letters, default `Chatlogguild`): fixture guild with the actor as guild master and the members at the lowest rank; deleted when the case ends. |
 | `loot_roll` | Player `actor`, `item`, `vote` (0 pass, 1 need, 2 greed, 3 disenchant): native `CMSG_LOOT_ROLL` on the group's pending roll for that item (or a level-scaled copy) in which the actor takes part. |
-| `start_group_loot` | Player `actor`, dead fixture creature `target`, `item`: seeds the corpse loot with `item` and starts a `Group::GroupLoot` roll for the actor's party. |
+| `start_group_loot` | Player `actor`, dead fixture creature `target`, `item`, optional `money` (copper, default 0): seeds the corpse loot with `item` and `money`, marks the corpse lootable and starts a `Group::GroupLoot` roll for the actor's party. |
 | `master_loot_give` | Player `actor` as master looter, `item`, `target` (a player id): native `CMSG_LOOT_MASTER_GIVE` of that item from the actor's open loot to the target. |
 | `send_mail` | Player `actor`, `target` (another player id): the actor mails the target a plain player letter, committed to the database at once. |
 | `add_at_login_flag` | Player `actor`, `AtLoginFlags` value `id`: adds that flag to the player and to the stored character at once, as a pending customize or reset would. |
@@ -751,7 +751,8 @@ and `cast_charm` accept both as well.
 (a player id) it sends it at that player's creature instead. A creature actor's cast always names the owning player as
 `target_owner` (test-only, ADR 0530 and 1656).
 
-Metrics: `health`, `max_health`, `creature_type`, `power`, `max_power`, `alive`, `map_id`, `combat`, `casting`,
+Metrics: `health`, `max_health`, `creature_type`, `power`, `max_power`, `alive`,
+`lootable` (the creature's `UNIT_DYNFLAG_LOOTABLE`), `map_id`, `combat`, `casting`,
 `level`, `quest_objective_count` (needs `quest`, optional `index`), `knows_spell`, `spell_rank` (the spell's rank in its chain, 1 when unranked), `first_rank_spell` (the first rank of its chain, itself when unranked), `has_talent`, `talent_points`, `active_talent_spec`,
 `cooldown_ms`, `spell_cooldown_packet_ms`, `item_loot_releases`, `item_count`, `carried_item_count`, `bank_bag_slots`, `guild_bank_tabs`, `aura`, `aura_stacks`, `aura_charges`,
 `aura_seen_icons`, `aura_seen_count`, `aura_seen_group_icons`,
@@ -769,6 +770,9 @@ effect that picks one of several auras at random),
 `equipped_item` takes `slot` (0..18) and reads that equipment slot's item entry, or zero when empty.
 `visible_item` takes the same `slot` and reads the item entry other clients are told to draw there
 (`PLAYER_VISIBLE_ITEM`), which differs from `equipped_item` when a transmog or form hides or replaces it.
+`equip_result` takes `item` (a carried item) and `slot` and reads `Player::CanEquipItem` for that slot: 0
+(`EQUIP_ERR_OK`) when it could be equipped, the `InventoryResult` refusal code otherwise, for example 8
+(`EQUIP_ERR_NO_REQUIRED_PROFICIENCY`).
 `free_inventory_slots` is how many bag slots the player could still fill, so `fill_bags` plus
 `free_inventory_slots` `equals: 0` is how a scenario states "the bags are full". `mail_count` is the
 number of mails the player holds and `mail_item_count` the items inside them, which is how a reward
@@ -929,6 +933,7 @@ and `pet_melee_damage` read the melee combat packets the player actor received f
 `entry` from every creature of that entry: all swings, critical hits, glancing blows, the count and summed damage
 of the remaining hits that dealt damage, and the summed damage of every swing. `pet_melee_hits` counts the swings
 that hit (critical, glancing and plain), the swings the damage of `pet_melee_damage` came from.
+`pet_melee_crit_damage` sums the damage of the critical hits alone.
 `pet_melee_blocked` counts the damaging swings the victim blocked (`HITINFO_BLOCK`), which `pet_melee_plain_count`
 also counts. Snapshot them around
 a fight;
@@ -1134,7 +1139,8 @@ returns the highest per-item level that native item scaling stored for such an i
 `creature_loot_quality_rate` requires `entry` (a creature loot id), fills that template `rolls` times (default 10000)
 for the actor and reports the percentage of fills holding an item of at least `quality` (default 3, rare).
 `item_loot_item_rate` requires `entry` (an item loot id, the container's item entry) and `item`, fills that template
-10000 times for the actor and reports the percentage of fills holding `item`.
+10000 times for the actor and reports the percentage of fills holding `item`; `items` instead of `item` counts fills
+holding any of the listed items.
 `creature_loot_item_rate` requires `entry` (a creature loot id) and `item`, fills that template `rolls` times
 (default 10000) for the actor and reports the percentage of fills holding `item`.
 `fishing_loot_item_rate` requires `entry` (a fishing loot area or zone id) and `item`, fills that template `rolls` times
@@ -1290,7 +1296,7 @@ charmer holds the player (`Unit::IsCharmed`), else 0.
 `private_instance` checks membership in a scripted private map such as Manastorm.
 `dynamic_object` checks for the player's ground effect with the specified `spell`.
 `dynamic_object_count` counts the player's live ground effects with that `spell`, so overlapping casts can be
-told apart.
+told apart; with `caster` (a scenario unit) it counts that unit's ground effects within the player's grid instead.
 `dynamic_object_duration_ms` measures its remaining duration, or zero when absent.
 `dynamic_object_height` reads how far, in yards, the player's oldest ground effect with that `spell` sits above
 the map's top terrain/collision height at its X/Y; it fails when no such ground effect exists.

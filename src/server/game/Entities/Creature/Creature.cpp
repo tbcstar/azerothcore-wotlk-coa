@@ -17,6 +17,7 @@
 
 #include "Creature.h"
 #include "AscensionBattlegroundCombat.h"
+#include "AscensionDreamwayExit.h"
 #include "DungeonHealth.h"
 #include "BattlegroundMgr.h"
 #include "CellImpl.h"
@@ -2216,6 +2217,9 @@ bool Creature::CanStartAttack(Unit const* who, bool force) const
         if (!_IsTargetAcceptable(who))
             return false;
 
+        if (AscensionDreamwayExit::IgnoredByMonster(this, who))
+            return false;
+
         // Totems never pull proximity aggro; they are only attacked in response
         // to threat they generate themselves (e.g. Searing Totem)
         if (who->IsTotem())
@@ -3066,6 +3070,10 @@ bool Creature::CanCreatureAttack(Unit const* victim, bool skipDistCheck) const
 
 bool Creature::IsWithinLeashArea() const
 {
+    if (IsAIEnabled)
+        if (float const own = AI()->GetLeashRadius())
+            return IsInDist2d(&m_homePosition, own);
+
     float dist = sWorld->getFloatConfig(CONFIG_CREATURE_LEASH_RADIUS);
     if (!dist)
         return true;

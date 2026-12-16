@@ -35,6 +35,7 @@
 #include "M2Stores.h"
 #include "MapMgr.h"
 #include "MapCollisionData.h"
+#include "MMapQueryFilter.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "PoolMgr.h"
@@ -836,7 +837,7 @@ public:
     // written to the server log as well as the console: the operator's transcript is not the proof, the log line with its scan id is.
     static bool HandleDebugNavProbeCommand(ChatHandler* handler, float x, float y, float z, Optional<uint32> mapId,
         Optional<float> stepX, Optional<float> stepY, Optional<float> stepZ, Optional<uint32> count, Optional<float> fromX,
-        Optional<float> fromY, Optional<float> fromZ)
+        Optional<float> fromY, Optional<float> fromZ, Optional<uint32> filterModule)
     {
         Player* player = handler->GetPlayer();
         Map* map = player ? player->GetMap() : nullptr;
@@ -876,7 +877,13 @@ public:
             return true;
         }
 
+        // filterModule=1 switches to the same filter the bots walk with, so "reachable for the probe but not for the bots" can be shown directly:
+        // that filter admits ground only and excludes steep ground, and the whole point of this command is to expose the difference.
         dtQueryFilter filter;
+        bool const useModuleFilter = filterModule && *filterModule != 0;
+        if (useModuleFilter)
+            MMapQueryFilter::Configure(filter, false);
+
         float const extents[3] = { 5.0f, 20.0f, 5.0f };
         uint32 const points = count ? std::min<uint32>(*count, 64u) : 1;
         float const step[3] = { stepY ? *stepY : 0.0f, stepZ ? *stepZ : 0.0f, stepX ? *stepX : 0.0f };
@@ -940,6 +947,14 @@ public:
             float const gapY = goalPt[0] - py;
             float const gapZ = goalPt[1] - pz;
             float const gap = std::sqrt(gapX * gapX + gapY * gapY + gapZ * gapZ);
+            uint32 area = 0;
+            if (dtNavMesh const* nav = map->GetMapCollisionData().GetMMapData().GetNavMesh())
+            {
+                dtMeshTile const* tile = nullptr;
+                dtPoly const* poly = nullptr;
+                if (dtStatusSucceed(nav->getTileAndPolyByRef(goalRef, &tile, &poly)) && poly)
+                    area = poly->getArea();
+            }
 
             dtPolyRef pathStart = startRef;
             float pathStartPt[3] = { startPt[0], startPt[1], startPt[2] };
@@ -957,13 +972,13 @@ public:
             bool const reachesGoal = polyCount > 0 && polys[polyCount - 1] == goalRef;
 
             handler->PSendSysMessage(
-                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} path 0x{:x} polys {} reachesGoal {}",
+                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} area 0x{:x} filter {} path 0x{:x} polys {} reachesGoal {}",
                 map->GetId(), x, y, z, points, i + 1, points, px, py, pz, goalPt[2], goalPt[0], goalPt[1], gap,
-                uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+                area, useModuleFilter ? "module" : "bare", uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
             LOG_INFO("server.worldserver",
-                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} path 0x{:x} polys {} reachesGoal {}",
+                "navprobe scan-line map{} x{:.0f} y{:.0f} z{:.0f} n{} pt {}/{} at ({:.1f} {:.1f} {:.1f}): poly ({:.1f} {:.1f} {:.1f}) gap {:.1f} area 0x{:x} filter {} path 0x{:x} polys {} reachesGoal {}",
                 map->GetId(), x, y, z, points, i + 1, points, px, py, pz, goalPt[2], goalPt[0], goalPt[1], gap,
-                uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
+                area, useModuleFilter ? "module" : "bare", uint32(pathStatus), polyCount, reachesGoal ? 1 : 0);
             handler->PSendSysMessage(
                 "navprobe path-summary start ({:.1f} {:.1f} {:.1f}) goal ({:.1f} {:.1f} {:.1f}) status 0x{:x} polys {} reachesGoal {}",
                 startRef ? startX : px, startRef ? startY : py, startRef ? startZ : pz, px, py, pz, uint32(pathStatus), polyCount,

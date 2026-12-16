@@ -1138,8 +1138,8 @@ Ascension.PrestigiousCache.TbcStages = 0
 #                     每个阶段也会解锁其之前的阶段：
 #                     0 - 仅普通地下城
 #                     1 - 英雄地下城
-#                     2 - 史诗地下城
-#                     3 - 祖尔格拉布和世界首领塞蒂斯（地图 880）
+#                     2 - 史诗地下城，以及世界首领塞蒂斯（地图 880）和艾索雷苟斯（地图 881）
+#                     3 - 祖尔格拉布
 #                     4 - 熔火之心和世界首领科里姆·雪墓（地图 889）
 #                     5 - 奥妮克希亚的巢穴
 #                     6 - 黑翼之巢
@@ -1148,7 +1148,7 @@ Ascension.PrestigiousCache.TbcStages = 0
 #                     高于该阶段的团本或地下城难度将关闭：
 #                     进入时会显示“副本已关闭”，在其中登录的角色会被移出。
 #                     游戏管理员仍可进入；其他地图不受影响。
-#              		  客户端仅在英雄和史诗难度发布后才会列出它们。
+#                     客户端仅在英雄和史诗难度发布后才会列出它们。
 #                     公告板宝箱遵循相同阶段：只有已发布的宝箱才能获得，
 #                     通用公告板宝箱会解析为已发布的层级。
 #                     高风险内容（Bloodforged 团本装备、鸦巢宝箱）不遵循此值；
@@ -1156,7 +1156,8 @@ Ascension.PrestigiousCache.TbcStages = 0
 #                     通过 .reload config 应用；客户端的难度列表在下次登录时更新。
 #                     .raidphase set <0-8> 会在 characters 数据库中覆盖此值，
 #                     直到 .raidphase clear；.raidphase 显示当前阶段。
-#        本服：4 = 已发布英雄与史诗地下城、祖尔格拉布，并开放熔火之心与科里姆·雪墓（地图 889）。
+#        本服：4 = 已发布英雄与史诗地下城（含世界首领塞蒂斯、艾索雷苟斯）、祖尔格拉布，
+#        并开放熔火之心与科里姆·雪墓（地图 889）。
 #        与它对齐的旁路键：Ascension.PrestigiousCache.ReleaseStage = 1（尊崇宝箱第 1 档）、
 #        Ascension.PvPVendors.ReleaseStage = 1（第一阶段商人）、HighRisk.ReleaseStage = 0。
 #        后续抬档只改这一行并 .reload config；若曾用 .raidphase set 覆盖过，
@@ -1626,7 +1627,7 @@ CoA.StarterGuild.Welcome = 1
 CoA.StarterGuild.MigrateExisting = 1
 
 # 冬幕节世界首领「恐怖的格林奇」降临在冬泉谷。
-# Enable：1 = 冬幕节（游戏事件 2）进行期间每隔 IntervalHours 小时让格林奇降临一次。
+# Enable：1 = 冬幕节（游戏事件 2）进行期间让格林奇留在冬泉谷；冬幕节结束后，若他不在战斗中就会飞走。
 # GM 随时可以用 .greench start 让他出现。
 CoA.WinterVeilGreench.Enable = 1
 # BaseHealth：玩家人数不超过 MinPlayers 时格林奇的生命值。
@@ -1635,13 +1636,11 @@ CoA.WinterVeilGreench.BaseHealth = 18001088
 CoA.WinterVeilGreench.HealthPerExtraPlayer = 1080065
 # MinPlayers：战斗按至少这么多名玩家调校，且不会按更少的玩家缩放。
 CoA.WinterVeilGreench.MinPlayers = 10
-# WarningMinutes：降临前多少分钟发出全服公告。
+# WarningMinutes：格林奇被击败后、再次降临前多少分钟发出全服公告。
 CoA.WinterVeilGreench.WarningMinutes = 20
-# IntervalHours：两次降临之间的小时数，从服务器时间午夜起算（3 = 00:00、03:00、06:00……）。必须能整除 24
-#（1、2、3、4、6、8、12 或 24）；其他值回退为 3。
-CoA.WinterVeilGreench.IntervalHours = 3
-# DespawnMinutes：格林奇等待开战多少分钟后离开。
-CoA.WinterVeilGreench.DespawnMinutes = 60
+# RespawnMinutes：格林奇被击败或使用 .greench despawn 移除后，多少分钟再次降临。
+# 击败时间会跨重启保留。
+CoA.WinterVeilGreench.RespawnMinutes = 60
 # Arena：格林奇降临的位置，格式为 "地图 x y z 朝向"（冬泉谷，凯尔希利湖）。
 CoA.WinterVeilGreench.Arena = "1 6514.18 -3990.95 658.42 1.38"
 # GreatfatherWinter：冬天爷爷在竞技场地图上的站立位置，格式为 "x y z 朝向"。

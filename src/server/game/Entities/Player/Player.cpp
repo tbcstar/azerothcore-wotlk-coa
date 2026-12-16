@@ -14665,6 +14665,7 @@ void Player::SetTemporarySpellReplacement(uint32 original, uint32 replacement, b
         m_temporarySpellReplacements.erase(original);
         m_temporarySpellReplacementKeepsCast.erase(original);
         m_temporarySpellReplacementServerOnly.erase(original);
+        m_temporarySpellReplacementCastAs.erase(original);
         replacement = original;
     }
     else
@@ -14672,6 +14673,7 @@ void Player::SetTemporarySpellReplacement(uint32 original, uint32 replacement, b
         if (!HasActiveSpell(original) || !HasActiveSpell(replacement))
             return;
         m_temporarySpellReplacementServerOnly.erase(original);
+        m_temporarySpellReplacementCastAs.erase(original);
         m_temporarySpellReplacements[original] = replacement;
         m_temporarySpellReplacementOrigins[replacement] = original;
         if (redirect)
@@ -14750,6 +14752,7 @@ void Player::SetTemporarySpellReplacements(std::vector<TemporarySpellReplacement
         {
             m_temporarySpellReplacements.erase(c.Original);
             m_temporarySpellReplacementKeepsCast.erase(c.Original);
+            m_temporarySpellReplacementCastAs.erase(c.Original);
             m_temporarySpellReplacementServerOnly.erase(c.Original);
             continue;
         }
@@ -14770,6 +14773,11 @@ void Player::SetTemporarySpellReplacements(std::vector<TemporarySpellReplacement
             m_temporarySpellReplacementKeepsCast.erase(c.Original);
         else
             m_temporarySpellReplacementKeepsCast[c.Original] = 1;
+
+        if (c.CastAs)
+            m_temporarySpellReplacementCastAs[c.Original] = c.CastAs;
+        else
+            m_temporarySpellReplacementCastAs.erase(c.Original);
     }
 
     if (!IsInWorld())
@@ -14884,9 +14892,16 @@ uint32 Player::GetTemporarySpellReplacement(uint32 original) const
 
 uint32 Player::GetCastReplacement(uint32 original) const
 {
+    uint32 const replacement = GetTemporarySpellReplacement(original);
+    if (replacement != original)
+    {
+        auto const castAs = m_temporarySpellReplacementCastAs.find(original);
+        if (castAs != m_temporarySpellReplacementCastAs.end() && HasActiveSpell(castAs->second))
+            return castAs->second;
+    }
     if (m_temporarySpellReplacementKeepsCast.count(original))
         return original;
-    return GetTemporarySpellReplacement(original);
+    return replacement;
 }
 
 bool Player::IsTemporarySpellReplacementStandIn(uint32 spellId) const

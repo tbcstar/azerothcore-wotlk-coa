@@ -1860,6 +1860,7 @@ void SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans);
         uint32 Replacement = 0;
         bool Redirect = true;
         bool ClientSwap = true;
+        uint32 CastAs = 0;
     };
 
     // Transient action replacements; never written to character spell ownership.
@@ -1868,7 +1869,8 @@ void SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans);
     [[nodiscard]] uint32 GetTemporarySpellReplacement(uint32 original) const;
     [[nodiscard]] uint32 GetClientShownSupersededSpell(uint32 superseded) const;
     // Replacement the server casts in place of a client request. Aliases published with `redirect = false`
-    // keep the client-side swap but leave a request for the original spell alone (#6972).
+    // keep the client-side swap but leave a request for the original spell alone (#6972); a batch entry with
+    // `CastAs` casts that spell instead while its replacement stands (#15697).
     [[nodiscard]] uint32 GetCastReplacement(uint32 original) const;
     [[nodiscard]] uint32 GetSavedActionButtonSpell(uint32 action);
     [[nodiscard]] bool IsTemporarySpellReplacementStandIn(uint32 spellId) const;
@@ -3146,6 +3148,7 @@ protected:
     std::map<uint32, uint32> m_temporarySpellReplacements;
     std::map<uint32, uint32> m_temporarySpellReplacementOrigins;
     std::map<uint32, uint8> m_temporarySpellReplacementKeepsCast; // aliases whose cast stays the original
+    std::map<uint32, uint32> m_temporarySpellReplacementCastAs; // aliases whose cast becomes another spell
     std::unordered_set<uint32> m_temporarySpellReplacementServerOnly; // server map only, not client spellbook
     PlayerTalentMap m_talents;
     uint32 m_lastPotionId;                              // last used health/mana potion in combat, that block next potion use

@@ -627,7 +627,15 @@ namespace lfg
             return;
 
         if (!sScriptMgr->OnPlayerCanJoinLfg(player, roles, dungeons, comment))
+        {
+            // A script veto used to be silent both server- and client-side, which made the join button look dead.
+            LOG_INFO("lfg", "JoinLfg [{}] refused by OnPlayerCanJoinLfg (groupOrPlayer {}, lfg state {}, group members {}, roles {}, dungeons {}, comment '{}', reason: script hook returned false)",
+                guid.ToString(), gguid.ToString(), GetStateString(GetState(gguid)), grp ? grp->GetMembersCount() : 1,
+                uint32(roles), dungeons.size(), comment);
+            joinData.result = LFG_JOIN_NOT_MEET_REQS;
+            player->GetSession()->SendLfgJoinResult(joinData);
             return;
+        }
 
         // pussywizard: can't join LFG/LFR while using LFR
         if (GetState(player->GetGUID()) == LFG_STATE_RAIDBROWSER)

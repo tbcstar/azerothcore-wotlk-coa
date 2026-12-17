@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 HEADER = Path(__file__).resolve().parents[2] / "src" / "server" / "shared" / "CoaCustomRacials.h"
-EXPECTED_RACES = {12, 14, 20, 29}
+EXPECTED_RACES = {9, 12, 14, 20, 29}
 
 
 def main():

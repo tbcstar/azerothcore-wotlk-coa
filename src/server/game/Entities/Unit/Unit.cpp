@@ -8349,6 +8349,19 @@ void Unit::SetFaction(uint32 faction)
         ToCreature()->UpdateMoveInLineOfSightState();
 }
 
+// CoA: plain summons owned by a player lack UNIT_FLAG_PLAYER_CONTROLLED, so they follow their owner's raid here.
+static bool OwnersShareCrossFactionRaid(Unit const* unit, Unit const* other)
+{
+    Player const* unitOwner = unit->GetAffectingPlayer();
+    Player const* otherOwner = other->GetAffectingPlayer();
+    if (!unitOwner || !otherOwner || unitOwner == otherOwner
+        || unitOwner->GetTeamId(true) == otherOwner->GetTeamId(true) || !unitOwner->IsInSameRaidWith(otherOwner))
+        return false;
+
+    return !unitOwner->duel || unitOwner->duel->Opponent != otherOwner
+        || unitOwner->duel->State != DUEL_STATE_IN_PROGRESS;
+}
+
 // function based on function Unit::UnitReaction from 13850 client
 ReputationRank Unit::GetReactionTo(Unit const* target, bool checkOriginalFaction /*= false*/) const
 {
@@ -8430,6 +8443,9 @@ ReputationRank Unit::GetReactionTo(Unit const* target, bool checkOriginalFaction
             }
         }
     }
+
+    if (OwnersShareCrossFactionRaid(this, target))
+        return REP_FRIENDLY;
 
     ReputationRank repRank = REP_HATED;
     if (!sScriptMgr->IfNormalReaction(this, target, repRank))
@@ -12468,7 +12484,8 @@ bool Unit::IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell) con
 }
 
 // function based on function Unit::CanAttack from 13850 client
-bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, WorldObject const* obj) const
+bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, WorldObject const* obj,
+    bool ignoreStealth) const
 {
     ASSERT(target);
 
@@ -12492,7 +12509,7 @@ bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, Wo
 
     // can't attack invisible (ignore stealth for aoe spells) also if the area being looked at is from a spell use the dynamic object created instead of the casting unit.
     //Ignore stealth if target is player and unit in combat with same player
-    if ((!bySpell || !bySpell->HasAttribute(SPELL_ATTR6_IGNORE_PHASE_SHIFT)) && (obj ? !obj->CanSeeOrDetect(target, bySpell && bySpell->IsAffectingArea()) : !CanSeeOrDetect(target, (bySpell && bySpell->IsAffectingArea()) || (target->IsPlayer() && target->HasStealthAura() && target->IsInCombat() && IsInCombatWith(target)))))
+    if ((!bySpell || !bySpell->HasAttribute(SPELL_ATTR6_IGNORE_PHASE_SHIFT)) && (obj ? !obj->CanSeeOrDetect(target, ignoreStealth || (bySpell && bySpell->IsAffectingArea())) : !CanSeeOrDetect(target, ignoreStealth || (bySpell && bySpell->IsAffectingArea()) || (target->IsPlayer() && target->HasStealthAura() && target->IsInCombat() && IsInCombatWith(target)))))
         return false;
 
     // can't attack dead
@@ -19072,7 +19089,9 @@ void Unit::PatchValuesUpdate(ByteBuffer& valuesUpdateBuf, BuildValuesCachePosPoi
     // UNIT_FIELD_BYTES_2
     if (posPointers.UnitFieldBytes2Pos >= 0)
     {
-        if ((IsControlledByPlayer() || HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED)) && target != this && sWorld->getBoolConfig(CONFIG_ALLOW_TWO_SIDE_INTERACTION_GROUP) && IsInRaidWith(target))
+        if (target != this && sWorld->getBoolConfig(CONFIG_ALLOW_TWO_SIDE_INTERACTION_GROUP)
+            && (((IsControlledByPlayer() || HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED)) && IsInRaidWith(target))
+                || OwnersShareCrossFactionRaid(this, target)))
         {
             FactionTemplateEntry const* ft1 = GetFactionTemplateEntry();
             FactionTemplateEntry const* ft2 = target->GetFactionTemplateEntry();
@@ -19090,7 +19109,9 @@ void Unit::PatchValuesUpdate(ByteBuffer& valuesUpdateBuf, BuildValuesCachePosPoi
     // UNIT_FIELD_FACTIONTEMPLATE
     if (posPointers.UnitFieldFactionTemplatePos >= 0)
     {
-        if ((IsControlledByPlayer() || HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED)) && target != this && sWorld->getBoolConfig(CONFIG_ALLOW_TWO_SIDE_INTERACTION_GROUP) && IsInRaidWith(target))
+        if (target != this && sWorld->getBoolConfig(CONFIG_ALLOW_TWO_SIDE_INTERACTION_GROUP)
+            && (((IsControlledByPlayer() || HasUnitFlag(UNIT_FLAG_PLAYER_CONTROLLED)) && IsInRaidWith(target))
+                || OwnersShareCrossFactionRaid(this, target)))
         {
             FactionTemplateEntry const* ft1 = GetFactionTemplateEntry();
             FactionTemplateEntry const* ft2 = target->GetFactionTemplateEntry();

@@ -274,6 +274,14 @@ public:
     void MoveAllCreaturesInMoveList();
     void MoveAllGameObjectsInMoveList();
     void MoveAllDynamicObjectsInMoveList();
+    // Reports an object that is in the world but not linked into a grid cell: the state that used
+    // to abort the world process through RemoveFromGrid()'s ASSERT(IsInGrid()) (Object.h:376).
+    // Throttled, so a recurring bad state cannot flood the log.
+    void LogNotInGrid(char const* caller, WorldObject const* obj, bool isInGrid, int32 moveState) const;
+    // Drops every pending cell-move entry for this object. MoveAll*InMoveList() walks these lists
+    // with a raw pointer, so an entry that outlives its object (grid unload deletes the object, the
+    // list is only emptied at the end of a full move pass or in UnloadAll()) is a use after free.
+    void RemoveObjectFromMoveList(WorldObject const* obj);
     void RemoveAllObjectsInRemoveList();
     virtual void RemoveAllPlayers();
 

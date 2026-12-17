@@ -27,6 +27,7 @@
 #include "Language.h"
 #include "Log.h"
 #include "MapInstanced.h"
+#include "MapDiagnostics.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -472,6 +473,20 @@ void MapMgr::Update(uint32 diff)
             Map* map = privateItr->second;
             if (!map->HavePlayers() && map->CanUnload(mapDiff))
             {
+                // The updater may still be running this map on a worker thread; unloading and
+                // deleting it now would pull the objects out from under that update
+                // (RemoveFromGrid() then asserts IsInGrid(), Object.h:376). Retry next tick.
+                if (m_updater.IsUpdateInFlight(*map))
+                {
+                    static std::atomic<long long> lastReportSeconds{0};
+                    if (MapDiagnosticDue(lastReportSeconds))
+                        LOG_ERROR("maps", "Deferred unloading scripted private map {} (instance {}): its update is still running",
+                            map->GetId(), map->GetInstanceId());
+
+                    ++privateItr;
+                    continue;
+                }
+
                 map->UnloadAll();
                 delete map;
                 privateItr = _scriptedPrivateWorldMaps.erase(privateItr);

@@ -28,6 +28,7 @@
 #include "InstanceScript.h"
 #include "IVMapMgr.h"
 #include "LFGMgr.h"
+#include "MapDiagnostics.h"
 #include "MapGrid.h"
 #include "MapInstanced.h"
 #include "Metric.h"
@@ -840,8 +841,21 @@ void Map::RemoveFromMap(T* obj, bool remove)
 {
     obj->RemoveFromWorld();
 
-    obj->RemoveFromGrid();
+    // RemoveFromWorld() only queues the deletion; the object can reach this point without being
+    // linked into a cell, for example when its grid was unloaded underneath it (the grid's
+    // references are invalidated, the object is not) or when it never entered one. RemoveFromGrid()
+    // asserts IsInGrid() (Object.h:376), and that assert aborts the whole world process, so skip
+    // the unlink when there is nothing to unlink and report the state instead.
+    if (obj->IsInGrid())
+    {
+        obj->RemoveFromGrid();
+    }
+    else
+    {
+        LogNotInGrid("Map::RemoveFromMap", obj, false, -1);
+    }
 
+    RemoveObjectFromMoveList(obj);
     obj->ResetMap();
 
     if (remove)
@@ -1041,15 +1055,37 @@ void Map::RemoveDynamicObjectFromMoveList(DynamicObject* dynObj)
         dynObj->_moveState = MAP_OBJECT_CELL_MOVE_INACTIVE;
 }
 
+void Map::RemoveObjectFromMoveList(WorldObject const* obj)
+{
+    auto drop = [obj](auto& list)
+    {
+        for (auto itr = list.begin(); itr != list.end();)
+            itr = (static_cast<WorldObject const*>(*itr) == obj) ? list.erase(itr) : itr + 1;
+    };
+
+    drop(_creaturesToMove);
+    drop(_gameObjectsToMove);
+    drop(_dynamicObjectsToMove);
+}
+
 void Map::MoveAllCreaturesInMoveList()
 {
-    for (std::vector<Creature*>::iterator itr = _creaturesToMove.begin(); itr != _creaturesToMove.end(); ++itr)
+    // Pop entries while consuming them instead of walking an iterator or an index range: AddToGrid()
+    // below can load a grid and relocate the creatures spawned by that load, which pushes into this
+    // very vector (reallocating it and invalidating an iterator), and RemoveFromMap() can erase an
+    // entry while the pass runs. Popping keeps the cursor valid in both cases, and entries appended
+    // during the pass are left for the next update instead of being dropped by a plain clear().
+    std::size_t const count = _creaturesToMove.size();
+    for (std::size_t processed = 0; processed < count && !_creaturesToMove.empty(); ++processed)
     {
-        Creature* c = *itr;
-        if (c->FindMap() != this)
+        Creature* c = _creaturesToMove.front();
+        _creaturesToMove.erase(_creaturesToMove.begin());
+
+        if (!c || c->FindMap() != this)
             continue;
 
-        if (c->_moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
+        MapObjectCellMoveState const moveState = c->_moveState;
+        if (moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
         {
             c->_moveState = MAP_OBJECT_CELL_MOVE_NONE;
             continue;
@@ -1058,6 +1094,15 @@ void Map::MoveAllCreaturesInMoveList()
         c->_moveState = MAP_OBJECT_CELL_MOVE_NONE;
         if (!c->IsInWorld())
             continue;
+
+        // In the world but not linked into a cell: the object was unlinked elsewhere (its grid was
+        // unloaded) or never entered one. RemoveFromGrid() asserts IsInGrid() (Object.h:376) and
+        // AddToGrid() asserts the opposite, so leave it alone and report the state.
+        if (!c->IsInGrid())
+        {
+            LogNotInGrid("Map::MoveAllCreaturesInMoveList", c, false, int32(moveState));
+            continue;
+        }
 
         Cell const& old_cell = c->GetCurrentCell();
         Cell new_cell(c->GetPositionX(), c->GetPositionY());
@@ -1072,18 +1117,23 @@ void Map::MoveAllCreaturesInMoveList()
             EnsureGridLoaded(new_cell);
         AddToGrid(c, new_cell);
     }
-    _creaturesToMove.clear();
 }
 
 void Map::MoveAllGameObjectsInMoveList()
 {
-    for (std::vector<GameObject*>::iterator itr = _gameObjectsToMove.begin(); itr != _gameObjectsToMove.end(); ++itr)
+    // See MoveAllCreaturesInMoveList(): pop while consuming, because AddToGrid() can append to this
+    // very vector and RemoveFromMap() can erase from it during the pass.
+    std::size_t const count = _gameObjectsToMove.size();
+    for (std::size_t processed = 0; processed < count && !_gameObjectsToMove.empty(); ++processed)
     {
-        GameObject* go = *itr;
-        if (go->FindMap() != this)
+        GameObject* go = _gameObjectsToMove.front();
+        _gameObjectsToMove.erase(_gameObjectsToMove.begin());
+
+        if (!go || go->FindMap() != this)
             continue;
 
-        if (go->_moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
+        MapObjectCellMoveState const moveState = go->_moveState;
+        if (moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
         {
             go->_moveState = MAP_OBJECT_CELL_MOVE_NONE;
             continue;
@@ -1092,6 +1142,12 @@ void Map::MoveAllGameObjectsInMoveList()
         go->_moveState = MAP_OBJECT_CELL_MOVE_NONE;
         if (!go->IsInWorld())
             continue;
+
+        if (!go->IsInGrid())
+        {
+            LogNotInGrid("Map::MoveAllGameObjectsInMoveList", go, false, int32(moveState));
+            continue;
+        }
 
         Cell const& old_cell = go->GetCurrentCell();
         Cell new_cell(go->GetPositionX(), go->GetPositionY());
@@ -1107,18 +1163,23 @@ void Map::MoveAllGameObjectsInMoveList()
             EnsureGridLoaded(new_cell);
         AddToGrid(go, new_cell);
     }
-    _gameObjectsToMove.clear();
 }
 
 void Map::MoveAllDynamicObjectsInMoveList()
 {
-    for (std::vector<DynamicObject*>::iterator itr = _dynamicObjectsToMove.begin(); itr != _dynamicObjectsToMove.end(); ++itr)
+    // See MoveAllCreaturesInMoveList(): pop while consuming, because AddToGrid() can append to this
+    // very vector and RemoveFromMap() can erase from it during the pass.
+    std::size_t const count = _dynamicObjectsToMove.size();
+    for (std::size_t processed = 0; processed < count && !_dynamicObjectsToMove.empty(); ++processed)
     {
-        DynamicObject* dynObj = *itr;
-        if (dynObj->FindMap() != this)
+        DynamicObject* dynObj = _dynamicObjectsToMove.front();
+        _dynamicObjectsToMove.erase(_dynamicObjectsToMove.begin());
+
+        if (!dynObj || dynObj->FindMap() != this)
             continue;
 
-        if (dynObj->_moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
+        MapObjectCellMoveState const moveState = dynObj->_moveState;
+        if (moveState != MAP_OBJECT_CELL_MOVE_ACTIVE)
         {
             dynObj->_moveState = MAP_OBJECT_CELL_MOVE_NONE;
             continue;
@@ -1128,6 +1189,12 @@ void Map::MoveAllDynamicObjectsInMoveList()
         if (!dynObj->IsInWorld())
             continue;
 
+        if (!dynObj->IsInGrid())
+        {
+            LogNotInGrid("Map::MoveAllDynamicObjectsInMoveList", dynObj, false, int32(moveState));
+            continue;
+        }
+
         Cell const& old_cell = dynObj->GetCurrentCell();
         Cell new_cell(dynObj->GetPositionX(), dynObj->GetPositionY());
 
@@ -1136,7 +1203,21 @@ void Map::MoveAllDynamicObjectsInMoveList()
             EnsureGridLoaded(new_cell);
         AddToGrid(dynObj, new_cell);
     }
-    _dynamicObjectsToMove.clear();
+}
+
+void Map::LogNotInGrid(char const* caller, WorldObject const* obj, bool isInGrid, int32 moveState) const
+{
+    // A stale entry is re-seen on every update, so report it at most once a minute: one line is
+    // enough to prove the state exists in the field, and a flood would hide it instead.
+    static std::atomic<long long> lastReportSeconds{0};
+    if (!MapDiagnosticDue(lastReportSeconds))
+        return;
+
+    LOG_ERROR("maps",
+        "{}: object {} (type {}, entry {}) on map {} (instance {}) at ({}, {}) is in world but not in a grid "
+        "(IsInWorld={}, IsInGrid={}, move state={}); skipped RemoveFromGrid to avoid ASSERT(IsInGrid).",
+        caller, obj->GetGUID().ToString(), uint32(obj->GetTypeId()), obj->GetEntry(), GetId(), GetInstanceId(),
+        obj->GetPositionX(), obj->GetPositionY(), obj->IsInWorld(), isInGrid, moveState);
 }
 
 bool Map::UnloadGrid(MapGridType& grid)
@@ -1170,6 +1251,7 @@ void Map::UnloadAll()
     // clear all delayed moves, useless anyway do this moves before map unload.
     _creaturesToMove.clear();
     _gameObjectsToMove.clear();
+    _dynamicObjectsToMove.clear();
 
     for (GridRefMgr<MapGridType>::iterator i = GridRefMgr<MapGridType>::begin(); i != GridRefMgr<MapGridType>::end();)
     {

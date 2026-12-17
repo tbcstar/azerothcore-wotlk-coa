@@ -171,6 +171,12 @@ void MapUpdater::map_update_finished(Map const& map)
     _inFlightMaps.erase(&map);
 }
 
+bool MapUpdater::IsUpdateInFlight(Map const& map) const
+{
+    std::lock_guard<std::mutex> guard(_inFlightLock);
+    return _inFlightMaps.find(&map) != _inFlightMaps.end();
+}
+
 void MapUpdater::schedule_map_preload(uint32 mapid)
 {
     schedule_task(new MapPreloadRequest(mapid, *this));

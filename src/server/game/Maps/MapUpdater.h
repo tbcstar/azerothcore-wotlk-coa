@@ -55,6 +55,10 @@ public:
     bool activated();
     void update_finished();
     void map_update_finished(Map const& map);
+    // True while an update scheduled for this map is still queued or running on a worker thread.
+    // The map must not be unloaded or deleted while this is true: the teardown would pull the
+    // objects out from under that update (RemoveFromGrid() then asserts IsInGrid(), Object.h:376).
+    bool IsUpdateInFlight(Map const& map) const;
 
 private:
     void WorkerThread();
@@ -64,7 +68,7 @@ private:
     std::vector<std::thread> _workerThreads;
     std::mutex _lock; // Mutex and condition variable for synchronization
     std::condition_variable _condition;
-    std::mutex _inFlightLock;
+    mutable std::mutex _inFlightLock;
     std::unordered_set<Map const*> _inFlightMaps;
 };
 

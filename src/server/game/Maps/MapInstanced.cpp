@@ -19,6 +19,7 @@
 #include "Battleground.h"
 #include "Group.h"
 #include "InstanceSaveMgr.h"
+#include "MapDiagnostics.h"
 #include "MapMgr.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -54,6 +55,21 @@ void MapInstanced::Update(const uint32 t, const uint32 s_diff, bool /*thread*/)
     {
         if (i->second->CanUnload(t))
         {
+            // The map updater runs maps concurrently, so this instance's own update may still be
+            // running on another worker thread. DestroyInstance() unloads its grids and deletes the
+            // map, which would pull every object out from under that update (the update's
+            // RemoveFromGrid() then asserts IsInGrid(), Object.h:376). Retry on a later rotation.
+            if (sMapMgr->GetMapUpdater()->IsUpdateInFlight(*i->second))
+            {
+                static std::atomic<long long> lastReportSeconds{0};
+                if (MapDiagnosticDue(lastReportSeconds))
+                    LOG_ERROR("maps", "Deferred unloading instance {} of map {}: its update is still running",
+                        i->second->GetInstanceId(), i->second->GetId());
+
+                ++i;
+                continue;
+            }
+
             if (!DestroyInstance(i))                             // iterator incremented
             {
                 //m_unloadTimer

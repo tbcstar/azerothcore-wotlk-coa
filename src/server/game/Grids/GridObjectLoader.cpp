@@ -159,6 +159,7 @@ void GridObjectUnloader::Visit(GridRefMgr<T>& m)
         obj->CleanupsBeforeDelete();
 
         obj->GetMap()->RemoveObjectFromMapUpdateList(obj);
+        obj->GetMap()->RemoveObjectFromMoveList(obj);
 
         ///- object will get delinked from the manager when deleted
         delete obj;

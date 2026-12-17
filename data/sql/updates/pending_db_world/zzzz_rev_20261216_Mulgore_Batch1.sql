@@ -31,9 +31,9 @@ UPDATE `gameobject_template` SET `size` = 1.3 WHERE `entry` = 254521; -- Aloof T
 -- ============================================================
 -- MOVED GAMEOBJECTS (25)
 -- ============================================================
-UPDATE `gameobject` g
+UPDATE `gameobject` `g`
 JOIN (
-            SELECT 6942198 AS guid, -995.9842 AS x, 594.9960 AS y, 85.5003 AS z, 2.7506 AS o, 0.049761 AS r0, 0.772080 AS r1, 0.585041 AS r2, 0.243193 AS r3 -- Wind Control Rod
+            SELECT 6942198 AS `guid`, -995.9842 AS `x`, 594.9960 AS `y`, 85.5003 AS `z`, 2.7506 AS `o`, 0.049761 AS `r0`, 0.772080 AS `r1`, 0.585041 AS `r2`, 0.243193 AS `r3` -- Wind Control Rod
   UNION ALL SELECT 6941785, -1069.6074,   564.7220,  62.9927, 2.3048,  0.346399,  0.124896,  0.876600, 0.309808 -- Withered Crossbow
   UNION ALL SELECT 6941496, -1516.4572,   370.1000,  62.9609, 3.8211, -0.115945,  0.028036, -0.938264, 0.324702 -- Bristleback Staff
   UNION ALL SELECT 6942271, -1710.5000,   198.0000,  16.7188, 4.7434,  0.078796,  0.081278, -0.691588, 0.713366 -- Sunchaser Blade
@@ -58,6 +58,6 @@ JOIN (
   UNION ALL SELECT 6942242,  -753.5307,  -154.1720, -27.2050, 6.2366, -0.711357,  0.022712, -0.010159, 0.702391 -- Steppereaver Hatchet
   UNION ALL SELECT 6942427, -1941.6879,  -342.6464,  -1.4473, 3.6155, -0.003289, -0.014260, -0.971936, 0.234789 -- Windhoof Totem
   UNION ALL SELECT 6941920, -2404.2766,  -324.9251, -12.7995, 2.6970,  0.262915,  0.220658,  0.927580, 0.147582 -- Long Fishing Spear
-) v ON v.guid = g.guid
-SET g.`position_x` = v.x, g.`position_y` = v.y, g.`position_z` = v.z, g.`orientation` = v.o,
-    g.`rotation0` = v.r0, g.`rotation1` = v.r1, g.`rotation2` = v.r2, g.`rotation3` = v.r3;
+) `v` ON `v`.`guid` = `g`.`guid`
+SET `g`.`position_x` = `v`.`x`, `g`.`position_y` = `v`.`y`, `g`.`position_z` = `v`.`z`, `g`.`orientation` = `v`.`o`,
+    `g`.`rotation0` = `v`.`r0`, `g`.`rotation1` = `v`.`r1`, `g`.`rotation2` = `v`.`r2`, `g`.`rotation3` = `v`.`r3`;

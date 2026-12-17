@@ -638,13 +638,13 @@ namespace CoAChallenges
         // Level-scoped: a multi-level challenge must stay activatable at level N
         // once level N-1 is completed (any-level HasCompletion would lock out
         // every level past the first).
-        // Prestige trials may be repeated in a later prestige cycle. The
-        // prestige aura is only present during an active cycle and LEVEL_UP
-        // pins activation to level 1, so a completed trial cannot reopen until
-        // the next prestige. Keep the one-shot lock for every other challenge.
-        bool const repeatablePrestigeTrial = IsTrialChallenge(challengeID) && IsPrestigeChallenge(challengeID);
+        // A fresh prestige cycle starts at level 1 with the prestige aura. Only
+        // in that window may any completed challenge (ordinary, trial or
+        // prestige trial) be taken again; outside it, completed challenges keep
+        // their one-shot lock.
+        bool const freshPrestigeStart = IsPrestiged(player) && player->GetLevel() == 1;
         if (sConfigMgr->GetOption<bool>("CoAChallenges.BlockCompletedReactivate", true)
-            && !repeatablePrestigeTrial
+            && !freshPrestigeStart
             && HasCompletionLevel(guid, challengeID, level))
         {
             LOG_INFO("module.coa_challenges", "Blocked reactivation of completed challenge {} for {}",

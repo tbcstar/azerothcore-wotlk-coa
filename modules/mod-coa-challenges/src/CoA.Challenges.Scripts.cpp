@@ -1612,6 +1612,10 @@ namespace CoAChallenges
             uint32 guid = player->GetGUID().GetCounter();
             trans->Append("DELETE FROM coa_challenge_failure WHERE guid = {}", guid);
             trans->Append("DELETE FROM coa_challenge_failure_snapshot WHERE guid = {}", guid);
+            // A new prestige cycle starts with clean per-cycle activation flags
+            // (LOOTED, LEVELED, OUTSIDE_*): the new level-1 character must not
+            // inherit a previous cycle's loot/interaction taint.
+            trans->Append("DELETE FROM coa_character_condition WHERE guid = {}", guid);
             for (uint32 challengeId : ActiveChallenges(guid))
                 if (IsPrestigeChallenge(challengeId))
                     trans->Append("DELETE FROM coa_character_objective WHERE guid = {} AND challengeId = {}",
@@ -1624,6 +1628,8 @@ namespace CoAChallenges
             {
                 uint32 const guid = player->GetGUID().GetCounter();
                 ClearPermaDeathFailureCache(guid);
+                ResetConditionFlags(guid);
+                UntrackOutsideInteraction(guid);
                 SendFailureList(player);
                 SendCriteriaState(player);
             }

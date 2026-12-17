@@ -599,6 +599,7 @@ bool HasConditionFlag(uint32 guid, char const* flag);
 void ClearConditionFlag(uint32 guid, std::string const& flag);
 void ResetConditionFlags(uint32 guid);
 void ForgetConditionFlags(uint32 guid);
+void UntrackOutsideInteraction(uint32 guid);
 uint32 FreeInventorySlots(Player* player);
 std::vector<ConditionState> EvaluateConditions(Player* player, uint32 challengeID);
 std::vector<ConditionState> EvaluateConditionsFor(Player* player, uint32 challengeID,

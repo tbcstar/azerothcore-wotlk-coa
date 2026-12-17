@@ -579,6 +579,12 @@ void Map::UpdateNonPlayerObjects(uint32 const diff, bool const startPass, bool c
         _AddObjectToUpdateList(obj);
     _pendingAddUpdatableObjectList.clear();
 
+    // Every entry is owed the timespan of the ticks it has not been visited on, this one included.
+    // Accumulate before the early return so a tick that skips the walk still credits its timespan.
+    for (WorldObject* obj : _updatableObjectList)
+        if (UpdatableMapObject* updatable = dynamic_cast<UpdatableMapObject*>(obj))
+            updatable->_pendingUpdateDiff += diff;
+
     // A walk that has not reached every entry yet continues on the following ticks; a new walk
     // only starts on a full tick, so a list that fits the time budget below keeps its previous
     // update cadence.
@@ -597,11 +603,6 @@ void Map::UpdateNonPlayerObjects(uint32 const diff, bool const startPass, bool c
     {
         return simulatedPhases && !(obj->GetPhaseMask() & simulatedPhases);
     };
-
-    // Every entry is owed the timespan of the ticks it has not been visited on, this one included.
-    for (WorldObject* obj : _updatableObjectList)
-        if (UpdatableMapObject* updatable = dynamic_cast<UpdatableMapObject*>(obj))
-            updatable->_pendingUpdateDiff += diff;
 
     uint32 const count = _updatableObjectList.size();
     uint32 visited = 0;

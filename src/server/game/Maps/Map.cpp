@@ -917,12 +917,25 @@ void Map::PlayerRelocation(Player* player, float x, float y, float z, float o)
 
     if (old_cell.DiffGrid(new_cell) || old_cell.DiffCell(new_cell))
     {
-        player->RemoveFromGrid();
+        // Same guard as RemoveFromMap(): RemoveFromGrid() asserts IsInGrid(), and a relocated object
+        // does not always own a cell. Relink only an object that is in the world; AddToMap() links
+        // the others when they re-enter, and AddToGrid() asserts that they are unlinked.
+        if (player->IsInGrid())
+        {
+            player->RemoveFromGrid();
+        }
+        else
+        {
+            LogNotInGrid("Map::PlayerRelocation", player, false, -1);
+        }
 
-        if (old_cell.DiffGrid(new_cell))
-            EnsureGridLoaded(new_cell);
+        if (player->IsInWorld())
+        {
+            if (old_cell.DiffGrid(new_cell))
+                EnsureGridLoaded(new_cell);
 
-        AddToGrid(player, new_cell);
+            AddToGrid(player, new_cell);
+        }
     }
 
     player->Relocate(x, y, z, o);

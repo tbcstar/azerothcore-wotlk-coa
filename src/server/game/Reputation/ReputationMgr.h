@@ -97,6 +97,7 @@ public:                                                 // accessors
     int32 GetReputation(uint32 faction_id) const;
     int32 GetReputation(FactionEntry const* factionEntry) const;
     int32 GetBaseReputation(FactionEntry const* factionEntry) const;
+    uint32 GetReputationRaceMask() const;
 
     ReputationRank GetRank(FactionEntry const* factionEntry) const;
     ReputationRank GetBaseRank(FactionEntry const* factionEntry) const;

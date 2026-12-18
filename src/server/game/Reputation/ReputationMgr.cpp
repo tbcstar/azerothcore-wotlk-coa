@@ -17,6 +17,7 @@
 
 #include "ReputationMgr.h"
 #include "ClassicPlusReputation.h"
+#include "CoACustomRaces.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "ObjectMgr.h"
@@ -94,7 +95,23 @@ int32 ReputationMgr::GetReputation(uint32 faction_id) const
 
 int32 ReputationMgr::GetBaseReputation(FactionEntry const* factionEntry) const
 {
-    return GetBaseReputation(factionEntry, _player->getRaceMask(), _player->getClassMask());
+    return GetBaseReputation(factionEntry, GetReputationRaceMask(), _player->getClassMask());
+}
+
+uint32 ReputationMgr::GetReputationRaceMask() const
+{
+    // A ported CoA race carries only its own alias bit in Player::getRaceMask(), and no Faction.dbc
+    // slot covers that bit, so every mask lookup missed and the client received no visible faction.
+    // Such a race answers with the bits of the stock race it is a variant of (see CoACustomRaces.h);
+    // stock races keep the plain mask.
+    uint8 const race = _player->getRace();
+    if (CoACustomRaces::IsEnabled() && !CoACustomRaces::IsStockRace(race))
+    {
+        if (std::optional<uint32> const borrowed = CoACustomRaces::QuestRaceMask(race))
+            return *borrowed;
+    }
+
+    return _player->getRaceMask();
 }
 
 int8 ReputationMgr::FindBaseReputationIndex(FactionEntry const* factionEntry, uint32 raceMask, uint32 classMask)
@@ -158,7 +175,7 @@ void ReputationMgr::ApplyForceReaction(uint32 faction_id, ReputationRank rank, b
 
 uint32 ReputationMgr::GetDefaultStateFlags(FactionEntry const* factionEntry) const
 {
-    return GetDefaultStateFlags(factionEntry, _player->getRaceMask(), _player->getClassMask());
+    return GetDefaultStateFlags(factionEntry, GetReputationRaceMask(), _player->getClassMask());
 }
 
 uint32 ReputationMgr::GetDefaultStateFlags(FactionEntry const* factionEntry, uint32 raceMask, uint32 classMask)
@@ -488,7 +505,7 @@ void ReputationMgr::SetVisible(FactionTemplateEntry const* factionTemplateEntry)
 
     if (FactionEntry const* factionEntry = sFactionStore.LookupEntry(factionTemplateEntry->faction))
         // Never show factions of the opposing team
-        if (!(factionEntry->BaseRepRaceMask[1] & _player->getRaceMask() && factionEntry->BaseRepValue[1] == Reputation_Bottom))
+        if (!(factionEntry->BaseRepRaceMask[1] & GetReputationRaceMask() && factionEntry->BaseRepValue[1] == Reputation_Bottom))
             SetVisible(factionEntry);
 }
 

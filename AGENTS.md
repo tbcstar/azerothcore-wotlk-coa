@@ -25,6 +25,8 @@ workflow, gameplay scenarios, PR descriptions, the CoA Knowledge MCP and the opt
 
 Read the relevant sections when needed for the work. Do not read every guide or turn examples into extra tasks.
 
+- Off-repository material (client patches, DBC merges, prior evidence under `D:\DSH-source`) →
+  `docs/coa/knowledge-map.md`
 - CMake configuration/build → `.agents/docs/build.md`
 - Distributed config default changes or shipping configs → `.agents/docs/config-defaults.md`
 - Verification setup, stages, selection, outputs and gameplay queue-mode limits → `docs/coa/verification.md`

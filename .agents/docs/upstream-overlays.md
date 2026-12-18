@@ -27,6 +27,11 @@ because upstream can ship again at any time.
 - Database hotfixes override file overlays: `LoadFromDB` merges after the file load, so a stale hotfix row silently
   wins. Align or clean the DB rows in the same change, or the overlay swap does nothing.
 - A config key defined in both a module conf and a core conf drifts with load order. Keep exactly one definition.
+- Rebasing onto an upstream base proves additions, not retention. `ids == upstream ∪ ours` passes while rows that
+  only the shipped overlay carried disappear: a 12-18 rebase silently dropped 555 CoA appearance rows
+  (`VanityCollection.dbc` ids `9584000`–`9593370`, names like 黑色恶念 / 虚掠幼龙) that the live client already
+  served. Diff the ID sets in both directions against the package actually deployed, and compare the CJK character
+  count per table as a cheap second guard.
 
 ## When upstream ships a client package
 
@@ -39,9 +44,11 @@ difference.
 2. **Overlap by name hash.** Probe the overlay's hash table with every upstream member name (same hashing as the
    client: bucket `hash(name, 0) & (hash_count - 1)`, match on `hash(name, 1)` and `hash(name, 2)`). The hits are the
    members upstream owns that the overlay shadows; zero hits means the package cannot collide.
-3. **Rows by ID, not by offset.** For each overlapping DBC compare records by their ID column and skip fields that
-   hold string offsets. Upstream-only IDs are new rows to carry over; changed string fields are upstream fixes to
-   adopt unless the field is one of our translations.
+3. **Rows by ID, not by offset, in both directions.** For each overlapping DBC compare records by their ID column
+   and skip fields that hold string offsets. Upstream-only IDs are new rows to carry over; changed string fields are
+   upstream fixes to adopt unless the field is one of our translations. IDs present only in the overlay's previous
+   build are equally real content: keep them unless upstream proves them dead, and never let a stale staging tree
+   decide the answer.
 4. **Merge, repack, verify, record.** Rebuild the overlay from the staged tree, compare every member byte-for-byte
    against that tree, deploy behind a dated backup, and note in the delivery which tables gained rows and which
    strings changed.

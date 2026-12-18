@@ -28,6 +28,24 @@ because upstream can ship again at any time.
   wins. Align or clean the DB rows in the same change, or the overlay swap does nothing.
 - A config key defined in both a module conf and a core conf drifts with load order. Keep exactly one definition.
 
+## When upstream ships a client package
+
+Run this for every new upstream `patch-*` (client `Data`) before the overlay is promoted. The overlay hides
+whichever members it carries, so an unnoticed upstream change inside one of them is lost content, not a cosmetic
+difference.
+
+1. **Fingerprint first.** Record size, member count and sha256 of the new package and of the copy the overlay was
+   built against. Equal sha256 means nothing to merge; equal size does not.
+2. **Overlap by name hash.** Probe the overlay's hash table with every upstream member name (same hashing as the
+   client: bucket `hash(name, 0) & (hash_count - 1)`, match on `hash(name, 1)` and `hash(name, 2)`). The hits are the
+   members upstream owns that the overlay shadows; zero hits means the package cannot collide.
+3. **Rows by ID, not by offset.** For each overlapping DBC compare records by their ID column and skip fields that
+   hold string offsets. Upstream-only IDs are new rows to carry over; changed string fields are upstream fixes to
+   adopt unless the field is one of our translations.
+4. **Merge, repack, verify, record.** Rebuild the overlay from the staged tree, compare every member byte-for-byte
+   against that tree, deploy behind a dated backup, and note in the delivery which tables gained rows and which
+   strings changed.
+
 ## Every delivery carries
 
 A reconciliation table (total / already matching / modified / still missing), the rebuild script, the manifest and

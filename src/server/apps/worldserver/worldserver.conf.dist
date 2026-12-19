@@ -5412,7 +5412,7 @@ Social.AccountWideFriends = 0
 # 协议见 docs/coa/realid-friends.md。
 # 需要客户端支持 Real ID（Coa64 / Extensions.dll）；默认 0。
 # 需要重启。
-Social.RealIdFriends = 0
+Social.RealIdFriends = 1
 
 ###################################################################################################
 # RELAY SETTINGS——中继服务器设置

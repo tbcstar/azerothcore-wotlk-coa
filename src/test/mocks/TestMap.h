@@ -43,6 +43,7 @@ public:
     void SetMapType(uint32 type) { _fakeMapEntry.map_type = type; }
     void SetIsRaid(bool val) { _fakeMapEntry.map_type = val ? MAP_RAID : MAP_COMMON; }
     void SetIsDungeon(bool val) { _fakeMapEntry.map_type = val ? MAP_INSTANCE : MAP_COMMON; }
+    void SetInstanceId(uint32 id) { i_InstanceId = id; }
 
 private:
     MapEntry _fakeMapEntry;

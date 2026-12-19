@@ -639,3 +639,123 @@ TEST_F(CombatLogCollectorTest, ConcurrentEndAndRestartDoesNotDropOrLeak)
     ASSERT_EQ(cleanEnds.size(), 1u);
     EXPECT_TRUE(cleanEnds[0].kill);
 }
+
+TEST_F(CombatLogCollectorTest, EncounterEventsArePairedAndIdentifyTheirBoss)
+{
+    TestMap* map = GetTestMap();
+    map->SetIsDungeon(true);
+    map->SetInstanceId(7);
+    Config cfg = BaseConfig();
+    cfg.dungeonMinSpawnMode = 0;
+    ApplyConfig(cfg);
+
+    sScriptMgr->OnCreateMap(map);
+    ASSERT_TRUE(map->IsCombatLoggingEnabled());
+
+    sScriptMgr->OnCombatLogEncounterState(map, 10, 1234, "Boss", IN_PROGRESS);
+    sScriptMgr->OnCombatLogEncounterState(map, 10, 1234, "Boss", IN_PROGRESS);
+    sScriptMgr->OnCombatLogEncounterState(map, 99, 0, nullptr, DONE);
+    sScriptMgr->OnCombatLogEncounterState(map, 10, 0, nullptr, DONE);
+    sScriptMgr->OnCombatLogEncounterState(map, 10, 0, nullptr, FAIL);
+    sScriptMgr->OnCombatLogEncounterState(map, 11, 0, "", IN_PROGRESS);
+
+    auto const streams = Streams();
+    ASSERT_EQ(streams.size(), 1u);
+
+    auto const starts = streams[0]->EventsOf<EncounterStartEvent>();
+    ASSERT_EQ(starts.size(), 1u);
+    EXPECT_EQ(starts[0].encounterId, 10u);
+    ASSERT_TRUE(starts[0].entry.has_value());
+    EXPECT_EQ(*starts[0].entry, 1234u);
+    EXPECT_EQ(starts[0].name, "Boss");
+
+    auto const ends = streams[0]->EventsOf<EncounterEndEvent>();
+    ASSERT_EQ(ends.size(), 1u);
+    EXPECT_EQ(ends[0].encounterId, 10u);
+    ASSERT_TRUE(ends[0].entry.has_value());
+    EXPECT_EQ(*ends[0].entry, 1234u);
+    EXPECT_EQ(ends[0].name, "Boss");
+    EXPECT_TRUE(ends[0].kill);
+}
+
+TEST_F(CombatLogCollectorTest, MythicPlusStartUpdatesStreamMeta)
+{
+    TestMap* map = GetTestMap();
+    map->SetIsDungeon(true);
+    map->SetInstanceId(8);
+    Config cfg = BaseConfig();
+    cfg.dungeonMinSpawnMode = 0;
+    ApplyConfig(cfg);
+
+    sScriptMgr->OnCreateMap(map);
+    ASSERT_TRUE(map->IsCombatLoggingEnabled());
+    auto const streams = Streams();
+    ASSERT_EQ(streams.size(), 1u);
+    {
+        auto const metas = streams[0]->EventsOf<MetaEvent>();
+        ASSERT_EQ(metas.size(), 1u);
+        EXPECT_EQ(metas[0].mapId, 0u);
+        EXPECT_EQ(metas[0].instanceId, 8u);
+        EXPECT_EQ(metas[0].kind, InstanceKind::Dungeon);
+        EXPECT_FALSE(metas[0].mythicPlus);
+        EXPECT_FALSE(metas[0].keystoneLevel.has_value());
+    }
+
+    std::string const uid = streams[0]->EventsOf<MetaEvent>()[0].uid;
+    sScriptMgr->OnCombatLogMythicPlusStart(map, 1234, 15, { 10, 20 }, 1800000, 100);
+    {
+        auto const metas = streams[0]->EventsOf<MetaEvent>();
+        ASSERT_EQ(metas.size(), 2u);
+        EXPECT_EQ(metas[1].uid, uid);
+        EXPECT_TRUE(metas[1].mythicPlus);
+        ASSERT_TRUE(metas[1].keystoneLevel.has_value());
+        EXPECT_EQ(*metas[1].keystoneLevel, uint16(15));
+        auto const starts = streams[0]->EventsOf<MythicPlusStartEvent>();
+        ASSERT_EQ(starts.size(), 1u);
+        EXPECT_EQ(starts[0].level, uint16(15));
+        EXPECT_EQ(starts[0].lfgId, 1234u);
+        EXPECT_EQ(starts[0].affixes, (std::vector<uint32>{ 10, 20 }));
+
+        int metaIndex = -1;
+        int startIndex = -1;
+        int metasSeen = 0;
+        {
+            std::lock_guard guard(streams[0]->lock);
+            for (int i = 0; i < static_cast<int>(streams[0]->events.size()); ++i)
+            {
+                if (std::holds_alternative<MetaEvent>(streams[0]->events[i].payload))
+                {
+                    if (++metasSeen == 2)
+                        metaIndex = i;
+                }
+                else if (std::holds_alternative<MythicPlusStartEvent>(streams[0]->events[i].payload) && startIndex < 0)
+                    startIndex = i;
+            }
+        }
+        ASSERT_GE(metaIndex, 0);
+        ASSERT_GE(startIndex, 0);
+        EXPECT_LT(metaIndex, startIndex);
+    }
+
+    sScriptMgr->OnCombatLogMythicPlusStart(map, 1234, 15, { 10, 20 }, 1800000, 100);
+    EXPECT_EQ(streams[0]->EventsOf<MetaEvent>().size(), 2u);
+
+    sScriptMgr->OnCombatLogMythicPlusStart(map, 2345, 20, { 30 }, 2000000, 120);
+    {
+        auto const metas = streams[0]->EventsOf<MetaEvent>();
+        ASSERT_EQ(metas.size(), 3u);
+        EXPECT_TRUE(metas[2].mythicPlus);
+        ASSERT_TRUE(metas[2].keystoneLevel.has_value());
+        EXPECT_EQ(*metas[2].keystoneLevel, uint16(20));
+    }
+
+    sScriptMgr->OnCombatLogMythicPlusEnd(map, true, true, 600000, 100, 100);
+    {
+        auto const metas = streams[0]->EventsOf<MetaEvent>();
+        ASSERT_EQ(metas.size(), 3u);
+        EXPECT_TRUE(metas.back().mythicPlus);
+        ASSERT_TRUE(metas.back().keystoneLevel.has_value());
+        EXPECT_EQ(*metas.back().keystoneLevel, uint16(20));
+        EXPECT_EQ(streams[0]->EventsOf<MythicPlusEndEvent>().size(), 1u);
+    }
+}

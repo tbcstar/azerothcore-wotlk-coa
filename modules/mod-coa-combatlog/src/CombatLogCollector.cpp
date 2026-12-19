@@ -296,6 +296,7 @@ namespace
         bool active = true;
         bool openWorldEncounterOpen = false;
         std::unique_ptr<ICombatLogSink> sink;
+        MetaEvent meta;
         UnitRegistry units;
         std::vector<uint64> bossGuids;
         std::vector<uint64> encounterBossGuids;
@@ -547,6 +548,7 @@ namespace
             state->spawnMode = map->GetSpawnMode();
             state->worldBossMap = meta.kind == InstanceKind::WorldBoss;
             state->sink = std::move(sink);
+            state->meta = meta;
 
             bool inserted = false;
             {
@@ -716,18 +718,20 @@ namespace
                 identity.entry = bossEntry;
                 identity.name = bossName ? std::string(bossName) : CreatureName(bossEntry);
             }
+            else if (bossName)
+                identity.name = bossName;
             else if ((boss = ResolveEngagedBoss(map, encounterId)))
             {
                 identity.entry = boss->GetEntry();
                 identity.name = boss->GetName();
             }
-            else if (bossName)
-                identity.name = bossName;
+            if (!identity.entry && identity.name.empty())
+                return;
 
             std::vector<RosterSnapshot> rosters = BuildMapRosters(map);
             int64 const now = NowMs();
             std::lock_guard guard(state->lock);
-            if (!state->active)
+            if (!state->active || state->encounters.contains(encounterId))
                 return;
             for (RosterSnapshot& roster : rosters)
                 state->ApplyRoster(std::move(roster), now);
@@ -750,18 +754,33 @@ namespace
             std::lock_guard guard(state->lock);
             if (!state->active)
                 return;
-            EncounterIdentity identity;
-            if (auto const itr = state->encounters.find(encounterId); itr != state->encounters.end())
-            {
-                state->SampleUnitStates(map, now, StateSampleIntervalMs());
-                identity = std::move(itr->second);
-                MutatePending(*state, [&](InstanceState& s) { s.encounters.erase(itr); });
-            }
+            auto const itr = state->encounters.find(encounterId);
+            if (itr == state->encounters.end())
+                return;
+            state->SampleUnitStates(map, now, StateSampleIntervalMs());
+            EncounterIdentity identity = std::move(itr->second);
+            MutatePending(*state, [&](InstanceState& s) { s.encounters.erase(itr); });
             if (bossEntry)
                 identity.entry = bossEntry;
             if (bossName && identity.name.empty())
                 identity.name = bossName;
             state->Push(now, EncounterEndEvent{ encounterId, identity.entry, identity.name, kill });
+        }
+
+        void MythicPlusStarted(Map* map, uint16 keystoneLevel)
+        {
+            StatePtr const state = map ? Find(map) : nullptr;
+            if (!state || state->spatialScope)
+                return;
+            int64 const now = NowMs();
+            std::lock_guard guard(state->lock);
+            if (!state->active)
+                return;
+            if (state->meta.mythicPlus && state->meta.keystoneLevel == keystoneLevel)
+                return;
+            state->meta.mythicPlus = true;
+            state->meta.keystoneLevel = keystoneLevel;
+            state->Push(now, MetaEvent{ state->meta });
         }
 
         void StartOpenWorldEncounter(Map* map, uint32 virtualMapId, Creature const* boss, float centerX, float centerY,
@@ -834,6 +853,7 @@ namespace
             state->openWorldBossEntry = boss->GetEntry();
             state->openWorldBossName = boss->GetName();
             state->sink = std::move(sink);
+            state->meta = meta;
 
             bool inserted = false;
             {
@@ -1132,6 +1152,7 @@ namespace
                     previous = std::move(state->sink);
                     previousSignificantEvents = state->significantEvents;
                     state->sink = std::move(sink);
+                    state->meta = meta;
                     state->ForgetUnits();
                     state->roster.clear();
                     MutatePending(*state, [](InstanceState& s)
@@ -1671,9 +1692,11 @@ namespace
         void OnCombatLogMythicPlusStart(Map* map, uint32 lfgId, uint32 level, std::vector<uint32> const& affixes,
             uint32 timeLimitMs, uint32 forcesReq) override
         {
-            MythicPlusStartEvent ev{ lfgId, uint16(std::min<uint32>(level, 0xFFFF)), affixes, timeLimitMs,
-                forcesReq };
-            Collector::Instance().Record(map, { nullptr, nullptr }, RosterCheck::FirstSight,
+            Collector& collector = Collector::Instance();
+            uint16 const keystoneLevel = uint16(std::min<uint32>(level, 0xFFFF));
+            collector.MythicPlusStarted(map, keystoneLevel);
+            MythicPlusStartEvent ev{ lfgId, keystoneLevel, affixes, timeLimitMs, forcesReq };
+            collector.Record(map, { nullptr, nullptr }, RosterCheck::FirstSight,
                 [&](InstanceState& state, int64 now) { state.Push(now, std::move(ev)); });
         }
 

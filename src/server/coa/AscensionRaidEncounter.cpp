@@ -87,13 +87,18 @@ public:
 };
 }
 
-bool CoAIsRaidRulesMap(Map const* map)
+bool CoAIsRaidRulesEntry(MapEntry const* entry)
 {
-    if (!map->IsRaid() || map->IsScriptedPrivateInstance())
+    if (!entry || !entry->IsRaid())
         return false;
 
-    uint32 const mapId = map->GetId();
+    uint32 const mapId = entry->MapID;
     return mapId != MAP_BATTLE_ROYALE && mapId != MAP_HELYA_REVENGE && mapId != MAP_THE_ABYSS;
+}
+
+bool CoAIsRaidRulesMap(Map const* map)
+{
+    return map && !map->IsScriptedPrivateInstance() && CoAIsRaidRulesEntry(map->GetEntry());
 }
 
 bool CoARaidEncounterInProgress(Map const* map)

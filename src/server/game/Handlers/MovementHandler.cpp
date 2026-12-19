@@ -17,6 +17,7 @@
 
 #include "AreaDefines.h"
 #include "ArenaSpectator.h"
+#include "AscensionRaidRules.h"
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
 #include "CellImpl.h"
@@ -234,14 +235,14 @@ void WorldSession::HandleMoveWorldportAck()
     Corpse* corpse = GetPlayer()->GetMap()->GetCorpseByPlayer(GetPlayer()->GetGUID());
     if (corpse && corpse->GetType() != CORPSE_BONES)
     {
-        if (mEntry->IsDungeon())
+        if (mEntry->IsDungeon() && !CoAIsRaidRulesEntry(mEntry))
         {
             GetPlayer()->ResurrectPlayer(0.5f);
             GetPlayer()->SpawnCorpseBones();
         }
     }
 
-    if (!corpse && mEntry->IsDungeon())
+    if (!corpse && mEntry->IsDungeon() && !CoAIsRaidRulesEntry(mEntry))
     {
         // resurrect character upon entering instance when the corpse is not available anymore
         if (GetPlayer()->GetCorpseLocation().GetMapId() == mEntry->MapID)

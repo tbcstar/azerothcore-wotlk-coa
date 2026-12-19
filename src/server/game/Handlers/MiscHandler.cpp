@@ -17,6 +17,7 @@
 
 #include "AccountMgr.h"
 #include "AscensionPresencePrivacy.h"
+#include "AscensionRaidRules.h"
 #include "BattlefieldMgr.h"
 #include "RBAC.h"
 #include "Battleground.h"
@@ -25,6 +26,7 @@
 #include "Chat.h"
 #include "Common.h"
 #include "DBCEnums.h"
+#include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -909,7 +911,8 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPacket& recv_data)
 
             if (reviveAtTrigger) // check if the player is touching the areatrigger leading to the map his corpse is on
             {
-                if (!player->IsAlive() && player->HasCorpse())
+                MapEntry const* targetEntry = sMapStore.LookupEntry(at->target_mapId);
+                if (!player->IsAlive() && player->HasCorpse() && !CoAIsRaidRulesEntry(targetEntry))
                 {
                     if (player->GetCorpseLocation().GetMapId() == at->target_mapId)
                     {

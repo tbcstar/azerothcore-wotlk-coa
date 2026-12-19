@@ -3,9 +3,8 @@
 #ifndef ASCENSION_RAID_ENCOUNTER_H
 #define ASCENSION_RAID_ENCOUNTER_H
 
-class Map;
+#include "AscensionRaidRules.h"
 
-bool CoAIsRaidRulesMap(Map const* map);
 bool CoARaidEncounterInProgress(Map const* map);
 
 #endif

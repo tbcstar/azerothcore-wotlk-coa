@@ -12,7 +12,7 @@
 
 namespace
 {
-uint32 RaceMask(uint8 race) { return CoACustomRaces::QuestRaceMask(race).value_or(CoACustomRaces::QuestRaceBit(race)); }
+uint32 RaceMask(uint8 race) { return CoACustomRaces::QuestRaceBit(race); }
 uint32 ClassMask(uint8 playerClass) { return uint32(1) << (playerClass - 1); }
 
 std::vector<AccountReputation::SiblingStanding> LoadSiblingStandings(Player* player)

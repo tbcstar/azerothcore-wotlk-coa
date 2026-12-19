@@ -22,11 +22,11 @@ char const* RoleName(AscensionSpecLoot::SpecRole role)
     switch (role)
     {
         case AscensionSpecLoot::SpecRole::Tank:
-            return "Tank";
+            return "坦克";
         case AscensionSpecLoot::SpecRole::Healer:
-            return "Healer";
+            return "治疗";
         default:
-            return "Damage";
+            return "伤害";
     }
 }
 
@@ -35,15 +35,15 @@ char const* ArmorName(uint32 subClass)
     switch (subClass)
     {
         case ITEM_SUBCLASS_ARMOR_CLOTH:
-            return "Cloth";
+            return "布甲";
         case ITEM_SUBCLASS_ARMOR_LEATHER:
-            return "Leather";
+            return "皮甲";
         case ITEM_SUBCLASS_ARMOR_MAIL:
-            return "Mail";
+            return "锁甲";
         case ITEM_SUBCLASS_ARMOR_PLATE:
-            return "Plate";
+            return "板甲";
         default:
-            return "any";
+            return "任意";
     }
 }
 
@@ -98,20 +98,21 @@ public:
         std::optional<AscensionSpecLoot::Profile> const profile = AscensionSpecLoot::ActiveProfile(player);
         if (!profile)
         {
-            handler->PSendSysMessage("{}: spec {} has no loot profile, caches use the primary stats.",
+            handler->PSendSysMessage("{}：专精 {} 没有拾取配置，缓存使用主属性。",
                 player->GetName(), specId);
             return true;
         }
 
         auto const& w = profile->Weights;
-        handler->PSendSysMessage("{}: spec {} role {} armor {} weapon styles 0x{:02X} school {}", player->GetName(),
+        handler->PSendSysMessage("{}：专精 {} 职责 {} 护甲 {} 武器类型 0x{:02X} 属性 {}", player->GetName(),
             specId, RoleName(profile->Role), ArmorName(profile->ArmorSubclass), profile->WeaponStyles,
-            profile->UsesSpellPower() ? "Spell Power" : "Attack Power");
-        handler->PSendSysMessage("Str {:.2f} Agi {:.2f} Int {:.2f} Spi {:.2f} Sta {:.2f} | SP {:.2f} AP {:.2f} RAP {:.2f}",
+            profile->UsesSpellPower() ? "法术强度" : "攻击强度");
+        handler->PSendSysMessage("力量 {:.2f} 敏捷 {:.2f} 智力 {:.2f} 精神 {:.2f} 耐力 {:.2f} | 法术强度 {:.2f} 攻击强度 {:.2f} "
+            "远程攻击强度 {:.2f}",
             w[ITEM_MOD_STRENGTH], w[ITEM_MOD_AGILITY], w[ITEM_MOD_INTELLECT], w[ITEM_MOD_SPIRIT], w[ITEM_MOD_STAMINA],
             w[ITEM_MOD_SPELL_POWER], w[ITEM_MOD_ATTACK_POWER], w[ITEM_MOD_RANGED_ATTACK_POWER]);
-        handler->PSendSysMessage("Crit {:.2f} Hit {:.2f} Haste {:.2f} Exp {:.2f} ArP {:.2f} MP5 {:.2f} | Def {:.2f} "
-            "Dodge {:.2f} Parry {:.2f} Block {:.2f} BlockValue {:.2f}",
+        handler->PSendSysMessage("暴击 {:.2f} 命中 {:.2f} 急速 {:.2f} 精准 {:.2f} 护甲穿透 {:.2f} 五秒回蓝 {:.2f} | 防御 {:.2f} "
+            "躲闪 {:.2f} 招架 {:.2f} 格挡 {:.2f} 格挡值 {:.2f}",
             w[ITEM_MOD_CRIT_RATING], w[ITEM_MOD_HIT_RATING], w[ITEM_MOD_HASTE_RATING], w[ITEM_MOD_EXPERTISE_RATING],
             w[ITEM_MOD_ARMOR_PENETRATION_RATING], w[ITEM_MOD_MANA_REGENERATION], w[ITEM_MOD_DEFENSE_SKILL_RATING],
             w[ITEM_MOD_DODGE_RATING], w[ITEM_MOD_PARRY_RATING], w[ITEM_MOD_BLOCK_RATING], w[ITEM_MOD_BLOCK_VALUE]);
@@ -136,7 +137,7 @@ public:
         }
         if (pool.empty())
         {
-            handler->SendSysMessage("No rare or epic gear in the level window.");
+            handler->SendSysMessage("等级区间内没有稀有或史诗装备。");
             return true;
         }
 
@@ -156,17 +157,17 @@ public:
             healer += AscensionSpecLoot::HasHealerStats(stats);
             ++picked[item->ItemId];
             if (item->Class == ITEM_CLASS_WEAPON)
-                ++kinds["weapon"];
+                ++kinds["武器"];
             else if (item->SubClass >= ITEM_SUBCLASS_ARMOR_CLOTH && item->SubClass <= ITEM_SUBCLASS_ARMOR_PLATE &&
                 item->InventoryType != INVTYPE_CLOAK)
                 ++kinds[ArmorName(item->SubClass)];
             else
-                ++kinds["other"];
+                ++kinds["其他"];
         }
 
         auto percent = [count](uint32 value) { return 100.0f * float(value) / float(count); };
-        handler->PSendSysMessage("{} draws from {} rare/epic items (level {}-{}): Spell Power {:.0f}%, tank stats {:.0f}%, "
-            "Spirit/MP5 {:.0f}%", count, pool.size(), level > 5 ? level - 5 : 0, level, percent(spellPower),
+        handler->PSendSysMessage("{} 次抽取来自 {} 件稀有/史诗装备（等级 {}-{}）：法术强度 {:.0f}%，坦克属性 {:.0f}%，"
+            "精神/五秒回蓝 {:.0f}%", count, pool.size(), level > 5 ? level - 5 : 0, level, percent(spellPower),
             percent(tank), percent(healer));
         std::string kindLine;
         for (auto const& [kind, amount] : kinds)
@@ -185,7 +186,7 @@ public:
     static bool HandleReload(ChatHandler* handler)
     {
         AscensionSpecLoot::LoadProfiles();
-        handler->SendSysMessage("Specialization loot profiles reloaded.");
+        handler->SendSysMessage("专精拾取配置已重新加载。");
         return true;
     }
 };

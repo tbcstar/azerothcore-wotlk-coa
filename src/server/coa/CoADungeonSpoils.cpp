@@ -203,7 +203,7 @@ namespace
 
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         item->SaveToDB(trans);
-        MailDraft("Dungeon Reward", "Your bags were full, so your dungeon reward was sent by mail.")
+        MailDraft("地下城奖励", "你的背包已满，因此地下城奖励已通过邮件寄出。")
             .AddItem(item)
             .SendMailTo(trans, MailReceiver(player), MailSender(player));
         CharacterDatabase.CommitTransaction(trans);

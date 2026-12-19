@@ -569,16 +569,14 @@ Network.UseSocketActivation = 0
 
 
 ###################################################################################################
-# RELAY SETTINGS
+# RELAY SETTINGS——中继服务器设置
 #
 #    RelayServerSecret
-#        Shared secret accepted from WoW-Server-Relay
-#        (https://github.com/masterking32/WoW-Server-Relay).
-#        Empty (the default) or the placeholder "secret" rejects every relay packet, so the
-#        server keeps its previous behaviour until you configure it. Use the same value in
-#        authserver.conf, worldserver.conf and in the relay config.js.
-#        The address announced by the relay replaces the connection address for the rest of
-#        the session: IP bans, last_ip, log lines and the in game address show the player
-#        instead of the relay.
+#        WoW-Server-Relay（https://github.com/masterking32/WoW-Server-Relay）使用的共享密钥。
+#        留空（默认值）或使用占位符 "secret" 时会拒绝所有中继数据包，因此在配置之前服务器
+#        保持原有行为。请在 authserver.conf、worldserver.conf 以及中继的 config.js 中使用
+#        相同的值。
+#        中继公布的地址会在本会话剩余时间内取代连接地址：IP 封禁、last_ip、日志以及游戏内
+#        地址都会显示玩家，而不是中继的地址。
 
 RelayServerSecret = ""

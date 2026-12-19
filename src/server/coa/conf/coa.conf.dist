@@ -1659,3 +1659,17 @@ CoA.WinterVeilGreench.ArenaRadius = 85
 CoA.WinterVeilGreench.ClearRadius = 100
 # ClearRespawnMinutes：格林奇走掉（被击败、死亡或自行离开）后，这些生物重新刷新的分钟数。
 CoA.WinterVeilGreench.ClearRespawnMinutes = 5
+
+# CoA Spec Loot（专精拾取）：宝匣与战利品会按当前专精从 coa_spec_loot_profile 中挑选装备
+# （属性权重、职责、护甲类型、武器风格）。均可热重载；.specloot reload 会重新读取该表。
+# Enable：0 = 回退为按专精的主属性挑选。
+CoA.SpecLoot.Enable = 1
+# SpellPowerChance：挑选结果中遵循本专精法系倾向的百分比（法强使用者挑带法强的装备，
+# 攻强使用者挑不带法强的装备）。
+CoA.SpecLoot.SpellPowerChance = 90
+# TankStatChance：坦克专精挑选结果中带有防御、躲闪、招架或格挡的百分比。
+CoA.SpecLoot.TankStatChance = 75
+# HealerStatChance：治疗专精挑选结果中带有精神或五秒回蓝（MP5）的百分比。
+CoA.SpecLoot.HealerStatChance = 75
+# FitnessBand：属性匹配度与最佳匹配差距在此比例内的装备会保留在候选中（1.0 只保留最佳匹配）。
+CoA.SpecLoot.FitnessBand = 0.6

@@ -22,7 +22,6 @@
 #include "Map.h"
 #include "MapMgr.h"
 #include "Metric.h"
-#include <chrono>
 
 class UpdateRequest
 {
@@ -125,25 +124,14 @@ void MapUpdater::deactivate()
 
 void MapUpdater::wait()
 {
-    wait(0);
-}
-
-bool MapUpdater::wait(uint32 maxMs)
-{
     std::unique_lock<std::mutex> guard(_lock);  // Guard lock for safe waiting
-    auto const idle = [this]
+
+    // Wait until there are no pending requests. Leaving with a request still running would let
+    // the world thread touch the map objects its worker threads are still updating.
+    _condition.wait(guard, [this]
     {
         return pending_requests.load(std::memory_order_acquire) == 0;
-    };
-
-    // Wait until there are no pending requests, either for as long as it takes or at most maxMs.
-    if (!maxMs)
-    {
-        _condition.wait(guard, idle);
-        return true;
-    }
-
-    return _condition.wait_for(guard, std::chrono::milliseconds(maxMs), idle);
+    });
 }
 
 void MapUpdater::schedule_task(UpdateRequest* request)

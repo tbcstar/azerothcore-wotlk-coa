@@ -443,12 +443,6 @@ void MapMgr::Update(uint32 diff)
     for (uint8 i = 0; i < 4; ++i)
         i_timer[i].Update(diff);
 
-    // How long this tick may wait for the map updates it scheduled (Map.UpdateWaitLimitMs). One
-    // map update that needs longer than a whole world tick must not stall the world thread for
-    // as long as it needs: the delayed updates of this tick are skipped and retried on a later
-    // tick, and the map that is still running is not scheduled again until it finished.
-    uint32 const mapUpdateWaitLimitMs = sWorld->getIntConfig(CONFIG_INTERVAL_MAP_UPDATE_WAIT);
-
     // pussywizard: lfg compatibles update, schedule before maps so it is processed from the very beginning
     //if (mapUpdateStep == 0)
     {
@@ -522,11 +516,12 @@ void MapMgr::Update(uint32 diff)
 
         UpdateScriptedPrivateWorldMaps(t_diff);
 
-        bool const updatesComplete = !m_updater.activated() || m_updater.wait(mapUpdateWaitLimitMs);
+        if (m_updater.activated())
+            m_updater.wait();
 
         if (full)
         {
-            if (updatesComplete && !refused)
+            if (!refused)
             {
                 for (auto const& [mapId, map] : i_maps)
                     map->DelayedUpdate(t_diff);
@@ -537,7 +532,7 @@ void MapMgr::Update(uint32 diff)
                 i_timer[3].SetCurrent(0);
             }
             else
-                LOG_DEBUG("maps", "Deferred the delayed map updates of this tick, a map update is still running");
+                LOG_DEBUG("maps", "Deferred the delayed map updates of this tick, a map could not be scheduled");
         }
 
         return;
@@ -559,17 +554,22 @@ void MapMgr::Update(uint32 diff)
 
     UpdateScriptedPrivateWorldMaps(uint32(mapUpdateStep == 0 ? i_timer[0].GetCurrent() : 0));
 
-    bool const updatesComplete = !m_updater.activated() || m_updater.wait(mapUpdateWaitLimitMs);
+    // The world thread must not continue while a map update is still running on a worker thread:
+    // session handlers and world scripts (such as the playerbot manager's teleport handling) run
+    // on it and touch the same map objects, so a bounded wait let them race the workers and abort
+    // the process in grid assertions or follower-set teardown.
+    if (m_updater.activated())
+        m_updater.wait();
 
     if (mapUpdateStep < 3)
     {
-        if (!updatesComplete || refused)
+        if (refused)
         {
-            // Either a map update from an earlier tick is still running, or a map was not
-            // scheduled because of it. Running the delayed updates now would apply that map's
-            // result twice or before its own update, so the step is retried on the next tick
-            // with everything it has accumulated.
-            LOG_DEBUG("maps", "Deferred map update step {}, the map updater is still busy", mapUpdateStep);
+            // A map could not be scheduled because its previous update was still in flight.
+            // Running the delayed updates now would apply that map's result twice or before
+            // its own update, so the step is retried on the next tick with everything it has
+            // accumulated.
+            LOG_DEBUG("maps", "Deferred map update step {}, a map could not be scheduled", mapUpdateStep);
             return;
         }
         for (iter = i_maps.begin(); iter != i_maps.end(); ++iter)

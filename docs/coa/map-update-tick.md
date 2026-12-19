@@ -5,10 +5,10 @@ The code is `src/server/game/Maps/Map.cpp`, `Map.h`, `MapUpdater.cpp` and `MapMg
 
 ## The rotation
 
-`MapMgr::Update` (`src/server/game/Maps/MapMgr.cpp:440`) advances four timers and runs at most one update step per
+`MapMgr::Update` (`src/server/game/Maps/MapMgr.cpp:441`) advances four timers and runs at most one update step per
 tick. Step 0 updates world maps, step 1 battlegrounds and arenas, step 2 dungeons. `i_timer[3]`, fed by
 `MapUpdateInterval` (10 ms in `worldserver.conf.dist`), is the rotation gate: when it has passed, the step counter
-resets to 0 (`src/server/game/Maps/MapMgr.cpp:581`). The step's map timespan is its own timer's content, so every
+resets to 0 (`src/server/game/Maps/MapMgr.cpp:599`). The step's map timespan is its own timer's content, so every
 map is updated once per rotation, and the rotation is one `MapUpdateInterval`, not one tick.
 
 Only the step that updates a given map carries a non-zero `t_diff` into it. The other steps call
@@ -17,18 +17,17 @@ Only the step that updates a given map carries a non-zero `t_diff` into it. The 
 ## Waiting for the map workers
 
 The world thread does not update the maps itself; it schedules them on the `MapUpdater` workers and waits
-(`src/server/game/Maps/MapMgr.cpp:510` for the simulated path, `:547` for the normal one). The wait is bounded by
-`Map.UpdateWaitLimitMs` (default 250, `src/server/game/Maps/MapUpdater.h:39`, validator in
-`src/server/game/World/WorldConfig.cpp`). Two things can leave a tick incomplete:
+(`src/server/game/Maps/MapMgr.cpp:520` for the simulated path, `:562` for the normal one) until every scheduled or
+nested request has finished (`MapUpdater::wait`, `src/server/game/Maps/MapUpdater.cpp:125`). The wait is
+unconditional: session handlers and world scripts such as the playerbot manager's teleport handling run on the world
+thread and modify map objects, so they must never run concurrently with a map update on a worker thread. A bounded
+wait (removed `Map.UpdateWaitLimitMs`) left slow map updates running while the world thread continued, and the two
+threads then aborted the process in grid assertions or follower-set corruption.
 
-- the wait timed out, so a map update is still running;
-- a map was refused by `MapUpdater::try_schedule_update` (`src/server/game/Maps/MapUpdater.cpp:156`) because that map
-  already has an update in flight. Scheduling it again would apply its timespan twice.
-
-In both cases the step's `DelayedUpdate`s are skipped and the step is retried on the next tick with everything it has
-accumulated (`src/server/game/Maps/MapMgr.cpp:551`). A map that is still running is therefore never scheduled twice,
-and a slow map delays its own step instead of stalling the world thread for as long as it needs. Before the bound and
-the refusal, the wait was unconditional and one slow map could hold the world thread indefinitely.
+`MapUpdater::try_schedule_update` (`src/server/game/Maps/MapUpdater.cpp:144`) refuses to schedule a map that
+already has an update in flight, because scheduling it again would apply its timespan twice. In that case the
+step's `DelayedUpdate`s are skipped and the step is retried on the next tick with everything it has accumulated
+(`src/server/game/Maps/MapMgr.cpp:566`).
 
 ## What one full map update does
 
@@ -57,7 +56,6 @@ the refusal, the wait was unconditional and one slow map could hold the world th
 | `UPDATABLE_OBJECT_LIST_RECHECK_TIMER` | `src/server/game/Maps/Map.h:100` | Wall-clock interval of the cell-mark / prune cycle. |
 | `MAP_CELL_MARK_FRAMES` | `src/server/game/Maps/Map.h:106` | Full ticks the per-player cell mark cycle is split over. |
 | `MAP_UPDATE_OBJECT_BUDGET_MS` | `src/server/game/Maps/Map.h:105` | Per-tick budget of the updatable-object round-robin; 0 disables it. |
-| `Map.UpdateWaitLimitMs` | `src/server/game/Maps/MapUpdater.h:39`, `worldserver.conf.dist` | Upper bound of the world thread's wait for the map workers. Exceeding it defers the step, it does not kill the running update. |
 
 ## Measuring
 

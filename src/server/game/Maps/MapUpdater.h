@@ -32,12 +32,6 @@ class UpdateRequest;
 class MapUpdater
 {
 public:
-    // Default of Map.UpdateWaitLimitMs, the upper bound of the wait in MapMgr::Update for the map
-    // updates it scheduled. Exceeding it means one map update needs longer than the whole world
-    // tick, so the delayed updates are skipped for this tick and retried on the next one instead
-    // of stalling the world thread for as long as that map needs.
-    static constexpr uint32 MAP_UPDATE_WAIT_LIMIT_DEFAULT_MS = 250;
-
     MapUpdater();
     ~MapUpdater() = default;
 
@@ -48,8 +42,6 @@ public:
     void schedule_map_preload(uint32 mapid);
     void schedule_lfg_update(uint32 diff);
     void wait();
-    // Waits at most maxMs for the pending requests; false means they are still running.
-    bool wait(uint32 maxMs);
     void activate(std::size_t num_threads);
     void deactivate();
     bool activated();

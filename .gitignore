@@ -190,3 +190,6 @@ vc140.pdb
 *.lib
 zr_contents.py
 /docs/teamflow
+
+# TeamFlow 运行日志（插件自有产物，非交付物；host 提交时另有 pathspec 强制排除）
+logs/teamflow/

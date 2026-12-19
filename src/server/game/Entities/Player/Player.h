@@ -1937,7 +1937,7 @@ void SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans);
 
     static constexpr uint32 RESURRECT_REQUEST_TIMEOUT = 60000;
 
-    void setResurrectRequestData(ObjectGuid guid, uint32 mapId, float X, float Y, float Z, uint32 health, uint32 mana)
+    void setResurrectRequestData(ObjectGuid guid, uint32 mapId, float X, float Y, float Z, uint32 health, uint32 mana, uint32 spellId = 0)
     {
         m_resurrectGUID = guid;
         m_resurrectMap = mapId;
@@ -1946,11 +1946,13 @@ void SaveCharacterRowBeforeInventory(CharacterDatabaseTransaction trans);
         m_resurrectZ = Z;
         m_resurrectHealth = health;
         m_resurrectMana = mana;
+        m_resurrectSpellId = guid ? spellId : 0;
         m_resurrectRequestTimer = guid ? RESURRECT_REQUEST_TIMEOUT : 0;
     }
     void clearResurrectRequestData() { setResurrectRequestData(ObjectGuid::Empty, 0, 0.0f, 0.0f, 0.0f, 0, 0); }
     [[nodiscard]] bool isResurrectRequestedBy(ObjectGuid guid) const { return m_resurrectGUID && m_resurrectGUID == guid; }
     [[nodiscard]] bool isResurrectRequested() const { return m_resurrectGUID; }
+    [[nodiscard]] uint32 GetResurrectRequestSpellId() const { return m_resurrectSpellId; }
     void ResurectUsingRequestData();
 
     [[nodiscard]] uint8 getCinematic() const
@@ -3198,6 +3200,7 @@ protected:
     std::mutex m_soulboundTradableLock;
 
     ObjectGuid m_resurrectGUID;
+    uint32 m_resurrectSpellId = 0;
     uint32 m_resurrectMap;
     float m_resurrectX, m_resurrectY, m_resurrectZ;
     uint32 m_resurrectHealth, m_resurrectMana;

@@ -270,9 +270,7 @@ public:
         if (!player->CustomData.Erase(PENDING_DUNGEON_RELEASE))
             return true;
 
-        Map* map = player->GetMap();
-        if (player->IsAlive() || !map->IsDungeon() || map->IsScriptedPrivateInstance() || !player->m_InstanceValid
-            || InRaidFight(map) || CoAIsRaidRulesMap(map))
+        if (!CoADungeonReleaseRevivesAtStart(player))
             return true;
 
         Position start;
@@ -374,6 +372,18 @@ public:
         g_runStarts.erase(map->GetInstanceId());
     }
 };
+}
+
+bool CoADungeonReleaseRevivesAtStart(Player* player)
+{
+    if (!player || player->IsAlive())
+        return false;
+    Map* map = player->GetMap();
+    if (!map || !map->IsDungeon() || map->IsScriptedPrivateInstance() || !player->m_InstanceValid
+        || InRaidFight(map) || CoAIsRaidRulesMap(map))
+        return false;
+    Position start;
+    return InstanceStart(player, start);
 }
 
 void CoASetDungeonReleaseStart(Map* map, Position const& start)

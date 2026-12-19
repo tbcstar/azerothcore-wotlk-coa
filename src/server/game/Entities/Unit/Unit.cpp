@@ -18964,7 +18964,8 @@ void Unit::BuildValuesUpdate(uint8 updateType, ByteBuffer* data, Player* target)
             else
             {
                 if (sScriptMgr->ShouldTrackValuesUpdatePosByIndex(this, updateType, index) ||
-                    (index == UNIT_FIELD_LEVEL && IsCreature() && LocalLevelScaling::ItemPreviewActive()))
+                    (index == UNIT_FIELD_LEVEL && IsCreature() &&
+                     (LocalLevelScaling::ItemPreviewActive() || HasUnitFlag(UNIT_FLAG_SKINNABLE))))
                     cacheValue.posPointers.other[index] = static_cast<uint32>(fieldBuffer.wpos());
 
                 // send in current format (float as float, uint32 as uint32)
@@ -19139,6 +19140,12 @@ void Unit::PatchValuesUpdate(ByteBuffer& valuesUpdateBuf, BuildValuesCachePosPoi
     if (uint32 corpseLevel = LocalLevelScaling::CorpsePreviewLevel(target, creature))
         if (auto const level = posPointers.other.find(UNIT_FIELD_LEVEL); level != posPointers.other.end())
             valuesUpdateBuf.put(level->second, corpseLevel);
+
+    // The client works out a corpse's skinning requirement from the level it was sent, so a skinnable corpse shows
+    // the same level the server's requirement is based on even when a view lifts the creature above its own level.
+    if (creature && creature->HasUnitFlag(UNIT_FLAG_SKINNABLE))
+        if (auto const level = posPointers.other.find(UNIT_FIELD_LEVEL); level != posPointers.other.end())
+            valuesUpdateBuf.put(level->second, uint32(creature->GetLootSkillLevelFor(target)));
 }
 
 void Unit::ReplaceAllDynamicFlags(uint32 flag)

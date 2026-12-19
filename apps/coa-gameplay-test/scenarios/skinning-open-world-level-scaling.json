@@ -11,7 +11,8 @@
     "lifted requirement would lock a scaled character out of every beast below its own level (a level-5 wolf shown at",
     "16 needs 60). With scaling off the same four beasts give the same four results. Black Riding Wolf 5194 is a",
     "beast with skinning table 100001 and no creature loot or money, so its corpse becomes skinnable as soon as it",
-    "dies."
+    "dies. The client works out its skinning colour from the level the creature was sent, so a skinnable corpse is",
+    "sent the authored level (5, 11, 14, 15), not the lifted view level 16: the tooltip then agrees with the server."
   ],
   "timeout_ms": 180000,
   "location": {
@@ -149,6 +150,15 @@
       "within_ms": 30000
     },
     {
+      "action": "assert",
+      "label": "The skinnable level-5 wolf is sent its authored level 5, not the view level 16",
+      "actor": "ranger",
+      "metric": "sent_level",
+      "target": "scaled_grey",
+      "equals": 5,
+      "within_ms": 3000
+    },
+    {
       "action": "wait",
       "ms": 500
     },
@@ -196,6 +206,15 @@
       "metric": "alive",
       "equals": 0,
       "within_ms": 30000
+    },
+    {
+      "action": "assert",
+      "label": "The skinnable level-11 wolf is sent its authored level 11, not the view level 16",
+      "actor": "ranger",
+      "metric": "sent_level",
+      "target": "scaled_green",
+      "equals": 11,
+      "within_ms": 3000
     },
     {
       "action": "wait",
@@ -247,6 +266,15 @@
       "within_ms": 30000
     },
     {
+      "action": "assert",
+      "label": "The skinnable level-14 wolf is sent its authored level 14, not the view level 16",
+      "actor": "ranger",
+      "metric": "sent_level",
+      "target": "scaled_orange",
+      "equals": 14,
+      "within_ms": 3000
+    },
+    {
       "action": "wait",
       "ms": 500
     },
@@ -294,6 +322,15 @@
       "metric": "alive",
       "equals": 0,
       "within_ms": 30000
+    },
+    {
+      "action": "assert",
+      "label": "The skinnable level-15 wolf is sent its authored level 15, not the view level 16",
+      "actor": "ranger",
+      "metric": "sent_level",
+      "target": "scaled_red",
+      "equals": 15,
+      "within_ms": 3000
     },
     {
       "action": "wait",

@@ -3532,6 +3532,7 @@ void Creature::AllLootRemovedFromCorpse()
         if (LootTemplates_Skinning.HaveLootFor(GetCreatureTemplate()->SkinLootId))
         {
             SetUnitFlag(UNIT_FLAG_SKINNABLE);
+            ForceValuesUpdateAtIndex(UNIT_FIELD_LEVEL);
         }
     }
 

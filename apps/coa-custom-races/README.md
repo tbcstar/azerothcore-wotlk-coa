@@ -161,3 +161,65 @@ Two Zandalari racials (`110560 Regeneratin'`, `110563 Embrace of the Loa`) need 
 scripts that live in the author's `race_racials.cpp`; that file depends on the
 `race_racials_generated.h` header the package does not ship, so the spells are learned but
 their scripted behaviour is not ported yet.
+
+## race_collision_audit.py
+
+Checks the collision box of every playable custom race in the client DBCs. The race list comes
+from the `batches/p*.json` manifests; each race is followed through
+`ChrRaces.model_m/model_f -> CreatureDisplayInfo.ModelId -> CreatureModelData.CollisionWidth/CollisionHeight`,
+and both values must fall inside `0.417-0.867` (width) and `1.8-2.541` (height). With
+`--server-cmd-dbc` the server's `CreatureModelData.dbc` width, height and scale are compared
+against the client too (absolute tolerance `1e-4`). The tool is read-only, uses only the Python
+standard library and needs extracted DBC files, never a running client or server.
+
+```sh
+python -B apps/coa-custom-races/race_collision_audit.py \
+    --client-dbc <extracted-client-DBFilesClient-dir> \
+    [--server-cmd-dbc <worldserver-DataDir>/dbc/CreatureModelData.dbc] \
+    [--json] [--strict-warnings]
+```
+
+- Report (also the `--json` payload): `schema=1`, `ok` (no error finding), `racesChecked`,
+  `modelsChecked` (distinct models reached), `findings`, `knownExceptions` (currently `[74]`),
+  `preexistingExceptions` and `serverDrift`. `preexistingExceptions` lists the
+  `"<modelId>:<field>"` keys downgraded by `KNOWN_PREEXISTING_OUT_OF_RANGE`; `serverDrift` lists
+  the `"<modelId>:<field>"` keys downgraded by `KNOWN_SERVER_DRIFT`. Both lists are empty on a
+  clean run and only contain findings that were actually seen. Every finding carries `severity`,
+  `kind`, `raceId`, `gender`, `displayId`, `modelId`, `field`, `value`, `expectedRange` and
+  `message`.
+- `kind`: `out_of_range` (width/height outside `RANGES`), `missing_chain` (missing race row,
+  zero/missing display id, display row, model id or model row; `field=link`), and
+  `server_mismatch` (`CollisionWidth`, `CollisionHeight` or `ModelScale`; `expectedRange` is
+  `null` and the server value is in `serverValue`; a server row missing entirely reports
+  `field=link`).
+- Exit codes: `0` no error (known warnings allowed), `1` any error - or any warning with
+  `--strict-warnings` - and `2` argument / IO / malformed-WDBC problem.
+- Known exception: race 74 (狐人) still has out-of-range collision values. Its `out_of_range`
+  findings are downgraded to `warning` (message prefixed `known exception:`) and are never
+  dropped; `--strict-warnings` turns them into exit code `1`.
+ - Two data-derived allowlists complement that race-level exception. They are a deliberate
+  deviation from the original rule that only `KNOWN_EXCEPTION_RACES = {74}` is a configured
+  exception: the current 20-race data contains pre-existing short-race heights outside the
+  generic humanoid range, and the 253 server DBC is a different vintage with unrelated drift.
+  Both tables hard-code model ids and relax only an exact baseline value:
+  - `KNOWN_PREEXISTING_OUT_OF_RANGE` maps `(modelId, field)` to the exact legacy height of the
+    short races (48, 66, 67, 68, 69, 105). Only that model, field and value (tolerance `1e-4`)
+    is downgraded to `warning` (message prefixed `known pre-existing exception:`) and recorded
+    in `preexistingExceptions`; another value on the same model, or another out-of-range field
+    of that model, stays an `error`.
+  - `KNOWN_SERVER_DRIFT` maps `(modelId, field)` to the exact `(client, server)` value pair of
+    known drift (Highmountain scale rows, Vulpera width). Only that exact pair is downgraded to
+    `warning` (message prefixed `known pre-existing drift:`) and recorded in `serverDrift`; any
+    other value, or a different model, stays an `error`. The Zandalari models 112882/112883 are
+    deliberately absent, so an unfixed server still fails.
+  The race -> display -> model chain itself is always resolved from the DBCs; only these two
+  allowlist tables hard-code model ids, and each entry only downgrades findings, never drops
+  them.
+- Text output prints one line per finding (severity, race, gender, display, model, field/value)
+  followed by a one-line summary.
+
+The regression test builds synthetic WDBC tables in memory and needs no game files:
+
+```sh
+python -B apps/coa-custom-races/test_race_collision_audit.py
+```

@@ -27,6 +27,7 @@ COA = 'src/server/coa/'
 COA_TESTS = 'apps/coa-tests/'
 NATIVE_DBC = 'src/server/shared/DataStores/'
 CONTENT = 'apps/coa-world-content/'
+CUSTOM_RACES = 'apps/coa-custom-races/'
 SNAPSHOTS = CONFORMANCE + 'snapshots/'
 ENGINE_FILES = ['src/server/game/Entities/Unit/Unit.cpp', 'src/server/game/Entities/Unit/Unit.h',
                 'src/server/game/Entities/Unit/StatSystem.cpp', 'src/server/game/Spells/Spell.cpp',
@@ -175,6 +176,11 @@ SUITES = {
         'paths': [COA + '*.cpp', COA + '*.h', COA_FILE_CLASSES, SNAPSHOTS + '*.json', CONFORMANCE + 'snapshots.py',
                   'tools/test_class_files.py'],
         'commands': [['tools/test_class_files.py']],
+    },
+    'custom-race-collision': {
+        'paths': [CUSTOM_RACES + '*.py', CUSTOM_RACES + 'batches/*.json',
+                  NATIVE_DBC + 'DBCfmt.h', NATIVE_DBC + 'DBCStructure.h'],
+        'commands': [[CUSTOM_RACES + 'test_race_collision_audit.py']],
     },
 }
 CLIENT_COMPAT_PATHS = [COA_TESTS + 'client_compat/*', COA_TESTS + 'core_integration/*',

@@ -193,3 +193,13 @@ zr_contents.py
 
 # TeamFlow 运行日志（插件自有产物，非交付物；host 提交时另有 pathspec 强制排除）
 logs/teamflow/
+
+# local Python virtualenvs (never committed)
+/.venv/
+/venv/
+
+# extracted game data must not enter the repository
+*.dbc
+*.DBC
+*.mpq
+*.MPQ

@@ -11,17 +11,42 @@
 #include "ThreatManager.h"
 #include <algorithm>
 #include <array>
+#include <unordered_map>
 
 namespace AscensionWitchDoctor
 {
 void SyncReplacements(Player* player)
 {
-    if (!player->HasAura(MassAllcureTalent) && player->HasSpell(MassAllcure))
+    bool const massAllcureTalent = player->HasAura(MassAllcureTalent);
+    if (!massAllcureTalent && player->HasSpell(MassAllcure))
         player->removeSpell(MassAllcure, SPEC_MASK_ALL, false);
+    bool const volleyReady = player->HasAura(VolleyReady) ||
+        (player->HasAura(Gift) && HasSummon(player, NpcMimic));
+    bool const umbralReady = player->HasAura(UmbralReady);
+    bool const hexfireReady = player->HasAura(HexfireReady);
+    bool const shadowhunter = player->HasAura(Shadowhunter) || player->HasAura(ArrowTalent);
+    bool const tikiTalent = player->HasAura(TikiTalent) && (player->HasAura(Crystal) || player->HasAura(Beast));
+    bool const viperTalent = player->HasAura(ViperTalent);
     std::vector<uint32> known;
+    std::unordered_map<uint32, uint32> topRank;
     for (auto const& [id, state] : player->GetSpellMap())
-        if (state->State != PLAYERSPELL_REMOVED)
-            known.push_back(id);
+    {
+        if (state->State == PLAYERSPELL_REMOVED)
+            continue;
+        known.push_back(id);
+        if (!state->Active)
+            continue;
+        auto const [itr, inserted] = topRank.emplace(sSpellMgr->GetFirstSpellInChain(id), id);
+        if (!inserted && sSpellMgr->GetSpellRank(id) > sSpellMgr->GetSpellRank(itr->second))
+            itr->second = id;
+    }
+    auto knownRank = [&topRank](uint32 id)
+    {
+        auto const itr = topRank.find(sSpellMgr->GetFirstSpellInChain(id));
+        if (itr == topRank.end())
+            return id;
+        return sSpellMgr->GetSpellRank(itr->second) > sSpellMgr->GetSpellRank(id) ? itr->second : id;
+    };
     for (uint32 id : known)
     {
         SpellInfo const* info = sSpellMgr->GetSpellInfo(id);
@@ -30,22 +55,21 @@ void SyncReplacements(Player* player)
         if (Family(info, 1, 4) && id != Volley)
         {
             selected = true;
-            if ((player->HasAura(VolleyReady) || (player->HasAura(Gift) && HasSummon(player, NpcMimic))) &&
-                id == KnownRank(player, id))
+            if (volleyReady && id == knownRank(id))
                 child = Volley;
         }
         else if (IsHex(info))
         {
             selected = true;
-            if (player->HasAura(UmbralReady) && id == KnownRank(player, id))
+            if (umbralReady && id == knownRank(id))
                 child = Umbral;
         }
         else if (Family(info, 1, 32768) && !IsArrow(info) && id != HexfireWrath)
         {
             selected = true;
-            if (id == KnownRank(player, id) && player->HasAura(HexfireReady))
+            if (id == knownRank(id) && hexfireReady)
                 child = HexfireWrath;
-            else if (player->HasAura(Shadowhunter) || player->HasAura(ArrowTalent))
+            else if (shadowhunter)
             {
                 child = Arrow;
                 for (uint32 next = sSpellMgr->GetNextSpellInChain(child); next;
@@ -60,19 +84,19 @@ void SyncReplacements(Player* player)
         else if (IsBottle(info))
         {
             selected = true;
-            if (player->HasAura(TikiTalent) && (player->HasAura(Crystal) || player->HasAura(Beast)))
+            if (tikiTalent)
                 child = Tiki;
         }
         else if (id == CallSseratusChannel)
         {
             selected = true;
-            if (player->HasAura(ViperTalent))
+            if (viperTalent)
                 child = ViperWard;
         }
         else if (id == Allcure)
         {
             selected = true;
-            if (player->HasAura(MassAllcureTalent))
+            if (massAllcureTalent)
                 child = MassAllcure;
         }
         if (!selected)

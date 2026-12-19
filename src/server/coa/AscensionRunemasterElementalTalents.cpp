@@ -203,7 +203,7 @@ class aura_ascension_runemaster_primordial_alteration : public AuraScript
     void Register() override
     {
         AfterEffectApply += AuraEffectApplyFn(aura_ascension_runemaster_primordial_alteration::Transform, EFFECT_0,
-            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL_OR_REAPPLY_MASK);
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
         AfterEffectRemove += AuraEffectRemoveFn(aura_ascension_runemaster_primordial_alteration::Restore, EFFECT_0,
             SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
@@ -241,7 +241,7 @@ class aura_ascension_runemaster_surging_slash_armed : public AuraScript
     void Register() override
     {
         AfterEffectApply += AuraEffectApplyFn(aura_ascension_runemaster_surging_slash_armed::Synchronize, EFFECT_0,
-            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL_OR_REAPPLY_MASK);
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
         AfterEffectRemove += AuraEffectRemoveFn(aura_ascension_runemaster_surging_slash_armed::Synchronize, EFFECT_0,
             SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }

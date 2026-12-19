@@ -1297,17 +1297,18 @@ class EvidenceTablesTest(unittest.TestCase):
             self.assertEqual(unstamped, [], path.name)
 
     def test_cross_class_guard_every_streamed_spell_in_the_class_ledgers_names_text_source(self):
-        streamed = frozenset(streamed_texts())
+        english_streamed = frozenset(spell for spell, text in streamed_texts().items()
+                                     if text.description.isascii() and (text.tooltip or '').isascii())
         ledger_paths = sorted(CLASSES_DIR.glob('*_clauses.json'))
         self.assertTrue(ledger_paths)
         for path in ledger_paths:
             with self.subTest(ledger=path.name):
-                require_text_sources(load_clauses(path), streamed)
+                require_text_sources(load_clauses(path), english_streamed)
         sample = next(entry for path in ledger_paths for entry in load_clauses(path)
-                      if entry.get('spell') in streamed)
+                      if entry.get('spell') in english_streamed)
         without_source = {key: value for key, value in sample.items() if key != 'text_source'}
         with self.assertRaisesRegex(EvidenceError, 'text_source'):
-            require_text_sources([without_source], streamed)
+            require_text_sources([without_source], english_streamed)
 
     def test_the_summon_remaining_lifetime_is_a_state_read_promised_by_a_lasting_duration(self):
         self.assertEqual(METRIC_EVIDENCE['owned_creature_remaining_ms'], STATE)

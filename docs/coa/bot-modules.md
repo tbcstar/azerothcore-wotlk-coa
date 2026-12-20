@@ -18,6 +18,29 @@
 不佳移除，本地检出保存在 `D:\DSH-source\disabled-modules\20261221\mod-coa-playerbots`。它原有的
 `CoaBots.*` 配置项（含 `etc/modules/mod_coa_playerbots.conf`）随之失效。
 
+## 运营基线（2026-12-21）
+
+- **上线 400 只**：`AiPlayerbot.MinRandomBots` 与 `AiPlayerbot.MaxRandomBots` 都是 400。两者相等才固定，
+  区间会让在线数在 400 上下浮动。账号池由 `RandomBotAccountCount = 0` 按 `MaxRandomBots /
+  AddClassAccountPoolSize`（400 / 40）自动算出 10 个账号，登录仍按 `RandomBotsPerInterval` 错峰。
+- **名字全部「时光」开头**：前缀只有一个定义点，`modules/mod-playerbots/src/Ai/Class/Coa/CoaBotNamePrefix.h`
+  的 `COA_BOT_NAME_PREFIX`。三处同时强制，缺一处就会出现不带前缀的角色：`playerbots_names` 的种子行
+  （`data/sql/characters/updates/2026_12_21_00_coa_zhcn_shiguang_bot_names.sql`：18 个性别各 1521 个
+  「时光甲乙」四字名，共 27,378 行）、`RandomPlayerbotFactory` 的两条取名路径与 CONLANG 回退（不带前缀的
+  行与回退名直接丢弃，不建角色）、启动时的改名 `CoaWantedBotName`（旧的无前缀角色补前缀后写回
+  `characters`）。`AiPlayerbot.CoaBotSurname = 0`：不再追加英文 " Bot"，辨识靠前缀与中文名。
+  4 个汉字 12 字节，远小于 `MAX_PLAYER_NAME_BYTES` 47；`StrictPlayerNames = 0` 下中文名合法。
+- **可见文本汉化**：玩家能看到的机器人文本来自 `ai_playerbot_texts` 的 zhCN 行与
+  `playerbots_guild_names` / `playerbots_arena_team_names` 的中文覆盖，更新文件是
+  `2026_11_16_00_coa_zhcn_bot_names.sql`、`2026_11_16_00_coa_zhcn_bot_texts.sql`、
+  `2026_11_22_00_ai_playerbot_texts_zhcn.sql` 与 `custom/` 下四个 `zz_*_zh*.sql`；
+  `playerbots_names` 的基础表只有英文，中文种子由上面第 2 条的更新文件提供。新增可见文本必须同时补 zhCN 行。
+- **真实账号角色不可成为机器人（底线）**：只有本模块创建的 `rndbot<数字>` 账号上的角色才会挂上机器人 AI。
+  `src/Bot/CoaBotAccountGuard.h` 判定账号前缀 + 其余全数字，`Playerbots.cpp` 的 `OnPlayerLogin` 与
+  `PlayerbotMgr::AddPlayerbotData(..., true)` 两处拒绝非 bot 账号并记 `LOG_ERROR`。
+  `AiPlayerbot.AllowAccountBots` 与 `AiPlayerbot.BotAutologin` 必须保持 0；改
+  `AiPlayerbot.RandomBotAccountPrefix` 会让既有 bot 账号不再受管，改名时必须同时迁移账号名。
+
 ## 构建与运行时前提
 
 - 配置必须带 `-DMODULES=static`，否则 `modules/` 里存在的模块不会被编译进 worldserver。

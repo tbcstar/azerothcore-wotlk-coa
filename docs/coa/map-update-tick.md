@@ -29,6 +29,14 @@ already has an update in flight, because scheduling it again would apply its tim
 step's `DelayedUpdate`s are skipped and the step is retried on the next tick with everything it has accumulated
 (`src/server/game/Maps/MapMgr.cpp:566`).
 
+The wait serialises the world thread with the workers, not the workers with each other: `MapUpdate.Threads` may be
+above one, and maps update concurrently. A follower moves on the thread of its own map, while its target may be
+updated by another worker or detached by the world thread when it leaves the world, so every mutation of a unit's
+follower set takes `AbstractFollower::SetLock()`: registering in `AbstractFollower::SetTarget`, unregistering there
+and in `Unit::RemoveFollowerLocked`, and the detach in `Unit::RemoveAllFollowers` and `Unit::~Unit`, which also
+refuses further registrations. Without it the set's bucket chain tears under a concurrent erase and the process
+dies inside `std::_Hashtable::_M_erase` on a worker thread.
+
 ## What one full map update does
 
 `Map::Update` (`src/server/game/Maps/Map.cpp:448`) on the tick that carries `t_diff`:

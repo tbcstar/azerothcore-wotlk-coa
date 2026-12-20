@@ -1966,8 +1966,6 @@ public:
     [[nodiscard]] bool IsInDisallowedMountForm() const;
 
     // Followers
-    void FollowerAdded(AbstractFollower* f) { m_followingMe.insert(f); }
-    void FollowerRemoved(AbstractFollower* f) { m_followingMe.erase(f); }
     [[nodiscard]] virtual float GetFollowAngle() const { return static_cast<float>(M_PI / 2); }
     void RemoveAllFollowers();
 
@@ -2326,6 +2324,13 @@ private:
     void _addAttacker(Unit* pAttacker) { m_attackers.insert(pAttacker); }   ///@note: Call only in Unit::Attack()
     void _removeAttacker(Unit* pAttacker) { m_attackers.erase(pAttacker); } ///@note: Call only in Unit::AttackStop()
 
+    friend class AbstractFollower;
+
+    ///@note: The three below require holding AbstractFollower::SetLock().
+    [[nodiscard]] bool TryAddFollowerLocked(AbstractFollower* f);
+    void RemoveFollowerLocked(AbstractFollower* f);
+    void DetachFollowersLocked();
+
     //----------- Private variables ----------//
     uint32 m_state;                                     // Even derived shouldn't modify
     uint32 m_CombatTimer;
@@ -2335,6 +2340,7 @@ private:
     Diminishing m_Diminishing;
 
     std::unordered_set<AbstractFollower*> m_followingMe;
+    bool m_followersClosed = false;
 
     Unit* m_comboTarget;
     int8 m_comboPoints;

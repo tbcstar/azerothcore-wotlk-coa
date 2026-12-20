@@ -662,7 +662,13 @@ Unit::~Unit()
     // own destructor, through AbstractFollower::SetTarget. RemoveFromWorld() detaches them, but nothing
     // guarantees it ran: a unit destroyed by another path, or while a follower of its own is being
     // destroyed on another map thread, leaves them pointing at memory that is about to be freed.
-    RemoveAllFollowers();
+    // Closing the set keeps a follower that is registering right now from reaching this object once the
+    // detach below has run.
+    {
+        std::lock_guard<std::mutex> guard(AbstractFollower::SetLock());
+        m_followersClosed = true;
+        DetachFollowersLocked();
+    }
 
     // set current spells as deletable
     for (uint8 i = 0; i < CURRENT_MAX_SPELL; ++i)
@@ -6700,10 +6706,32 @@ void Unit::RemoveAreaAurasDueToLeaveWorld()
     }
 }
 
+bool Unit::TryAddFollowerLocked(AbstractFollower* follower)
+{
+    if (m_followersClosed)
+        return false;
+
+    m_followingMe.insert(follower);
+    return true;
+}
+
+void Unit::RemoveFollowerLocked(AbstractFollower* follower)
+{
+    m_followingMe.erase(follower);
+}
+
+void Unit::DetachFollowersLocked()
+{
+    for (AbstractFollower* follower : m_followingMe)
+        follower->DetachFromTarget();
+
+    m_followingMe.clear();
+}
+
 void Unit::RemoveAllFollowers()
 {
-    while (!m_followingMe.empty())
-        (*m_followingMe.begin())->SetTarget(nullptr);
+    std::lock_guard<std::mutex> guard(AbstractFollower::SetLock());
+    DetachFollowersLocked();
 }
 
 void Unit::RemoveAllAuras()

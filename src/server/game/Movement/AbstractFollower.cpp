@@ -18,15 +18,29 @@
 #include "AbstractFollower.h"
 #include "Unit.h"
 
+std::mutex& AbstractFollower::SetLock()
+{
+    static std::mutex lock;
+    return lock;
+}
+
 void AbstractFollower::SetTarget(Unit* unit)
 {
-    if (unit == _target)
+    // The follower is updated on the thread of the map it moves through, which need not be the map or
+    // the thread of its target. Registration and unregistration hold SetLock(), like the target's own
+    // detach path, so a detach never runs between the two halves of a retarget. A target that is
+    // closing its set refuses the registration and the follower stays detached.
+    std::lock_guard<std::mutex> guard(SetLock());
+
+    Unit* previous = _target.load(std::memory_order_relaxed);
+    if (previous == unit)
         return;
 
-    if (_target)
-        _target->FollowerRemoved(this);
+    if (previous)
+        previous->RemoveFollowerLocked(this);
 
-    _target = unit;
-    if (_target)
-        _target->FollowerAdded(this);
+    if (unit && !unit->TryAddFollowerLocked(this))
+        unit = nullptr;
+
+    _target.store(unit, std::memory_order_release);
 }

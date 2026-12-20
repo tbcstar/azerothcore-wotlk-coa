@@ -86,14 +86,16 @@ git diff --stat bots-upstream/main..main -- src/ apps/ data/sql/ tools/
 7 处玩家可见原因字面量中文化，`t/TestDungeonQueueFill.cpp` 断言同步；模块 3.6.0 没有新增直接对玩家发言的
 英文字面量（机器人台词仍走 `ai_playerbot_texts` 的 zhCN 行）。
 
-未吸收（核心侧 3.6.0）：59 个上游 PR、65 个 SQL（世界 63、角色 1、认证 1）与 7 个新核心设置
-（`Social.RealIdFriends`、`MythicPlus.MarkOfTriumph.GainRate`、`CoA.SpecLoot.*`）。原因：本仓库的 CoA
-组件与上游 `main` 不同源——`src/server/coa` 有数十个上游已删除/改名的文件（`AscensionAccountReputation.cpp`、
-`AscensionAetherialReliquary.cpp`、`AscensionAsyncCharacterSave.cpp`、`AscensionAuraController.cpp` 等），
-`data/sql/updates/pending_db_world` 与上游差异 2793 行状态，不能按 3.6.0 增量直接取。已验证两个模块的 3.6.0
-依赖接口在本核心可编译（`worldserver` 构建通过）；模块源码不引用 `CoA.SpecLoot*`，`MarkOfTriumph` 已在本仓库
-（`src/server/coa/CoADungeonSpoils.cpp`、`modules/mod-coa-mythic-plus/conf/mod_coa_mythic_plus.conf.dist`）。
-核心侧 3.6.0 内容需要单独立项评估，不能与模块同步混在一起。
+未吸收（核心侧 3.6.0）：59 个上游 PR、65 个 SQL（世界 63、角色 1、认证 1）与该批 PR 带来的行为修正。
+那 7 个「新核心设置」并非缺失，本仓库已有：`src/server/coa/conf/coa.conf.dist:1666-1675` 的五个
+`CoA.SpecLoot.*`（含 `Enable`、`FitnessBand`）、`src/server/apps/worldserver/worldserver.conf.dist:5415`
+的 `Social.RealIdFriends`、`modules/mod-coa-mythic-plus/conf/mod_coa_mythic_plus.conf.dist:161` 的
+`MythicPlus.MarkOfTriumph.GainRate`；差异在实现版本——上游 `AscensionSpecLoot.cpp` 比本仓库的实现多 360 行
+（本仓库另有 `AscensionSpecLootScripts.cpp`）。不能按 3.6.0 增量直接取的原因是两边不同源：`src/server/coa`
+有数十个上游已删除/改名的文件（`AscensionAccountReputation.cpp`、`AscensionAetherialReliquary.cpp`、
+`AscensionAsyncCharacterSave.cpp`、`AscensionAuraController.cpp` 等），`data/sql/updates/pending_db_world`
+与上游差异 2793 行状态。已验证两个模块的 3.6.0 依赖接口在本核心可编译（`worldserver` 构建通过）、模块源码
+不引用这些核心设置。核心侧 3.6.0 内容需要单独立项评估，不能与模块同步混在一起。
 
 ## coa-bots-3.5.2 分支评估（2026-12-21）
 

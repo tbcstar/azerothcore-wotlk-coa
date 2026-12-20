@@ -74,8 +74,6 @@ dies inside `std::_Hashtable::_M_erase` on a worker thread.
 - `.server info` on the console prints the average, median, p95, p99 and max of the last 500 world updates.
 - `MinRecordUpdateTimeDiff` in `worldserver.conf` logs any world update over that threshold; lower it to see the
   distribution, and put it back afterwards.
-- `CoaBots.Perf` (`etc/modules/mod_coa_playerbots.conf`) writes per-phase histograms; the `core_*` and `map_*` phases
-  need `COA_WORLD_PROCESSING_OBSERVER` at build time.
 - Do not measure by reducing the number of players or bots: that changes the workload, not the cost.
 
 ## Writing new per-tick work

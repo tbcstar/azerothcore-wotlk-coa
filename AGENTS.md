@@ -36,6 +36,7 @@ Read the relevant sections when needed for the work. Do not read every guide or 
 - Shipping an overlay over upstream content (client `patch-*`, `Data/dbc` overlays, pending SQL, config) →
   `.agents/docs/upstream-overlays.md`
 - Class conformance work → `docs/coa/conformance-start-a-class.md`
+- Bot module set, pinned commits and upstream sync → `docs/coa/bot-modules.md`
 - Creating or modifying SQL → `.agents/docs/sql-guidelines.md`
   - SmartAI work (`smart_scripts` data) → also `.agents/docs/cpp-scripts.md`
 - Reviewing a changeset or PR → `.agents/docs/code-review.md`

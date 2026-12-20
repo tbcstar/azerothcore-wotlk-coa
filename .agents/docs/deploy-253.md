@@ -11,12 +11,18 @@ cat /home/wow/acore/env/dist/bin/.build-info      # heads, build-id, dirty files
 bash deploy253.sh --status                        # build-id in place vs build tree, ports, sessions, lock
 ```
 
-Two repositories are pinned, independently:
+Three repositories are pinned, independently (the bot modules are described in
+[bot-modules](../../docs/coa/bot-modules.md)):
 
 | path | repository | branch |
 | --- | --- | --- |
 | `/home/wow/acore/src` | the fork (`tbcstar/*`) | `main` |
-| `/home/wow/acore/src/modules/mod-coa-playerbots` | `mod-coa-playerbots` | `master` |
+| `/home/wow/acore/src/modules/mod-playerbots` | `tbcstar/mod-playerbots` | `coa` |
+| `/home/wow/acore/src/modules/mod-dungeon-clear` | `tbcstar/mod-dungeon-clear` | `coa` |
+
+`mod-coa-playerbots` was removed on 2026-12-21; its checkout is archived off the box, not deleted. The box must
+build with `-DMODULES=static` so the playerbots sources are linked in; the `mod-playerbots` database
+(`acore_playerbots`) and `etc/modules/playerbots.conf` must exist before the world boots with bots.
 
 `modules/` holds separate repositories: the main repository's `.gitignore` ignores `/modules/*` except a tracked
 set, so a main-repository commit never carries module changes. Pin both or the box lies about half of itself.
@@ -29,8 +35,10 @@ git bundle create main.bundle refs/remotes/origin/main && scp main.bundle wow@10
 # box: fetch the bundle into the existing checkout, then move the pin
 git -C /home/wow/acore/src fetch /home/wow/backup/bundles/main.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
 git -C /home/wow/acore/src reset --mixed <main-sha>            # --mixed, never --hard (see below)
-git -C /home/wow/acore/src/modules/mod-coa-playerbots fetch /home/wow/backup/bundles/mod-playerbots.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
-git -C /home/wow/acore/src/modules/mod-coa-playerbots reset --hard <module-sha>
+git -C /home/wow/acore/src/modules/mod-playerbots fetch /home/wow/backup/bundles/playerbots.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
+git -C /home/wow/acore/src/modules/mod-playerbots reset --hard <playerbots-sha>
+git -C /home/wow/acore/src/modules/mod-dungeon-clear fetch /home/wow/backup/bundles/dungeon-clear.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
+git -C /home/wow/acore/src/modules/mod-dungeon-clear reset --hard <dungeon-clear-sha>
 ```
 
 `git bundle` refuses a **shallow** clone (`did not send all necessary objects`): run

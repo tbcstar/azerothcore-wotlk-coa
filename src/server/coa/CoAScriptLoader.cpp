@@ -97,6 +97,7 @@ void AddSC_CoABossLeash();
 void AddSC_CoACreatureScaling();
 void AddSC_CoADungeonBossKit();
 void AddSC_CoAFierceBlow();
+void AddSC_CoABossAbilitySpacing();
 void AddSC_CoADungeonNormal();
 void AddSC_CoAOtherSideMuzah();
 void AddSC_CoAOtherSideDrakmath();
@@ -1016,6 +1017,7 @@ void AddCoAScripts()
     AddSC_CoACreatureScaling();
     AddSC_CoADungeonBossKit();
     AddSC_CoAFierceBlow();
+    AddSC_CoABossAbilitySpacing();
     AddSC_CoADungeonNormal();
     AddSC_CoAOtherSideMuzah();
     AddSC_CoAOtherSideDrakmath();

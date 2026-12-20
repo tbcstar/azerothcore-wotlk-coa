@@ -7,9 +7,9 @@
 
 | 组件 | 仓库 / 分支 | 提交 | 上游 |
 | --- | --- | --- | --- |
-| 核心 | `tbcstar/azerothcore-wotlk-coa` @ `main` | `c8ae839296` | `Zyth45/azerothcore-wotlk-coa` @ `coa-bots-3.5.2`（`b75bb5e857`） |
-| 机器人模块 | `tbcstar/mod-playerbots` @ `coa` | `59fc2953` | `Zyth45/mod-playerbots` @ `coa`（`e93c5b3d`，Changelog 3.5.2） |
-| 副本指令模块 | `tbcstar/mod-dungeon-clear` @ `coa` | `ac7ca4f` | `Zyth45/mod-dungeon-clear` @ `coa`（`373e974`） |
+| 核心 | `tbcstar/azerothcore-wotlk-coa` @ `main` | `44ad35ef43` | `Zyth45/azerothcore-wotlk-coa` @ `main`（`86ed457692`，3.6.0 发布版是 `98002563`） |
+| 机器人模块 | `tbcstar/mod-playerbots` @ `coa` | `698b05bb` | `Zyth45/mod-playerbots` @ `coa`（`844b41ac`，Changelog 3.6.0） |
+| 副本指令模块 | `tbcstar/mod-dungeon-clear` @ `coa` | `0030882` | `Zyth45/mod-dungeon-clear` @ `v3.6.0`（`cb80dc6`） |
 
 两个模块的 `upstream` 远端已经指向上面的 `Zyth45/*` 仓库。核心的上游分支用 `bots-upstream` 远端追踪，
 `git fetch bots-upstream coa-bots-3.5.2` 后比对即可。
@@ -61,13 +61,39 @@ git -C modules/mod-playerbots fetch upstream && git -C modules/mod-playerbots me
 git -C modules/mod-dungeon-clear fetch upstream && git -C modules/mod-dungeon-clear merge upstream/coa
 
 # 核心：取回上游 3.5.2 机器人分支后比对，只吸收核心相关差异
-git fetch bots-upstream coa-bots-3.5.2
-git diff --stat bots-upstream/coa-bots-3.5.2..main -- src/ apps/ data/sql/ tools/
+git fetch bots-upstream main
+git diff --stat bots-upstream/main..main -- src/ apps/ data/sql/ tools/
 ```
 
 模块合并后重新构建（`-DMODULES=static`），单元测试与 `build` 阶段通过才算可发布；核心是否跟随
-`coa-bots-3.5.2`，以该分支相对 `main` 的核心侧差异为准：若只包含模块目录、构建脚本或 `modules/` 内的内容，
+上游 `main`，以该分支相对本仓库 `main` 的核心侧差异为准：若只包含模块目录、构建脚本或 `modules/` 内的内容，
 不需要改核心；出现 `src/server/**` 的实际修复时，按常规缺陷流程先复现再吸收。
+
+## 3.6.0 吸收情况（2026-12-21）
+
+已吸收，全部来自模块仓库，核心侧无需改动：
+
+- **mod-playerbots 3.6.0**（上游 `844b41ac`，43 个提交）：晚间模拟团本（每天 21 点 10 只 60 级机器人跑
+  Molten Core，周六 10 只最好的跑 Zul'Gurub，BOSS 掉落只给用得上的机器人，不邮寄、不给金币）、60 级机器人
+  每日最多 3 次模拟副本且一次最多 12 个 BOSS、Akhen City Ruins 的夺旗玩法、治疗机器人保留法力、Starcaller
+  Moon Priest 回蓝（含两个 rotation 库更新）、风筝时不再拉第二波、地面云外落脚、击退停在头顶、钓鱼不换武器、
+  49.7 天计数器、Warcraft Reborn 服 DK 不当坦克、`MaxBossesPerRun`/`Level60AwayPercent` 等 12 个新设置、
+  `MythicMinItemLevel` 默认 61→58。
+- **mod-dungeon-clear 3.6.0**（`cb80dc6`，56 个提交）：Road to De Other Side 蛇像按呼吸分段通过、复活判定
+  只认会复活的治疗、只认真正的等待、`dc on` 没有坦克时说清原因、卡拉赞图书馆/斯坦索姆陷阱巷的救援。
+
+同时汉化：副本查找器填充失败的通知改由 `DcDungeonQueueFillPlanner::FailureNotice` 生成中文（带原因），
+7 处玩家可见原因字面量中文化，`t/TestDungeonQueueFill.cpp` 断言同步；模块 3.6.0 没有新增直接对玩家发言的
+英文字面量（机器人台词仍走 `ai_playerbot_texts` 的 zhCN 行）。
+
+未吸收（核心侧 3.6.0）：59 个上游 PR、65 个 SQL（世界 63、角色 1、认证 1）与 7 个新核心设置
+（`Social.RealIdFriends`、`MythicPlus.MarkOfTriumph.GainRate`、`CoA.SpecLoot.*`）。原因：本仓库的 CoA
+组件与上游 `main` 不同源——`src/server/coa` 有数十个上游已删除/改名的文件（`AscensionAccountReputation.cpp`、
+`AscensionAetherialReliquary.cpp`、`AscensionAsyncCharacterSave.cpp`、`AscensionAuraController.cpp` 等），
+`data/sql/updates/pending_db_world` 与上游差异 2793 行状态，不能按 3.6.0 增量直接取。已验证两个模块的 3.6.0
+依赖接口在本核心可编译（`worldserver` 构建通过）；模块源码不引用 `CoA.SpecLoot*`，`MarkOfTriumph` 已在本仓库
+（`src/server/coa/CoADungeonSpoils.cpp`、`modules/mod-coa-mythic-plus/conf/mod_coa_mythic_plus.conf.dist`）。
+核心侧 3.6.0 内容需要单独立项评估，不能与模块同步混在一起。
 
 ## coa-bots-3.5.2 分支评估（2026-12-21）
 

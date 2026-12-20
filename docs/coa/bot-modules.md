@@ -7,7 +7,7 @@
 
 | 组件 | 仓库 / 分支 | 提交 | 上游 |
 | --- | --- | --- | --- |
-| 核心 | `tbcstar/azerothcore-wotlk-coa` @ `main` | `bf3b6fce00` | `Zyth45/azerothcore-wotlk-coa` @ `coa-bots-3.5.2`（`b75bb5e857`） |
+| 核心 | `tbcstar/azerothcore-wotlk-coa` @ `main` | `c8ae839296` | `Zyth45/azerothcore-wotlk-coa` @ `coa-bots-3.5.2`（`b75bb5e857`） |
 | 机器人模块 | `tbcstar/mod-playerbots` @ `coa` | `59fc2953` | `Zyth45/mod-playerbots` @ `coa`（`e93c5b3d`，Changelog 3.5.2） |
 | 副本指令模块 | `tbcstar/mod-dungeon-clear` @ `coa` | `ac7ca4f` | `Zyth45/mod-dungeon-clear` @ `coa`（`373e974`） |
 

@@ -1,3 +1,4 @@
+-- 玛纳风暴：保留该中枢唯一的部落传送台，并把 team 1 的返回点指向它。可重复执行。
 DELETE FROM `gameobject`
 WHERE `guid` = 6901700
    OR (`id` = 20832 AND `map` = 1

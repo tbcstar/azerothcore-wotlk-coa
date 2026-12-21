@@ -176,6 +176,8 @@ private:
     MapMgr(MapMgr const&);
     MapMgr& operator=(MapMgr const&);
 
+    void UpdateUnseenBots(uint32 diff);
+
     std::mutex Lock;
     MapMapType i_maps;
 
@@ -185,6 +187,7 @@ private:
 
     IntervalTimer i_timer[4]; // continents, bgs/arenas, instances, total from the beginning
     uint8 mapUpdateStep;
+    uint32 _unseenBotsTimer = 0;
 
     InstanceIds _instanceIds;
     uint32 _nextInstanceId;

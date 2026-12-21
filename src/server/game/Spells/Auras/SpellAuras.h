@@ -130,6 +130,8 @@ public:
 
     virtual void FillTargetMap(std::map<Unit*, uint8>& targets, Unit* caster) = 0;
     void UpdateTargetMap(Unit* caster, bool apply = true);
+    int32 GetUnseenTargetMapInterval(Unit const* caster) const;
+    bool CanWaitForTargetMap() const;
 
     void _RegisterForTargets() {Unit* caster = GetCaster(); UpdateTargetMap(caster, false);}
     void ApplyForTargets() {Unit* caster = GetCaster(); UpdateTargetMap(caster, true);}
@@ -297,6 +299,7 @@ protected:
     int32 m_duration;                                   // Current time
     int32 m_timeCla;                                    // Timer for power per sec calcultion
     int32 m_updateTargetMapInterval;                    // Timer for UpdateTargetMapOfEffect
+    bool m_slowTargetMap;                               // the last interval was the one of unseen bots
 
     uint8 const m_casterLevel;                          // Aura level (store caster level for correct show level dep amount)
     uint8 m_procCharges;                                // Aura charges (0 for infinite)

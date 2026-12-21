@@ -1245,6 +1245,39 @@ MaxWhoListReturns = 49
 Who.ShowBots = 0
 
 #
+#    UnseenBots.AuraTargetInterval
+#        Description: Time (in milliseconds) between two searches for the targets of an aura, around bots no
+#                     player can see: in the open world, no player in the group of the bot nor near it. It is
+#                     500 for everyone else, and again as soon as a player comes near. Ground effects, auras on
+#                     enemies and auras that heal or hurt over time always keep 500. With thousands of bots these
+#                     searches take a large part of the time of the server.
+#                     Can be changed while the server runs (.reload config).
+#        Default:     2500
+#                     0 - (Disabled, 500 for all)
+
+UnseenBots.AuraTargetInterval = 2500
+
+#
+#    Aura.OwnerFastPath
+#        Description: An aura that can only be on its owner, and is already there with all its effects, does not
+#                     search for its targets again. Same result in game, less work for the server.
+#                     Can be changed while the server runs (.reload config).
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, every aura searches again)
+
+Aura.OwnerFastPath = 1
+
+#
+#    Aura.OwnerFastPath.Check
+#        Description: For tests. Runs the full search where the fast path would have skipped it, and logs an
+#                     error when it finds something to do, with a total every 100000 searches. Saves no time.
+#                     Can be changed while the server runs (.reload config).
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled, needs Aura.OwnerFastPath = 1)
+
+Aura.OwnerFastPath.Check = 0
+
+#
 #    PreventAFKLogout
 #        Description: 防止 AFK 玩家被注销
 #        Default:     0 - (Disabled)

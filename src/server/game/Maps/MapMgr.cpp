@@ -16,7 +16,9 @@
  */
 
 #include "MapMgr.h"
+#include "AuraTargetMapPace.h"
 #include "Chat.h"
+#include "Config.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "GridDefines.h"
@@ -37,6 +39,11 @@
 #include "Transport.h"
 #include "World.h"
 #include "WorldPacket.h"
+#include "WorldSession.h"
+#include <algorithm>
+#include <shared_mutex>
+#include <unordered_set>
+#include <vector>
 
 namespace
 {
@@ -438,8 +445,85 @@ Map::EnterState MapMgr::PlayerCannotEnter(uint32 mapid, Player* player, bool log
     return player->Satisfy(sObjectMgr->GetAccessRequirement(mapid, targetDifficulty), mapid, true) ? Map::CAN_ENTER : Map::CANNOT_ENTER_UNSPECIFIED_REASON;
 }
 
+// Tells each bot whether a player may see it, for the pace of its auras (AuraTargetMapPace.h). Called while no map is
+// being updated: the maps only read the result, without any lock.
+void MapMgr::UpdateUnseenBots(uint32 diff)
+{
+    if (_unseenBotsTimer > diff)
+    {
+        _unseenBotsTimer -= diff;
+        return;
+    }
+    _unseenBotsTimer = AuraTargetMapPace::REFRESH;
+
+    AuraTargetMapPace::ownerFastPath.store(
+        sConfigMgr->GetOption<bool>("Aura.OwnerFastPath", true, false), std::memory_order_relaxed);
+    AuraTargetMapPace::ownerFastPathCheck.store(
+        sConfigMgr->GetOption<bool>("Aura.OwnerFastPath.Check", false, false), std::memory_order_relaxed);
+
+    struct Spot
+    {
+        Map const* map;
+        float x;
+        float y;
+    };
+
+    int32 const interval = static_cast<int32>(sWorld->getIntConfig(CONFIG_UNSEEN_BOT_AURA_INTERVAL));
+    std::vector<Player*> bots;
+    std::vector<Player*> realPlayers;
+    {
+        std::shared_lock<std::shared_mutex> lock(*HashMapHolder<Player>::GetLock());
+        for (auto const& [guid, player] : ObjectAccessor::GetPlayers())
+        {
+            if (WorldSession const* session = player->GetSession())
+                (session->IsHeadlessBot() ? bots : realPlayers).push_back(player);
+            else
+                player->SetUnseenTargetMapInterval(0);
+        }
+    }
+
+    std::vector<Spot> spots;
+    std::unordered_set<ObjectGuid> groups;
+    for (Player* player : realPlayers)
+    {
+        player->SetUnseenTargetMapInterval(0);
+
+        for (Group const* group : { player->GetGroup(), player->GetOriginalGroup() })
+            if (group)
+                groups.insert(group->GetGUID());
+
+        if (!player->IsInWorld())
+            continue;
+
+        spots.push_back({ player->GetMap(), player->GetPositionX(), player->GetPositionY() });
+        if (WorldObject const* viewpoint = player->GetViewpoint())
+            spots.push_back({ player->GetMap(), viewpoint->GetPositionX(), viewpoint->GetPositionY() });
+    }
+
+    for (Player* player : bots)
+    {
+        bool unseen = false;
+        if (interval && player->IsInWorld())
+        {
+            Map const* map = player->GetMap();
+            Group const* group = player->GetGroup();
+            float const range = std::max(AuraTargetMapPace::UNSEEN_RANGE,
+                map->GetVisibilityRange() + AuraTargetMapPace::UNSEEN_MARGIN);
+            bool const playerNear = std::any_of(spots.begin(), spots.end(), [&](Spot const& spot)
+            {
+                return spot.map == map && player->GetExactDist2dSq(spot.x, spot.y) <= range * range;
+            });
+            unseen = AuraTargetMapPace::Unseen(true, !map->Instanceable(),
+                group && groups.contains(group->GetGUID()), playerNear);
+        }
+        player->SetUnseenTargetMapInterval(unseen ? interval : 0);
+    }
+}
+
 void MapMgr::Update(uint32 diff)
 {
+    UpdateUnseenBots(diff);
+
     for (uint8 i = 0; i < 4; ++i)
         i_timer[i].Update(diff);
 

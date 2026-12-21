@@ -17,6 +17,7 @@
 
 #include "ArenaSpectator.h"
 #include "AscensionMergedAuraIcons.h"
+#include "AuraTargetMapPace.h"
 #include "CellImpl.h"
 #include "Common.h"
 #include "GameTime.h"
@@ -42,9 +43,6 @@
 //  there is probably some underlying problem with imports which should properly addressed
 //  see: https://github.com/azerothcore/azerothcore-wotlk/issues/9766
 #include "GridNotifiersImpl.h"
-
-// update aura target map every 500 ms instead of every update - reduce amount of grid searcher calls
-static constexpr int32 UPDATE_TARGET_MAP_INTERVAL = 500;
 
 AuraApplication::AuraApplication(Unit* target, Unit* caster, Aura* aura, uint8 effMask):
     _target(target), _base(aura), _removeMode(AURA_REMOVE_NONE), _slot(MAX_AURAS),
@@ -387,7 +385,7 @@ Aura::Aura(SpellInfo const* spellproto, WorldObject* owner, Unit* caster, Item* 
     m_spellInfo(spellproto), m_casterGuid(casterGUID ? casterGUID : caster->GetGUID()),
     m_castItemGuid(itemGUID ? itemGUID : castItem ? castItem->GetGUID() : ObjectGuid::Empty), m_castItemEntry(castItem ? castItem->GetEntry() : 0), m_applyTime(GameTime::GetGameTime().count()),
     m_applySequence(auraApplySequence.fetch_add(1, std::memory_order_relaxed)),
-    m_owner(owner), m_timeCla(0), m_updateTargetMapInterval(0),
+    m_owner(owner), m_timeCla(0), m_updateTargetMapInterval(0), m_slowTargetMap(false),
     m_casterLevel(caster ? caster->GetLevel() : m_spellInfo->SpellLevel), m_procCharges(0), m_stackAmount(1),
     m_isRemoved(false), m_isSingleTarget(false), m_isUsingCharges(false), m_isReflected(false),
     m_triggeredByAuraSpellInfo(nullptr)
@@ -564,12 +562,121 @@ void Aura::_Remove(AuraRemoveMode removeMode)
     }
 }
 
+// How often this aura may look for its targets, as both its owner and its caster belong to bots no player can see.
+// 0: the normal pace. Both values were written by MapMgr::Update while no map was being updated.
+int32 Aura::GetUnseenTargetMapInterval(Unit const* caster) const
+{
+    Unit const* owner = m_owner->ToUnit();
+    if (!owner || !caster)
+        return 0;
+
+    Map const* map = owner->FindMap();
+    if (!map || map->Instanceable())
+        return 0;
+
+    Player const* ownerPlayer = owner->GetCharmerOrOwnerPlayerOrPlayerItself();
+    if (!ownerPlayer || !ownerPlayer->GetUnseenTargetMapInterval())
+        return 0;
+
+    if (caster != owner)
+    {
+        Player const* casterPlayer = caster->GetCharmerOrOwnerPlayerOrPlayerItself();
+        if (!casterPlayer || !casterPlayer->GetUnseenTargetMapInterval())
+            return 0;
+    }
+
+    return ownerPlayer->GetUnseenTargetMapInterval();
+}
+
+bool Aura::CanWaitForTargetMap() const
+{
+    bool enemyArea = false;
+    bool periodic = false;
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        if (!m_effects[i])
+            continue;
+
+        enemyArea |= m_spellInfo->Effects[i].Effect == SPELL_EFFECT_APPLY_AREA_AURA_ENEMY;
+        periodic |= m_effects[i]->IsPeriodic();
+    }
+
+    bool scriptPicksTargets = false;
+    for (AuraScript* script : m_loadedScripts)
+        scriptPicksTargets |= script->DoCheckAreaTarget.size() != 0;
+
+    return AuraTargetMapPace::CanWait(GetType() == UNIT_AURA_TYPE, enemyArea, periodic, m_spellInfo->IsChanneled(),
+        scriptPicksTargets, GetMaxDuration());
+}
+
+// True when UpdateTargetMap could only find what is already there: see AuraTargetMapPace::OwnerServed.
+static bool IsOwnerServed(Aura* aura)
+{
+    Aura::ApplicationMap const& applications = aura->GetApplicationMap();
+    if (applications.size() != 1 || aura->GetType() != UNIT_AURA_TYPE)
+        return false;
+
+    AuraTargetMapPace::OwnerState state;
+    state.onUnit = true;
+    state.applications = applications.size();
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+    {
+        if (!aura->HasEffect(i))
+            continue;
+
+        state.effects |= 1 << i;
+        if (aura->GetSpellInfo()->Effects[i].Effect == SPELL_EFFECT_APPLY_AURA)
+            state.plainEffects |= 1 << i;
+    }
+
+    Unit const* owner = aura->GetUnitOwner();
+    AuraApplication const* application = applications.begin()->second;
+    state.onOwner = application->GetTarget() == owner;
+    state.beingRemoved = application->GetRemoveMode() != AURA_REMOVE_NONE;
+    state.appliedEffects = application->GetEffectMask();
+    state.ownerInWorld = owner->IsInWorld() && !owner->IsDuringRemoveFromWorld();
+    for (AuraScript* script : aura->m_loadedScripts)
+        state.scriptPicksTargets |= script->DoCheckAreaTarget.size() != 0;
+
+    return AuraTargetMapPace::OwnerServed(state);
+}
+
+// Aura.OwnerFastPath.Check: the search ran although the fast path would have skipped it, and has to find nothing to do.
+static void CheckOwnerServed(Aura const* aura, std::size_t toAdd, std::size_t toRemove)
+{
+    static std::atomic<uint64> checked{0};
+    static std::atomic<uint64> wrong{0};
+
+    if (toAdd || toRemove)
+    {
+        ++wrong;
+        LOG_ERROR("spells.aura", "Aura owner fast path: aura {} of {} would have been skipped, but the search adds {} "
+            "and removes {} target(s).", aura->GetId(), aura->GetOwner()->GetGUID().ToString(), toAdd, toRemove);
+    }
+
+    uint64 const total = ++checked;
+    if (total == 1 || total % 100000 == 0)
+        LOG_INFO("server.loading", "Aura owner fast path: {} searches checked, {} wrong.", total, wrong.load());
+}
+
 void Aura::UpdateTargetMap(Unit* caster, bool apply)
 {
     if (IsRemoved())
         return;
 
-    m_updateTargetMapInterval = UPDATE_TARGET_MAP_INTERVAL;
+    // every 500 ms instead of every update, less often around bots no player can see: fewer grid searches
+    int32 unseenInterval = GetUnseenTargetMapInterval(caster);
+    if (unseenInterval && !CanWaitForTargetMap())
+        unseenInterval = 0;
+    m_updateTargetMapInterval = AuraTargetMapPace::Next(unseenInterval, m_slowTargetMap, m_applySequence);
+    m_slowTargetMap = unseenInterval > AuraTargetMapPace::NORMAL;
+
+    bool const ownerServed =
+        AuraTargetMapPace::ownerFastPath.load(std::memory_order_relaxed) && IsOwnerServed(this);
+    bool const checkOwnerServed =
+        ownerServed && AuraTargetMapPace::ownerFastPathCheck.load(std::memory_order_relaxed);
+    if (ownerServed && !checkOwnerServed)
+        return;
 
     // fill up to date target list
     //       target, effMask
@@ -605,6 +712,9 @@ void Aura::UpdateTargetMap(Unit* caster, bool apply)
             targets.erase(existing);
         }
     }
+
+    if (checkOwnerServed)
+        CheckOwnerServed(this, targets.size(), targetsToRemove.size());
 
     // register auras for units
     for (std::map<Unit*, uint8>::iterator itr = targets.begin(); itr != targets.end();)
@@ -784,6 +894,10 @@ void Aura::UpdateOwner(uint32 diff, WorldObject* owner)
     }
 
     Update(diff, caster);
+
+    if (m_slowTargetMap && m_updateTargetMapInterval > AuraTargetMapPace::NORMAL)
+        m_updateTargetMapInterval =
+            AuraTargetMapPace::Remaining(m_updateTargetMapInterval, GetUnseenTargetMapInterval(caster) != 0);
 
     if (m_updateTargetMapInterval <= int32(diff))
         UpdateTargetMap(caster);
@@ -1565,24 +1679,30 @@ void Aura::HandleAuraSpecificMods(AuraApplication const* aurApp, Unit* caster, b
                         uint32 spellId = 0;
                         switch (sSpellMgr->GetSpellTwinSource(aurEff->GetId()))
                         {
-                            // Ebon Plague
+                            // Ebon Plague (CoA copies of the talent: +1100000)
                             case 51161:
+                            case 1151161:
                                 spellId = 51735;
                                 break;
                             case 51160:
+                            case 1151160:
                                 spellId = 51734;
                                 break;
                             case 51099:
+                            case 1151099:
                                 spellId = 51726;
                                 break;
-                            // Crypt Fever
+                            // Crypt Fever (CoA copies of the talent: +1100000)
                             case 49632:
+                            case 1149632:
                                 spellId = 50510;
                                 break;
                             case 49631:
+                            case 1149631:
                                 spellId = 50509;
                                 break;
                             case 49032:
+                            case 1149032:
                                 spellId = 50508;
                                 break;
                             default:
@@ -1810,6 +1930,7 @@ void Aura::HandleAuraSpecificMods(AuraApplication const* aurApp, Unit* caster, b
                 switch (sSpellMgr->GetSpellTwinSource(GetId()))
                 {
                     case 47788: // Guardian Spirit
+                    case 1147788: // CoA copy (+1100000)
                     {
                         if (removeMode != AURA_REMOVE_BY_EXPIRE)
                             break;
@@ -1834,6 +1955,7 @@ void Aura::HandleAuraSpecificMods(AuraApplication const* aurApp, Unit* caster, b
                         break;
                     }
                     case 47585: // Dispersion (fixed bug invisible as a Shadow Priest)
+                    case 1147585: // CoA copy (+1100000)
                     {
                         if (target->IsMounted())
                         {
@@ -1956,11 +2078,12 @@ void Aura::HandleAuraSpecificMods(AuraApplication const* aurApp, Unit* caster, b
             switch (sSpellMgr->GetSpellTwinSource(GetId()) == 19574 ? 19574 : GetId())
             {
                 case 19574: // Bestial Wrath
+                case 1119574: // CoA copy (+1100000)
                     // The Beast Within cast on owner if talent present
                     if (Unit* owner = target->GetOwner())
                     {
                         // Search talent
-                        if (owner->HasAuraOrTwin(34692))
+                        if (owner->HasAuraOrTwin(34692) || owner->HasAura(1134692)) // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
                         {
                             uint32 const beastWithin = sSpellMgr->GetSpellTwinFor(34471, GetId());
                             if (apply)

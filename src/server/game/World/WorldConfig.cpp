@@ -294,6 +294,9 @@ void WorldConfig::BuildConfigCache()
 
     SetConfigValue<uint32>(CONFIG_MAX_WHO_LIST_RETURN, "MaxWhoListReturns", 49);
     SetConfigValue<bool>(CONFIG_WHO_LIST_SHOW_BOTS, "Who.ShowBots", true);
+    SetConfigValue<uint32>(CONFIG_UNSEEN_BOT_AURA_INTERVAL, "UnseenBots.AuraTargetInterval", 2500,
+        ConfigValueCache::Reloadable::Yes, [](uint32 const& value) { return value == 0 || (value >= 500 && value <= 5000); },
+        "== 0 or between 500 and 5000");
 
     SetConfigValue<uint32>(CONFIG_CHARACTER_CREATING_DISABLED, "CharacterCreating.Disabled", 0);
     SetConfigValue<uint32>(CONFIG_CHARACTER_CREATING_DISABLED_RACEMASK, "CharacterCreating.Disabled.RaceMask", 0);

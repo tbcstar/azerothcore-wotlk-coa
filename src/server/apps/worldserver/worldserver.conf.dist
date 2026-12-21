@@ -1246,34 +1246,32 @@ Who.ShowBots = 0
 
 #
 #    UnseenBots.AuraTargetInterval
-#        Description: Time (in milliseconds) between two searches for the targets of an aura, around bots no
-#                     player can see: in the open world, no player in the group of the bot nor near it. It is
-#                     500 for everyone else, and again as soon as a player comes near. Ground effects, auras on
-#                     enemies and auras that heal or hurt over time always keep 500. With thousands of bots these
-#                     searches take a large part of the time of the server.
-#                     Can be changed while the server runs (.reload config).
+#        Description: 无玩家可见的机器人身上，两次搜索光环目标之间的时间（毫秒）。
+#                     在野外，机器人的队伍里没有玩家，附近也没有玩家时生效；其余情况一律为 500，
+#                     有玩家靠近时也立即回到 500。地面效果、敌人身上的光环，以及持续治疗或
+#                     持续伤害的光环始终保持 500。机器人数量上千时，这些搜索会占用服务器大量时间。
+#                     可在服务器运行期间修改（.reload config）。
 #        Default:     2500
-#                     0 - (Disabled, 500 for all)
+#                     0 - （禁用，所有人 500）
 
 UnseenBots.AuraTargetInterval = 2500
 
 #
 #    Aura.OwnerFastPath
-#        Description: An aura that can only be on its owner, and is already there with all its effects, does not
-#                     search for its targets again. Same result in game, less work for the server.
-#                     Can be changed while the server runs (.reload config).
-#        Default:     1 - (Enabled)
-#                     0 - (Disabled, every aura searches again)
+#        Description: 只能存在于其拥有者身上、且所有效果都已生效的光环，不再重新搜索目标。
+#                     游戏结果相同，服务器负担更小。可在服务器运行期间修改（.reload config）。
+#        Default:     1 - （启用）
+#                     0 - （禁用，每个光环都重新搜索）
 
 Aura.OwnerFastPath = 1
 
 #
 #    Aura.OwnerFastPath.Check
-#        Description: For tests. Runs the full search where the fast path would have skipped it, and logs an
-#                     error when it finds something to do, with a total every 100000 searches. Saves no time.
-#                     Can be changed while the server runs (.reload config).
-#        Default:     0 - (Disabled)
-#                     1 - (Enabled, needs Aura.OwnerFastPath = 1)
+#        Description: 仅用于测试。在快速路径本应跳过处执行完整搜索，一旦发现有该做的事就记录错误，
+#                     每 100000 次搜索输出一次汇总。不节省时间。
+#                     可在服务器运行期间修改（.reload config）。
+#        Default:     0 - （禁用）
+#                     1 - （启用，需要 Aura.OwnerFastPath = 1）
 
 Aura.OwnerFastPath.Check = 0
 

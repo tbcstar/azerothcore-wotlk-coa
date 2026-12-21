@@ -6,12 +6,11 @@
 
 #
 #    CoaRaidDifficulty.BotMemberWeight
-#        Description: Experimental. Raid boss health follows the number of players in the
-#                     instance (coa_boss_flex, clamped to 10..25). For that health only, a bot
-#                     counts as this share of a player; real players always count 1. Loot and
-#                     item counts keep the plain number of members.
-#                     Example: 1 player + 19 bots at 0.3 = 6.7, clamped to the minimum of 10.
+#        Description: 实验性。团队副本首领血量跟随副本内玩家数量（coa_boss_flex，限制在 10..25）。
+#                     只影响这一血量计算：一个机器人按该比例折算成玩家，真实玩家始终按 1 计。
+#                     掉落与物品数量仍按队伍成员人数。
+#                     示例：1 名玩家 + 19 个机器人，权重 0.3 = 6.7，按最小值 10 计算。
 #        Default:     0.3
-#                     1.0 - every bot counts as a full player (previous behaviour)
+#                     1.0 - 每个机器人都按完整玩家计（旧行为）
 
 CoaRaidDifficulty.BotMemberWeight = 0.3

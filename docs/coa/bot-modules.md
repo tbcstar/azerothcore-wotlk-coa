@@ -90,8 +90,11 @@ git diff --stat bots-upstream/main..main -- src/ apps/ data/sql/ tools/
 那 7 个「新核心设置」并非缺失，本仓库已有：`src/server/coa/conf/coa.conf.dist:1666-1675` 的五个
 `CoA.SpecLoot.*`（含 `Enable`、`FitnessBand`）、`src/server/apps/worldserver/worldserver.conf.dist:5415`
 的 `Social.RealIdFriends`、`modules/mod-coa-mythic-plus/conf/mod_coa_mythic_plus.conf.dist:161` 的
-`MythicPlus.MarkOfTriumph.GainRate`；差异在实现版本——上游 `AscensionSpecLoot.cpp` 比本仓库的实现多 360 行
-（本仓库另有 `AscensionSpecLootScripts.cpp`）。不能按 3.6.0 增量直接取的原因是两边不同源：`src/server/coa`
+`MythicPlus.MarkOfTriumph.GainRate`。差异在实现版本，而本仓库的更完整：上游 `AscensionSpecLoot.cpp`
+（147 行）只有 `ActivePrimaryStats`、`ItemFit` 与仅按 fit 选择的 `PreferSpecialization`；本仓库在
+`638d566fdc`（#16295）沿用同一份分类代码，另加 `coa_spec_loot_profile` 权重档案、护甲/武器可用性过滤
+与 60% 适配带（`AscensionSpecLoot.cpp` 503 行 + `AscensionSpecLootScripts.cpp`），并在无档案时回退到
+上游那套 fit 逻辑。上游没有等价实现，换成上游等于回退。不能按 3.6.0 增量直接取的原因是两边不同源：`src/server/coa`
 有数十个上游已删除/改名的文件（`AscensionAccountReputation.cpp`、`AscensionAetherialReliquary.cpp`、
 `AscensionAsyncCharacterSave.cpp`、`AscensionAuraController.cpp` 等），`data/sql/updates/pending_db_world`
 与上游差异 2793 行状态。已验证两个模块的 3.6.0 依赖接口在本核心可编译（`worldserver` 构建通过）、模块源码

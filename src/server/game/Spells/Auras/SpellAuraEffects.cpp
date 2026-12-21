@@ -1683,7 +1683,8 @@ void AuraEffect::HandleShapeshiftBoosts(Unit* target, bool apply) const
             }
             // Improved Barkskin - apply/remove armor bonus due to shapeshift
             if (player->HasTalentOrTwin(63410, player->GetActiveSpec()) ||
-                player->HasTalentOrTwin(63411, player->GetActiveSpec()))
+                player->HasTalentOrTwin(63411, player->GetActiveSpec()) ||
+                player->HasTalent(1163410, player->GetActiveSpec()) || player->HasTalent(1163411, player->GetActiveSpec())) // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
             {
                 target->RemoveAurasDueToSpell(66530);
                 if (GetMiscValue() == FORM_TRAVEL || GetMiscValue() == FORM_NONE) // "while in Travel Form or while not shapeshifted"
@@ -1781,7 +1782,8 @@ void AuraEffect::HandleShapeshiftBoosts(Unit* target, bool apply) const
         if (player)
         {
             if (player->HasTalentOrTwin(63410, player->GetActiveSpec()) ||
-                player->HasTalentOrTwin(63411, player->GetActiveSpec()))
+                player->HasTalentOrTwin(63411, player->GetActiveSpec()) ||
+                player->HasTalent(1163410, player->GetActiveSpec()) || player->HasTalent(1163411, player->GetActiveSpec())) // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
             {
                 target->RemoveAurasDueToSpell(66530);
                 target->CastSpell(target, 66530, true);
@@ -6333,11 +6335,13 @@ void AuraEffect::HandlePeriodicDummyAuraTick(Unit* target, Unit* caster) const
                 {
                     // Feeding Frenzy Rank 1
                     case 53511:
+                    case 1153511: // CoA copy (+1100000)
                         if (target->GetVictim() && target->GetVictim()->HealthBelowPct(35))
                             target->CastSpell(target, sSpellMgr->GetSpellTwinFor(60096, GetId()), true, 0, this);
                         return;
                     // Feeding Frenzy Rank 2
                     case 53512:
+                    case 1153512: // CoA copy (+1100000)
                         if (target->GetVictim() && target->GetVictim()->HealthBelowPct(35))
                             target->CastSpell(target, sSpellMgr->GetSpellTwinFor(60097, GetId()), true, 0, this);
                         return;
@@ -6350,6 +6354,7 @@ void AuraEffect::HandlePeriodicDummyAuraTick(Unit* target, Unit* caster) const
             switch (sSpellMgr->GetSpellTwinSource(GetId()))
             {
                 case 49016: // Hysteria
+                case 1149016: // CoA copy (+1100000)
                     uint32 damage = uint32(target->CountPctFromMaxHealth(1));
                     Unit::DealDamage(target, target, damage, nullptr, NODAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
                     break;

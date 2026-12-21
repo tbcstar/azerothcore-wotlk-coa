@@ -7309,7 +7309,7 @@ SpellCastResult Spell::CheckCasterAuras(bool preventionOnly) const
         // immune movement impairment and loss of control
         //         PVP trinket                   Ascension PVP trinket            EMFH                   TOC PVP trinket               Bullheaded                  Bestial Wrath             // Beath Within         // Medalion of Immunity
         if (m_spellInfo->Id == 42292 || m_spellInfo->Id == 1142292 || m_spellInfo->Id == 59752 || m_spellInfo->Id == 65547 || m_spellInfo->Id == 53490 || m_spellInfo->Id == 19574 || m_spellInfo->Id == 34471 || m_spellInfo->Id == 46227 ||
-            sSpellMgr->GetSpellTwinSource(m_spellInfo->Id) == 19574)
+            m_spellInfo->Id == 1119574 || sSpellMgr->GetSpellTwinSource(m_spellInfo->Id) == 19574) // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
             mechanic_immune = IMMUNE_TO_MOVEMENT_IMPAIRMENT_AND_LOSS_CONTROL_MASK;
     }
 
@@ -7317,7 +7317,7 @@ SpellCastResult Spell::CheckCasterAuras(bool preventionOnly) const
 
     // Glyph of Pain Suppression
     // there is no other way to handle it
-    if (sSpellMgr->GetSpellTwinSource(m_spellInfo->Id) == 33206 && !m_caster->HasAuraOrTwin(63248))
+    if ((sSpellMgr->GetSpellTwinSource(m_spellInfo->Id) == 33206 || m_spellInfo->Id == 1133206) && !m_caster->HasAuraOrTwin(63248)) // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
         usableInStun = false;
 
     // Check whether the cast should be prevented by any state you might have.

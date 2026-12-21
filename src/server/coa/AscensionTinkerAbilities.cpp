@@ -426,7 +426,7 @@ class spell_ascension_tinker_ability : public SpellScript
         if (Any(GetSpellInfo(),{805372}) && type == SPELL_EFFECT_SCRIPT_EFFECT)
         {
             PreventHitDefaultEffect(index);
-            if (GetHitUnit())
+            if (IsInTargetHook() && GetHitUnit())
                 PetCast(player,GetHitUnit(),805459);
         }
         if (id == 524835 || id == 800349 || id == 801798)

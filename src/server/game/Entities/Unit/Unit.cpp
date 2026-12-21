@@ -19511,7 +19511,7 @@ bool Unit::CanRestoreMana(SpellInfo const* spellInfo) const
         case 68285: // Improved Leader of the Pack
             return true;
         case 54428: // Divine Plea - only with talent Guarded by the Light
-            return IsPlayer() ? ToPlayer()->HasSpellOrTwin(53583) : HasSpell(53583);
+            return (IsPlayer() ? ToPlayer()->HasSpellOrTwin(53583) : HasSpell(53583)) || HasSpell(1153583); // CoA copy (+1100000) kept next to the twin lookup: twins load only on Reborn/Seasonal realms
         default:
             break;
     }

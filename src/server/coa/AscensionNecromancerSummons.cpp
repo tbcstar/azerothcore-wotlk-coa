@@ -50,8 +50,9 @@ bool WithinOwnerLeash(Player const* player, Unit const* target)
 }
 bool AggressiveTarget(Player const* player, Creature const* minion, Unit const* unit)
 {
-    return unit && player->IsValidAttackTarget(unit) && player->IsHostileTo(unit) && unit->IsHostileTo(player) &&
-           InReach(minion, unit) && minion->IsWithinLOSInMap(unit);
+    return unit && unit->IsAlive() && player->IsHostileTo(unit) && unit->IsHostileTo(player) &&
+           (!Ranged(minion->GetEntry()) || minion->IsWithinDistInMap(unit, 40.0f)) &&
+           player->IsValidAttackTarget(unit) && minion->IsWithinLOSInMap(unit);
 }
 bool Follows(uint32 entry)
 {

@@ -1621,6 +1621,13 @@ void Battleground::DoorOpen(uint32 type)
 
 GameObject* Battleground::GetBGObject(uint32 type)
 {
+    if (type >= BgObjects.size() || !FindBgMap())
+    {
+        LOG_ERROR("bg.battleground", "Battleground::GetBGObject: invalid request (type: {}, gameobjects: {}) for BG (map: {}, instance id: {})!",
+                       type, BgObjects.size(), m_MapId, m_InstanceID);
+        return nullptr;
+    }
+
     GameObject* obj = GetBgMap()->GetGameObject(BgObjects[type]);
     if (!obj)
         LOG_ERROR("bg.battleground", "Battleground::GetBGObject: gameobject (type: {}, {}) not found for BG (map: {}, instance id: {})!",
@@ -1630,6 +1637,13 @@ GameObject* Battleground::GetBGObject(uint32 type)
 
 Creature* Battleground::GetBGCreature(uint32 type)
 {
+    if (type >= BgCreatures.size() || !FindBgMap())
+    {
+        LOG_ERROR("bg.battleground", "Battleground::GetBGCreature: invalid request (type: {}, creatures: {}) for BG (map: {}, instance id: {})!",
+                       type, BgCreatures.size(), m_MapId, m_InstanceID);
+        return nullptr;
+    }
+
     Creature* creature = GetBgMap()->GetCreature(BgCreatures[type]);
     if (!creature)
         LOG_ERROR("bg.battleground", "Battleground::GetBGCreature: creature (type: {}, {}) not found for BG (map: {}, instance id: {})!",

@@ -12697,7 +12697,10 @@ bool Unit::_IsValidAttackTarget(Unit const* target, SpellInfo const* bySpell, Wo
     // additional checks - only PvP case
     if (playerAffectingAttacker && playerAffectingTarget)
     {
-        if (!IsPvP() && bySpell && bySpell->IsAffectingArea() && !bySpell->HasAttribute(SPELL_ATTR5_IGNORE_AREA_EFFECT_PVP_CHECK))
+        // CoA: rulesets can let an unflagged attacker's area spells reach players it can already attack
+        if (!IsPvP() && bySpell && bySpell->IsAffectingArea()
+                && !bySpell->HasAttribute(SPELL_ATTR5_IGNORE_AREA_EFFECT_PVP_CHECK)
+                && !sScriptMgr->CanUnflaggedAreaSpellHitPlayer(this, target, bySpell))
             return false;
 
         if (target->IsPvP())
@@ -13333,8 +13336,14 @@ void Unit::AtTargetAttacked(Unit* target, bool canInitialAggro)
     // Patch 3.0.8: All player spells which cause a creature to become aggressive
     // to you will now also immediately cause the creature to be tapped.
     if (Creature* creature = target->ToCreature())
+    {
+        // CoA: any hostile action extends the leash, not only direct damage
+        if (!creature->GetOwnerGUID().IsPlayer())
+            creature->UpdateLeashExtensionTime();
+
         if (!creature->hasLootRecipient() && IsPlayer())
             creature->SetLootRecipient(this);
+    }
 
     Player* myPlayerOwner = GetCharmerOrOwnerPlayerOrPlayerItself();
     Player* targetPlayerOwner = target->GetCharmerOrOwnerPlayerOrPlayerItself();

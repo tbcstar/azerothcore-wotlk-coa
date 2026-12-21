@@ -4483,8 +4483,11 @@ private:
         return nullptr;
     }
 
-    WorldObject* GetQuestGiver(Player* player, Tree const& step)
+    Object* GetQuestGiver(Player* player, Tree const& step)
     {
+        if (auto const item = step.get_optional<uint32>("item"))
+            return player->GetItemByEntry(*item);
+
         if (auto const entry = step.get_optional<uint32>("gameobject"))
         {
             std::list<GameObject*> objects;
@@ -7263,7 +7266,7 @@ private:
         if (metric == "permanent_instance_bind")
         {
             InstancePlayerBind const* bind = sInstanceSaveMgr->PlayerGetBoundInstance(player->GetGUID(),
-                step.get<uint32>("id"), RAID_DIFFICULTY_10MAN_NORMAL);
+                step.get<uint32>("id"), Difficulty(step.get<uint32>("difficulty", RAID_DIFFICULTY_10MAN_NORMAL)));
             return bind && bind->perm;
         }
         if (metric == "instance_binds_listed")
@@ -11505,7 +11508,7 @@ private:
             uint32 quest = step.get<uint32>("quest");
             Require(sObjectMgr->GetQuestTemplate(quest) != nullptr, "Unknown quest");
 
-            WorldObject* giver = GetQuestGiver(player, step);
+            Object* giver = GetQuestGiver(player, step);
             Require(giver != nullptr, "No giver of that entry is within reach of the player");
 
             if (action == "quest_turn_in")

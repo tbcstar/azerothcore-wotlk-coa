@@ -133,6 +133,7 @@ void AddCoAPlayerTicketScripts();
 void AddCoARotationAssistScripts();
 void AddCoAMythicShadowfangKeepScripts();
 void AddCoAMythicClassicDungeonsScripts();
+void AddCoAJandiceBarovScripts();
 void AddAscensionWildcardScripts();
 void AddSC_AscensionWildcardRecuperate();
 void AddSC_AscensionWildcardArcane();
@@ -863,6 +864,7 @@ void AddCoAScripts()
     AddCoARotationAssistScripts();
     AddCoAMythicShadowfangKeepScripts();
     AddCoAMythicClassicDungeonsScripts();
+    AddCoAJandiceBarovScripts();
     AddAscensionWildcardScripts();
     AddSC_AscensionWildcardRecuperate();
     AddSC_AscensionWildcardArcane();

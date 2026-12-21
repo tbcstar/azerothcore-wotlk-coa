@@ -318,7 +318,7 @@ METRIC_FIELDS = {'actor', 'metric', 'notice', 'spell', 'power', 'field', 'mask',
                  'cache', 'table', 'exclude', 'dungeon', 'source', 'opcode', 'from', 'slot', 'achievement', 'criteria', 'title',
                  'type_mask', 'hit_mask', 'spell_type_mask', 'items',
                  'phase_mask', 'trigger_spell', 'trials', 'incoming', 'heal', 'quality', 'heroic', 'attack_type',
-                 'other_spell', 'other_item', 'outcome',
+                 'other_spell', 'other_item', 'outcome', 'difficulty',
                  'row', 'offset', 'skip_strings', 'from_end', 'x', 'y', 'min_required_level', 'max_required_level',
                  'flat_coefficient_modifier', 'dominant_stat', 'off_stat', 'below_armor_class', 'unwearable', 'tank_stats', 'reference', 'in_container', 'spells',
                  'inventory_type', 'min_level', 'max_level', 'min_home_distance', 'spawn', 'entries', 'dead', 'radius',
@@ -499,7 +499,7 @@ ACTIONS = {
     'set_power': ({'actor', 'value'}, {'actor', 'value', 'power', 'pet', 'target'}),
     'teleport': ({'actor', 'map', 'x', 'y', 'z'}, {'actor', 'map', 'x', 'y', 'z', 'o', 'ignore_access', 'keep_combat'}),
     'teleport_to_spawn': ({'actor', 'guid'}, {'actor', 'guid'}),
-    'quest_accept': ({'actor', 'quest'}, {'actor', 'quest', 'entry', 'gameobject'}),
+    'quest_accept': ({'actor', 'quest'}, {'actor', 'quest', 'entry', 'gameobject', 'item'}),
     'quest_open': ({'actor', 'quest', 'entry'}, {'actor', 'quest', 'entry'}),
     'quest_click': ({'actor', 'quest', 'entry'}, {'actor', 'quest', 'entry'}),
     'quest_complete': ({'actor', 'quest'}, {'actor', 'quest'}),
@@ -1279,7 +1279,8 @@ def validate(scenario, clock=REAL_CLOCK):
         if action == 'quest_abandon' and 'slot' in step:
             number(step['slot'], f'{where}.slot', 0, MAX_QUEST_LOG_SIZE - 1, True)
         if action in {'quest_accept', 'quest_turn_in'}:
-            require(('entry' in step) != ('gameobject' in step), f'{where}: quest giver needs an entry or a gameobject')
+            require(sum(key in step for key in ('entry', 'gameobject', 'item')) == 1,
+                    f'{where}: quest giver needs an entry, a gameobject or an item')
             if 'gameobject' in step:
                 number(step['gameobject'], f'{where}.gameobject', 1, 2**31 - 1, True)
         if action == 'gossip_select':
@@ -1431,6 +1432,8 @@ def validate(scenario, clock=REAL_CLOCK):
             require(step['value'] <= step['maximum'], f'{where}: health exceeds fixture maximum')
         if action in {'snapshot', 'assert'}:
             metric = step['metric']
+            if 'difficulty' in step:
+                number(step['difficulty'], f'{where}.difficulty', 0, 3, True)
             if metric in TIMELINE_METRICS:
                 validate_timeline_step(step, where, encounter_started, actor_ids)
             else:

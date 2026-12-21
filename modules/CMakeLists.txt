@@ -213,7 +213,13 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
     if(${MODULE_MODULE_VARIABLE} STREQUAL "static")
 
       # Add the module content to the whole static module
-      CollectSourceFiles(${MODULE_SOURCE_PATH} PRIVATE_SOURCES_MODULES)
+      # CoA: mod-playerbots goes to its own static library; inside modules.lib the module set reached the 4 GB
+      # COFF limit (LNK1248)
+      if (SOURCE_MODULE STREQUAL "mod-playerbots")
+        CollectSourceFiles(${MODULE_SOURCE_PATH} PRIVATE_SOURCES_MODULE_PLAYERBOTS)
+      else()
+        CollectSourceFiles(${MODULE_SOURCE_PATH} PRIVATE_SOURCES_MODULES)
+      endif()
       CollectIncludeDirectories(${MODULE_SOURCE_PATH} PUBLIC_INCLUDES)
 
       # Skip deprecated api loaders
@@ -322,6 +328,31 @@ target_include_directories(modules
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PUBLIC_INCLUDES})
 
+if (PRIVATE_SOURCES_MODULE_PLAYERBOTS)
+  add_library(modules-playerbots STATIC ${PRIVATE_SOURCES_MODULE_PLAYERBOTS})
+  target_link_libraries(modules-playerbots
+    PRIVATE
+      acore-core-interface
+      mysql
+    PUBLIC
+      game-interface
+      coa)
+  target_include_directories(modules-playerbots
+    PUBLIC
+      ${CMAKE_CURRENT_SOURCE_DIR}
+      ${PUBLIC_INCLUDES})
+  target_compile_options(modules-playerbots
+    PRIVATE
+      -DMOD_PLAYERBOTS)
+  # CoA Bots: the alts' loot companion uses this core's API (module falls back to the database without it).
+  # Only the playerbots library sees it, so game and scripts are not rebuilt.
+  target_compile_definitions(modules-playerbots
+    PRIVATE
+      "COA_CORE_COMPANION_LOOT_HEADER=\"AscensionCompanionLoot.h\"")
+  set_target_properties(modules-playerbots PROPERTIES FOLDER "modules")
+  target_link_libraries(modules PUBLIC modules-playerbots)
+endif()
+
 # Enables Devs to Include a cmake file in their module that will get run inline with the config.
 foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
 	include("${CMAKE_SOURCE_DIR}/modules/${SOURCE_MODULE}/${SOURCE_MODULE}.cmake" OPTIONAL)
@@ -410,7 +441,8 @@ if (MOD_ALE_FOUND)
   endif()
 
   if (WIN32)
-    if (MSVC)
+    # CoA: $(ConfigurationName) is an MSBuild macro; under Ninja it breaks build.ninja ("bad $-escape").
+    if (MSVC AND CMAKE_GENERATOR MATCHES "Visual Studio")
       set(MSVC_CONFIGURATION_NAME $(ConfigurationName)/)
     endif()
 

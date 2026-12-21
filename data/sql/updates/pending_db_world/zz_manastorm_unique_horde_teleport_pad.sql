@@ -16,6 +16,8 @@ VALUES
  0, 0, 0.887843, 0.460146,
  300, 0, 1, '', NULL, NULL);
 
+DELETE FROM `manastorm_hub_return` WHERE `team_id` = 1;
+
 INSERT INTO `manastorm_hub_return` (`team_id`, `gameobject_guid`, `z_offset`)
 VALUES (1, 6901700, 1)
 ON DUPLICATE KEY UPDATE `gameobject_guid` = VALUES(`gameobject_guid`), `z_offset` = VALUES(`z_offset`);

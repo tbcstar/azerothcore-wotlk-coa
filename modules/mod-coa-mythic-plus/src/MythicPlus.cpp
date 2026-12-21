@@ -832,7 +832,7 @@ namespace
         return CurrentWeek();
     }
 
-    uint32 WeeklyCoinCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Coins.WeeklyCap", 5500); }
+    uint32 WeeklyCoinCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Coins.WeeklyCap", 1550); }
     uint32 WeeklyCacheCap() { return sConfigMgr->GetOption<uint32>("MythicPlus.Caches.WeeklyCap", 80); }
 
     Weekly GetWeekly(ObjectGuid guid)

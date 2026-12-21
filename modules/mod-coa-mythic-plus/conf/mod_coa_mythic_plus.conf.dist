@@ -118,13 +118,14 @@ MythicPlus.DeathPenaltySeconds = 5
 #        Description: 完成一次运行的史诗硬币：CoinsPerLevel x 钥石等级，最高为 WeeklyCap
 #                     每个角色和每周（每周从周二 00:00 UTC 开始）。
 #                     该硬币跟随地下城所属的资料片。
-#        Default:     1414500, 1414529, 1414530, 50, 5500
+#                     1550 为 Ascension 原版数值：每周可领取 1550 枚，上限每周增加 1550 枚。
+#        Default:     1414500, 1414529, 1414530, 50, 1550
 
 MythicPlus.CoinItem = 1414500
 MythicPlus.CoinItem.TBC = 1414529
 MythicPlus.CoinItem.WotLK = 1414530
 MythicPlus.CoinsPerLevel = 50
-MythicPlus.Coins.WeeklyCap = 5500
+MythicPlus.Coins.WeeklyCap = 1550
 
 #
 #    MythicPlus.Caches.WeeklyCap

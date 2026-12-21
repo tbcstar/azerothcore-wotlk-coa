@@ -166,13 +166,13 @@ CoA.ResilientConstitution.CriticalReductionPct = 25
 CoA.ResilientConstitution.PetSharePct = 85
 
 # 由机器人操控的角色的衣柜、套装、装饰品以及坐骑/伙伴收藏。
-# 0 - 从不：机器人会话跳过收藏（默认）。
-# 1 - 仅限作为机器人运行（小号）的玩家账号角色，绝不包括随机机器人账号：
+# 0 - 从不：机器人会话跳过收藏。
+# 1 - 仅限作为机器人运行（小号）的玩家账号角色，绝不包括随机机器人账号（默认）：
 #     其保存的套装和外观会像玩家一样被应用。
 # 2 - 每个机器人会话。
 # 随机机器人账号通过其名称前缀 CoA.RandomBotAccountPrefix 来识别，该前缀
 # 必须与 mod-playerbots 的 AiPlayerbot.RandomBotAccountPrefix 一致（默认：rndbot）。
-CoA.CollectionsForBots = 0
+CoA.CollectionsForBots = 1
 CoA.RandomBotAccountPrefix = "rndbot"
 
 # 单人服务器便利：解锁完整的本地外观目录。
@@ -1560,6 +1560,14 @@ XPHotspots.ActiveCount = 3
 XPHotspots.BuffSpell = 993945
 # Brand: 客户端与热点一起显示的简短标签（最多 32 个字符，不能包含“|”）；留空 = 无。
 XPHotspots.Brand = ""
+
+# 昼夜循环的速度倍率：真实时间的倍数，取值 1-24。所有客户端的天空，以及读取夜晚状态的 CoA 能力
+# （巫妖猎手、血法师、日阳祭司）都跟随这个加速时钟；服务器计时、游戏事件、刷新与 Call Board
+# 仍按真实时间运行。小地图时钟显示加速后的时间，客户端的“本地时间”选项显示真实时间。
+# 默认值：1（真实时间）
+# 可重载：是（.reload config）
+
+CoA.DayNightSpeed = 1
 
 CoA.ChatLog.Enable = 1
 CoA.ChatLog.KeepDays = 30

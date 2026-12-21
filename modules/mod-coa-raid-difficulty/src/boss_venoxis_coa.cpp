@@ -148,6 +148,10 @@ namespace
         {
             BossAI::Reset();
             me->RemoveAllAuras();
+            // His Acid Pools (a week long) and Toxic Clouds are his own dynamic
+            // objects, not the trigger's (Spell::EffectPersistentAA hands a World
+            // Trigger's ground effect to the original caster), and a unit only drops
+            // them when it leaves the world: after a wipe they stay on the floor.
             me->RemoveAllDynObjects();
             _avatar.Restore(me);
             _snake = false;
@@ -176,6 +180,8 @@ namespace
             Talk(SAY_DEATH);
             _avatar.Release(me);
             me->RemoveAllAuras();
+            // ...and after the kill, for as long as his corpse stays: the raid rested
+            // in them and died over and over (ZG, tr-20261030-183848-75).
             me->RemoveAllDynObjects();
         }
 

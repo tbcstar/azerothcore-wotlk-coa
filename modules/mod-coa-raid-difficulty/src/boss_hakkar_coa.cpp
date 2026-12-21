@@ -235,6 +235,9 @@ namespace
             _siphoning = false;
             _pools.clear();
             _clock.Reset();
+            // The blood pools are his dynamic objects (cast by World Triggers in his
+            // name) and outlive a wipe by up to 5 minutes otherwise.
+            me->RemoveAllDynObjects();
         }
 
         void JustRespawned() override

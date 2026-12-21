@@ -167,11 +167,13 @@ CoA.ResilientConstitution.PetSharePct = 85
 
 # 由机器人操控的角色的衣柜、套装、装饰品以及坐骑/伙伴收藏。
 # 0 - 从不：机器人会话跳过收藏。
-# 1 - 仅限作为机器人运行（小号）的玩家账号角色，绝不包括随机机器人账号（默认）：
-#     其保存的套装和外观会像玩家一样被应用。
-# 2 - 每个机器人会话。
+# 1 - 仅限随机机器人账号之外的角色（默认）：硬规则禁止真实玩家账号的角色作为机器人运行，
+#     因此当前没有任何角色会命中这一项，等价于 0。
+# 2 - 每个机器人会话（含随机机器人账号）。
 # 随机机器人账号通过其名称前缀 CoA.RandomBotAccountPrefix 来识别，该前缀
 # 必须与 mod-playerbots 的 AiPlayerbot.RandomBotAccountPrefix 一致（默认：rndbot）。
+# 真实玩家账号的角色绝不会作为机器人运行（mod-playerbots 的 CoaBotAccountGuard 写死），
+# 任何配置都无法打开这一入口。
 CoA.CollectionsForBots = 1
 CoA.RandomBotAccountPrefix = "rndbot"
 

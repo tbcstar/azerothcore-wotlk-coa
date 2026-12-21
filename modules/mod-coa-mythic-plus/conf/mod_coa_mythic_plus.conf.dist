@@ -113,18 +113,19 @@ MythicPlus.DeathPenaltySeconds = 5
 #    MythicPlus.CoinItem
 #    MythicPlus.CoinItem.TBC
 #    MythicPlus.CoinItem.WotLK
-#    MythicPlus.CoinsPerLevel
+#    MythicPlus.CoinsPerRun
 #    MythicPlus.Coins.WeeklyCap
-#        Description: 完成一次运行的史诗硬币：CoinsPerLevel x 钥石等级，最高为 WeeklyCap
-#                     每个角色和每周（每周从周二 00:00 UTC 开始）。
-#                     该硬币跟随地下城所属的资料片。
+#        Description: 完成一次运行的史诗硬币：固定发放 CoinsPerRun 枚（Ascension 原版为 50 枚/次，
+#                     不随钥石等级缩放），最高为 WeeklyCap 每个角色和每周的额度
+#                     （每周从周二 00:00 UTC 开始）。该硬币跟随地下城所属的资料片。
 #                     1550 为 Ascension 原版数值：每周可领取 1550 枚，上限每周增加 1550 枚。
+#                     旧键 MythicPlus.CoinsPerLevel 仍可读取，作为 CoinsPerRun 的回退值。
 #        Default:     1414500, 1414529, 1414530, 50, 1550
 
 MythicPlus.CoinItem = 1414500
 MythicPlus.CoinItem.TBC = 1414529
 MythicPlus.CoinItem.WotLK = 1414530
-MythicPlus.CoinsPerLevel = 50
+MythicPlus.CoinsPerRun = 50
 MythicPlus.Coins.WeeklyCap = 1550
 
 #

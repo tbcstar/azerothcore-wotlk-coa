@@ -884,17 +884,18 @@ namespace
         return urand(10, 40);
     }
 
-    // 50 Mythic Coins per keystone level, plus the first-time bonus, up to the weekly cap. Each expansion has its own
+    // 50 Mythic Coins per completion, plus the first-time bonus, up to the weekly cap. Each expansion has its own
     // coin: Mythic Coin, Mythic Coin (TBC), Mythic Coin (WOTLK).
-    void GiveCoins(Player* player, uint32 level, uint32 bonusPercent, uint32 expansion)
+    void GiveCoins(Player* player, uint32 bonusPercent, uint32 expansion)
     {
         uint32 const coinItem = expansion >= 2 ? sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem.WotLK", 1414530)
             : expansion == 1 ? sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem.TBC", 1414529)
             : sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem", 1414500);
-        uint32 const perLevel = sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerLevel", 50);
+        uint32 const perRun = sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerRun",
+            sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerLevel", 50));
         Weekly const weekly = GetWeekly(player->GetGUID());
         uint32 const cap = weekly.coinCap;
-        uint32 const base = perLevel * level;
+        uint32 const base = perRun;
         uint32 const bonus = base * bonusPercent / 100;
         if (bonus)
             ChatHandler(player->GetSession()).PSendSysMessage("你已首次获得 {} 枚额外神话币，"
@@ -1169,7 +1170,7 @@ namespace
                 if (timed)
                 {
                     SetBestLevel(player->GetGUID(), run.level);
-                    GiveCoins(player, run.level, bonusPercent, run.dungeon.expansion);
+                    GiveCoins(player, bonusPercent, run.dungeon.expansion);
                 }
             }
 

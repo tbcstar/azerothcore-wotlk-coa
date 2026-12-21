@@ -167,6 +167,7 @@ static bool UsesPrimalistNatureSpellPower(SpellInfo const* spellProto, uint8 eff
     switch (spellProto->GetFirstRankSpell()->Id)
     {
         case 680442: // Seismic Tremor
+            return (effIndex == EFFECT_0 && direct && magic) || (effIndex == EFFECT_1 && periodic && magic);
         case 680448: // Stoneshard
         case 681119: // Terrasurge
         case 681130: // Mountain Hammer
@@ -1862,6 +1863,13 @@ void Unit::CalculateSpellDamageTaken(SpellNonMeleeDamage* damageInfo, int32 dama
                     // adds additional damage to critBonus (from talents)
                     if (Player* modOwner = GetSpellModOwner())
                         modOwner->ApplySpellMod(spellInfo->Id, SPELLMOD_CRIT_DAMAGE_BONUS, crit_bonus);
+
+                    if (IsPlayer() && getClass() == CLASS_FLESHWARDEN && HasAura(524913) && spellInfo->SpellFamilyName == 23)
+                    {
+                        uint32 const root = sSpellMgr->GetFirstSpellInChain(spellInfo->Id);
+                        if (root == sSpellMgr->GetFirstSpellInChain(800168) || root == sSpellMgr->GetFirstSpellInChain(802581))
+                            AddPct(crit_bonus, victim && victim->IsControlledByPlayer() ? 25 : 100);
+                    }
 
                     if (crit_bonus < 0)
                         crit_bonus = 0;
@@ -4763,8 +4771,15 @@ float Unit::GetUnitCriticalChance(WeaponAttackType attackType, Unit const* victi
         crit += GetTotalAuraModifierByMiscMask(SPELL_AURA_ASCENSION_MOD_CRIT_CHANCE, SPELL_SCHOOL_MASK_NORMAL);
         if (IsPet())
             if (Unit const* owner = GetOwner())
-                if (Player const* player = owner->ToPlayer(); player && player->getClass() == CLASS_TINKER)
-                    crit += std::max(0.0f, player->GetFloatValue(PLAYER_RANGED_CRIT_PERCENTAGE) - 5.0f);
+                if (Player const* player = owner->ToPlayer())
+                {
+                    if (player->getClass() == CLASS_TINKER)
+                        crit += std::max(0.0f, player->GetFloatValue(PLAYER_RANGED_CRIT_PERCENTAGE) - 5.0f);
+                    else if (player->getClass() == CLASS_BARBARIAN && GetEntry() == 51265)
+                        crit += std::max(0.0f, player->GetFloatValue(PLAYER_CRIT_PERCENTAGE) - 5.0f);
+                    else if (player->getClass() == CLASS_WILDWALKER && IsHunterPet())
+                        crit += std::max(0.0f, player->GetFloatValue(PLAYER_CRIT_PERCENTAGE) - 5.0f);
+                }
     }
 
     // flat aura mods
@@ -9802,11 +9817,12 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
     if (AuraEffect const* drums = GetAuraEffect(570759, EFFECT_0))
         AddPct(DoneTotalMod, drums->GetAmount());
 
-    // Stone Skin: displayed parry percentage grants the same percentage of Geode/Seismic damage.
+    // Stone Skin: parry rating grants 0.65% Geode/Seismic damage per point.
     if (Player const* player = ToPlayer(); player && player->getClass() == CLASS_WILDWALKER &&
         spellProto->SpellFamilyName == 37 &&
         (spellProto->SpellFamilyFlags & flag96(4176, 4194592, 263168)) && HasAura(806583))
-        AddPct(DoneTotalMod, player->GetFloatValue(PLAYER_PARRY_PERCENTAGE));
+        AddPct(DoneTotalMod,
+            0.65f * float(player->GetUInt32Value(uint16(PLAYER_FIELD_COMBAT_RATING_1) + uint16(CR_PARRY))));
 
     DoneTotalMod *= GetTotalAuraMultiplier(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, [spellProto, this, damagetype](AuraEffect const* aurEff)
     {
@@ -10450,7 +10466,7 @@ float Unit::GetAscensionNormalTuningDamageMultiplier(Unit const* victim, uint32 
     // Copied aura 341 means damage against monsters (e.g. Frozen Waters 271942
     // and Fire and Ice 1582385). Enable only the reviewed normal tuning records
     // and the first difficulty aura of each Adventure Mode tier, plus the reviewed
-    // Frozen Waters, Pack Tactics, and Houndmaster summon (887093) pet buffs.
+    // Frozen Waters, Pack Tactics, Houndmaster summon (887093), and Hellfire summon (887094) pet buffs.
     // Aura 322 carries their separate PvP scope.
     if (!victim || victim->IsCharmedOwnedByPlayerOrPlayer())
         return 1.0f;
@@ -10459,7 +10475,7 @@ float Unit::GetAscensionNormalTuningDamageMultiplier(Unit const* victim, uint32 
         [schoolMask](AuraEffect const* effect)
         {
             uint32 const id = effect->GetId();
-            bool const reviewed = (id >= 887000 && id <= 887090) || id == 887093 ||
+            bool const reviewed = (id >= 887000 && id <= 887090) || id == 887093 || id == 887094 ||
                 IsAdventureModeDamageDoneAura(id) || id == 271942 || id == 275097;
             return reviewed && ((effect->GetMiscValue() & schoolMask) ||
                 (id == 271942 && effect->GetMiscValue() == 0));
@@ -10470,7 +10486,7 @@ float Unit::GetAscensionPvpTuningDamageMultiplier(Unit const* victim, uint32 sch
 {
     // Copied aura 322 means damage against players (e.g. Fire and Ice 1582385,
     // "$s2% against players"). Enable only the reviewed PvP tuning records and the
-    // Houndmaster summon tuning aura (887093). Pets and guardians deal their player
+    // Houndmaster summon (887093) and Hellfire summon (887094) tuning auras. Pets and guardians deal their player
     // owner's PvP tuning against players.
     if (!victim || !victim->IsCharmedOwnedByPlayerOrPlayer())
         return 1.0f;
@@ -10479,7 +10495,7 @@ float Unit::GetAscensionPvpTuningDamageMultiplier(Unit const* victim, uint32 sch
         [schoolMask](AuraEffect const* effect)
         {
             return (IsAscensionPvpTuningAura(effect->GetId()) || effect->GetId() == 275097 ||
-                effect->GetId() == 887093) && (effect->GetMiscValue() & schoolMask);
+                effect->GetId() == 887093 || effect->GetId() == 887094) && (effect->GetMiscValue() & schoolMask);
         });
 
     if (!IsPlayer())
@@ -10800,6 +10816,12 @@ float Unit::SpellDoneCritChance(Unit const* /*victim*/, SpellInfo const* spellPr
                     crit_chance = 5.0f;
                     crit_chance += GetTotalAuraModifier(SPELL_AURA_MOD_WEAPON_CRIT_PERCENT);
                     crit_chance += GetTotalAuraModifier(SPELL_AURA_MOD_CRIT_PCT);
+                    if (IsPet())
+                        if (Unit const* owner = GetOwner())
+                            if (Player const* player = owner->ToPlayer())
+                                if ((player->getClass() == CLASS_BARBARIAN && GetEntry() == 51265) ||
+                                    (player->getClass() == CLASS_WILDWALKER && IsHunterPet()))
+                                    crit_chance += std::max(0.0f, player->GetFloatValue(PLAYER_CRIT_PERCENTAGE) - 5.0f);
                 }
                 crit_chance += GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_SPELL_CRIT_CHANCE_SCHOOL, schoolMask);
                 break;
@@ -11410,7 +11432,8 @@ uint32 Unit::SpellHealingBonusDone(Unit* victim, SpellInfo const* spellProto, ui
 
 uint32 Unit::SpellHealingBonusTaken(Unit* caster, SpellInfo const* spellProto, uint32 healamount, DamageEffectType damagetype, uint32 stack)
 {
-    if (spellProto && spellProto->AscensionInheritsResolvedAmount)
+    // Gorged (680204) is a health-leech copy: keep resolved damage while honoring healing-taken modifiers.
+    if (spellProto && spellProto->AscensionInheritsResolvedAmount && spellProto->Id != 680204)
         return healamount;
     float TakenTotalMod = 1.0f;
     float minval = 0.0f;

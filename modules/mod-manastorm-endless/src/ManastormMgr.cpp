@@ -573,7 +573,7 @@ namespace
         if (!map || !map->IsScriptedPrivateInstance() || map->GetId() != segment.MapId
             || map->GetInstanceId() != run.GetInstanceId())
         {
-            error = "Private route restoration received a different map or instance.";
+            error = "恢复私人路线时地图或副本不一致。";
             return false;
         }
         for (ObjectGuid::LowType spawnId : segment.RouteSpawnIds)
@@ -585,7 +585,7 @@ namespace
                 continue;
             if (data->mapid != segment.MapId)
             {
-                error = "Private route creature map does not match its authored segment.";
+                error = "私人路线生物的地图与所属阶段不匹配。";
                 return false;
             }
             map->LoadGrid(data->posX, data->posY);
@@ -595,7 +595,7 @@ namespace
             if (!creature->LoadCreatureFromDB(spawnId, map, true, false, data))
             {
                 delete creature;
-                error = "Unable to restore original private route spawn " + std::to_string(spawnId);
+                error = "无法恢复原始私人路线生物刷新点 " + std::to_string(spawnId);
                 return false;
             }
             creature->setActive(true);
@@ -615,7 +615,7 @@ namespace
         if (!map)
         {
             error =
-                "Razelikh bootstrap has no destination map.";
+                "拉泽利克初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -654,7 +654,7 @@ namespace
         if (!razelikh)
         {
             error =
-                "Manastorm could not summon Razelikh the Defiler (7664).";
+                "法力风暴无法召唤亵渎者拉泽利克（7664）。";
             return false;
         }
 
@@ -677,7 +677,7 @@ namespace
             razelikh->DespawnOrUnsummon();
 
             error =
-                "Razelikh was summoned but did not register as the runtime objective.";
+                "已召唤拉泽利克，但未能登记为当前目标。";
             return false;
         }
 
@@ -705,7 +705,7 @@ namespace
         if (!map)
         {
             error =
-                "Sunken Temple Atal'alarion bootstrap has no destination map.";
+                "阿塔拉利恩初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -737,7 +737,7 @@ namespace
         if (!instanceMap)
         {
             error =
-                "Sunken Temple Atal'alarion bootstrap is not running on an InstanceMap.";
+                "阿塔拉利恩初始化未运行在副本地图中。";
             return false;
         }
 
@@ -747,7 +747,7 @@ namespace
         if (!instance)
         {
             error =
-                "Sunken Temple Atal'alarion bootstrap has no instance script.";
+                "阿塔拉利恩初始化失败：副本脚本不存在。";
             return false;
         }
 
@@ -816,7 +816,7 @@ namespace
 
         if (!map)
         {
-            error = "Sunken Temple Hakkar bootstrap has no destination map.";
+            error = "哈卡初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -857,7 +857,7 @@ namespace
 
         if (!avatar)
         {
-            error = "Manastorm could not summon Avatar of Hakkar (8443).";
+            error = "法力风暴无法召唤哈卡化身（8443）。";
             return false;
         }
 
@@ -893,7 +893,7 @@ namespace
 
         if (!map)
         {
-            error = "Sunken Temple Jammal'an bootstrap has no destination map.";
+            error = "迦玛兰初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -925,7 +925,7 @@ namespace
         if (!instanceMap)
         {
             error =
-                "Sunken Temple Jammal'an bootstrap is not running on an InstanceMap.";
+                "迦玛兰初始化未运行在副本地图中。";
             return false;
         }
 
@@ -935,7 +935,7 @@ namespace
         if (!instance)
         {
             error =
-                "Sunken Temple Jammal'an bootstrap has no instance script.";
+                "迦玛兰初始化失败：副本脚本不存在。";
             return false;
         }
 
@@ -977,7 +977,7 @@ namespace
             if (defendersKilled <= previous)
             {
                 error =
-                    "Sunken Temple defender state did not advance during Jammal'an bootstrap.";
+                    "迦玛兰初始化过程中神殿守卫状态未推进。";
                 return false;
             }
         }
@@ -1006,7 +1006,7 @@ namespace
 
         if (!map)
         {
-            error = "Sunken Temple Eranikus bootstrap has no destination map.";
+            error = "伊兰尼库斯初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -1055,7 +1055,7 @@ namespace
         if (!eranikus)
         {
             error =
-                "Sunken Temple Eranikus bootstrap could not find the persistent Shade of Eranikus (5709) spawn.";
+                "伊兰尼库斯初始化失败：找不到常驻的伊兰尼库斯之影（5709）刷新点。";
             return false;
         }
 
@@ -1095,7 +1095,7 @@ namespace
         if (!instance)
         {
             error =
-                "Sunken Temple Eranikus bootstrap has no instance script.";
+                "伊兰尼库斯初始化失败：副本脚本不存在。";
             return false;
         }
 
@@ -1107,7 +1107,7 @@ namespace
             DATA_SUNKEN_TEMPLE_SANCTUM_DRAGONS))
         {
             error =
-                "Sunken Temple Sanctum dragons were not released during Eranikus bootstrap.";
+                "伊兰尼库斯初始化过程中神殿群龙未被释放。";
             return false;
         }
 
@@ -1167,7 +1167,7 @@ namespace
         if (!map)
         {
             error =
-                "Wailing Caverns Brightwing bootstrap has no destination map.";
+                "亮翼初始化失败：找不到目标地图。";
             return false;
         }
 
@@ -1204,7 +1204,7 @@ namespace
                 NPC_BRIGHTWING)
         {
             error =
-                "Wailing Caverns Brightwing DB spawn 517 does not resolve to entry 5912 on map 43.";
+                "哀嚎洞穴亮翼数据库刷新点 517 未指向地图 43 的生物 5912。";
             return false;
         }
 
@@ -1247,7 +1247,7 @@ namespace
                 creature->GetGUID())
             {
                 error =
-                    "Living Brightwing DB spawn 517 did not register as the Manastorm objective.";
+                    "存活的亮翼数据库刷新点 517 未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -1290,7 +1290,7 @@ namespace
             delete brightwing;
 
             error =
-                "Manastorm could not load Brightwing DB spawn 517 into the private Wailing Caverns instance.";
+                "法力风暴无法将亮翼数据库刷新点 517 载入私人哀嚎洞穴副本。";
             return false;
         }
 
@@ -1302,7 +1302,7 @@ namespace
             brightwing->AddObjectToRemoveList();
 
             error =
-                "Brightwing DB spawn 517 loaded but was not a living entry 5912.";
+                "亮翼数据库刷新点 517 已载入，但不是存活的生物 5912。";
             return false;
         }
 
@@ -1329,7 +1329,7 @@ namespace
             brightwing->AddObjectToRemoveList();
 
             error =
-                "Brightwing DB spawn 517 loaded alive but did not register as the runtime objective.";
+                "亮翼数据库刷新点 517 已存活载入，但未能登记为当前目标。";
             return false;
         }
 
@@ -1366,7 +1366,7 @@ namespace
             segment.ObjectiveCreatureEntry != NPC_EARTHCALLER_HALMGAR)
         {
             error =
-                "Razorfen Kraul Halmgar rare bootstrap received a nonmatching private stage.";
+                "剃刀沼泽稀有哈尔姆加初始化失败：私人阶段不匹配。";
             return false;
         }
 
@@ -1379,7 +1379,7 @@ namespace
             spawnData->id != NPC_EARTHCALLER_HALMGAR)
         {
             error =
-                "Razorfen Kraul Halmgar native DB spawn 1975863 is missing or does not match creature 4842 on map 47.";
+                "剃刀沼泽哈尔姆加原生数据库刷新点 1975863 缺失，或与地图 47 的生物 4842 不匹配。";
             return false;
         }
 
@@ -1412,7 +1412,7 @@ namespace
             if (run.GetObjectiveCreatureGuid() != halmgar->GetGUID())
             {
                 error =
-                    "Existing living Razorfen Kraul Halmgar did not register as the Manastorm objective.";
+                    "已存在的存活哈尔姆加未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -1444,7 +1444,7 @@ namespace
         {
             delete halmgar;
             error =
-                "Could not load native Earthcaller Halmgar DB spawn 1975863 in private Razorfen Kraul.";
+                "无法在私人剃刀沼泽中载入唤地者哈尔姆加原生数据库刷新点 1975863。";
             return false;
         }
 
@@ -1454,7 +1454,7 @@ namespace
         {
             halmgar->AddObjectToRemoveList();
             error =
-                "Native Earthcaller Halmgar spawn was loaded but is not a living creature 4842.";
+                "唤地者哈尔姆加原生刷新点已载入，但不是存活的生物 4842。";
             return false;
         }
 
@@ -1465,7 +1465,7 @@ namespace
         {
             halmgar->AddObjectToRemoveList();
             error =
-                "Native Earthcaller Halmgar failed Manastorm objective registration.";
+                "唤地者哈尔姆加原生刷新点未能登记为法力风暴目标。";
             return false;
         }
 
@@ -1500,37 +1500,42 @@ namespace
             (segment.SegmentId != SEGMENT_HELNURATH_NORMAL &&
              segment.SegmentId != SEGMENT_HELNURATH_ENDGAME))
         {
-            error = "Hel'nurath bootstrap received a nonmatching private Manastorm stage.";
+            error = "赫尔努拉斯初始化失败：私人法力风暴阶段不匹配。";
             return false;
         }
 
         // Load the actual ritual arena, not the entire dungeon. Immol'thar
         // normally occupies it; suppress his native DB spawn in this copy.
+        // Suppress any persistent Hel'nurath DB spawn too: the objective must
+        // be the freshly ritual-summoned creature, not a preloaded world spawn.
         map->LoadGrid(
             HELNURATH_RITUAL_POSITION.GetPositionX(),
             HELNURATH_RITUAL_POSITION.GetPositionY());
 
-        std::vector<ObjectGuid> immoltharGuids;
+        std::vector<ObjectGuid> replacedNativeGuids;
         for (auto const& spawn : map->GetCreatureBySpawnIdStore())
         {
             Creature* creature = spawn.second;
             if (creature && creature->IsInWorld() &&
-                creature->GetEntry() == NPC_IMMOLTHAR)
+                (creature->GetEntry() == NPC_IMMOLTHAR ||
+                 creature->GetEntry() == NPC_LORD_HELNURATH))
             {
-                immoltharGuids.push_back(creature->GetGUID());
+                replacedNativeGuids.push_back(creature->GetGUID());
             }
         }
 
-        for (ObjectGuid const& guid : immoltharGuids)
+        for (ObjectGuid const& guid : replacedNativeGuids)
             if (Creature* creature = map->GetCreature(guid))
                 creature->DespawnOrUnsummon(0ms, 24h);
+
+        run.ClearObjectiveCreatureGuid();
 
         TempSummon* helnurath = map->SummonCreature(
             NPC_LORD_HELNURATH,
             HELNURATH_RITUAL_POSITION);
         if (!helnurath)
         {
-            error = "Could not summon Lord Hel'nurath (14506) in the Dire Maul ritual arena.";
+            error = "无法在厄运之槌仪式大厅召唤赫尔努拉斯领主（14506）。";
             return false;
         }
 
@@ -1542,7 +1547,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != helnurath->GetGUID())
         {
             helnurath->DespawnOrUnsummon();
-            error = "Lord Hel'nurath was summoned but did not register as the Manastorm objective.";
+            error = "已召唤赫尔努拉斯领主，但未能将其登记为法力风暴目标。";
             return false;
         }
 
@@ -1581,7 +1586,7 @@ namespace
             map->GetInstanceId() != run.GetInstanceId() ||
             !IsUldamanIronayaStage(segment))
         {
-            error = "Ironaya bootstrap received a nonmatching private Uldaman stage.";
+            error = "艾隆纳亚初始化失败：私人奥达曼阶段不匹配。";
             return false;
         }
 
@@ -1591,7 +1596,7 @@ namespace
 
         if (!instance)
         {
-            error = "Uldaman's native instance script is unavailable for Ironaya.";
+            error = "奥达曼原生副本脚本不可用于艾隆纳亚。";
             return false;
         }
 
@@ -1607,7 +1612,7 @@ namespace
             sObjectMgr->GetGameTele(segment.StartGameTeleId);
         if (!entrance)
         {
-            error = "Ironaya stage is missing its authored arrival teleport.";
+            error = "艾隆纳亚阶段缺少预设的抵达传送点。";
             return false;
         }
 
@@ -1642,7 +1647,7 @@ namespace
 
         if (!spawn)
         {
-            error = "Native Ironaya (7228) spawn not found in Uldaman world DB.";
+            error = "奥达曼世界数据库中找不到艾隆纳亚（7228）原生刷新点。";
             return false;
         }
 
@@ -1656,7 +1661,7 @@ namespace
             spawnData->mapid != MANASTORM_MAP_ULDAMAN ||
             spawnData->id != NPC_ULDAMAN_IRONAYA)
         {
-            error = "Resolved Ironaya DB spawn does not match NPC 7228 on map 70.";
+            error = "解析出的艾隆纳亚数据库刷新点与地图 70 的 NPC 7228 不匹配。";
             return false;
         }
 
@@ -1678,7 +1683,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(ironaya);
             if (run.GetObjectiveCreatureGuid() != ironaya->GetGUID())
             {
-                error = "Original Ironaya failed Manastorm objective registration.";
+                error = "原始艾隆纳亚未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -1695,7 +1700,7 @@ namespace
             return true;
         }
 
-        error = "Ironaya's native DB spawn is not loaded/alive in the private Uldaman stage.";
+        error = "私人奥达曼阶段中艾隆纳亚原生数据库刷新点未载入或已死亡。";
         return false;
     }
 
@@ -1725,7 +1730,7 @@ namespace
             map->GetInstanceId() != run.GetInstanceId() ||
             !IsUldamanArchaedasStage(segment))
         {
-            error = "Archaedas bootstrap received a nonmatching private Uldaman stage.";
+            error = "阿扎达斯初始化失败：私人奥达曼阶段不匹配。";
             return false;
         }
 
@@ -1740,7 +1745,7 @@ namespace
 
         if (!spawn)
         {
-            error = "Uldaman's native Archaedas (2748) spawn was not found in the world DB.";
+            error = "世界数据库中找不到奥达曼原生阿扎达斯（2748）刷新点。";
             return false;
         }
 
@@ -1754,7 +1759,7 @@ namespace
             spawnData->mapid != MANASTORM_MAP_ULDAMAN ||
             spawnData->id != NPC_ULDAMAN_ARCHAEDAS)
         {
-            error = "Native Uldaman Archaedas spawn GUID does not resolve to entry 2748 on map 70.";
+            error = "奥达曼阿扎达斯原生刷新点 GUID 未指向地图 70 的生物 2748。";
             return false;
         }
 
@@ -1773,7 +1778,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Native Archaedas did not register as the Manastorm objective.";
+                error = "原生阿扎达斯未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -1793,7 +1798,7 @@ namespace
         if (!archaedas->LoadCreatureFromDB(spawnId, map, true, true))
         {
             delete archaedas;
-            error = "Could not load the original Archaedas DB spawn into private Uldaman.";
+            error = "无法将原始阿扎达斯数据库刷新点载入私人奥达曼。";
             return false;
         }
 
@@ -1802,7 +1807,7 @@ namespace
             archaedas->GetEntry() != NPC_ULDAMAN_ARCHAEDAS)
         {
             archaedas->AddObjectToRemoveList();
-            error = "Native Archaedas loaded but is not a living NPC 2748.";
+            error = "原生阿扎达斯已载入，但不是存活的 NPC 2748。";
             return false;
         }
 
@@ -1810,7 +1815,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != archaedas->GetGUID())
         {
             archaedas->AddObjectToRemoveList();
-            error = "Loaded native Archaedas failed Manastorm objective registration.";
+            error = "已载入的原生阿扎达斯未能登记为法力风暴目标。";
             return false;
         }
 
@@ -1840,7 +1845,7 @@ namespace
             map->GetInstanceId() != run.GetInstanceId() ||
             run.GetState() != ManastormRunState::Active)
         {
-            error = "Archaedas awakening requested outside the active private Uldaman stage.";
+            error = "在活跃的私人奥达曼阶段之外请求唤醒阿扎达斯。";
             return false;
         }
 
@@ -1850,13 +1855,13 @@ namespace
 
         if (!instance)
         {
-            error = "Uldaman's native instance script was not available for Archaedas.";
+            error = "奥达曼原生副本脚本不可用于阿扎达斯。";
             return false;
         }
 
         if (instance->GetData(DATA_ULDAMAN_ARCHAEDAS) == DONE)
         {
-            error = "Uldaman reports Archaedas already defeated before Manastorm activation.";
+            error = "奥达曼记录阿扎达斯在法力风暴激活前已被击败。";
             return false;
         }
 
@@ -1873,7 +1878,7 @@ namespace
             archaedas->GetEntry() != NPC_ULDAMAN_ARCHAEDAS ||
             !archaedas->AI())
         {
-            error = "Original Archaedas is not available for his native altar awakening.";
+            error = "原始阿扎达斯不可用于其原生祭坛唤醒流程。";
             return false;
         }
 
@@ -1914,7 +1919,7 @@ namespace
                segment.Difficulty == 2 &&
                segment.DungeonEncounterId == 2621)))
         {
-            error = "Meshlok bootstrap received a nonmatching private Maraudon stage.";
+            error = "迈什洛克初始化失败：私人玛拉顿阶段不匹配。";
             return false;
         }
 
@@ -1925,7 +1930,7 @@ namespace
             sObjectMgr->GetGameTele(segment.StartGameTeleId);
         if (!entrance || entrance->mapId != MANASTORM_MAP_MARAUDON)
         {
-            error = "Meshlok is missing his Maraudon arrival teleport.";
+            error = "迈什洛克缺少玛拉顿抵达传送点。";
             return false;
         }
 
@@ -1940,7 +1945,7 @@ namespace
 
         if (!result)
         {
-            error = "Native Meshlok (12237) spawn not found in Maraudon world DB.";
+            error = "玛拉顿世界数据库中找不到迈什洛克（12237）原生刷新点。";
             return false;
         }
 
@@ -1954,7 +1959,7 @@ namespace
             spawnData->mapid != MANASTORM_MAP_MARAUDON ||
             spawnData->id != NPC_MARAUDON_MESHLOK)
         {
-            error = "Meshlok's native DB spawn does not resolve to NPC 12237 on map 349.";
+            error = "迈什洛克原生数据库刷新点未指向地图 349 的 NPC 12237。";
             return false;
         }
 
@@ -1975,7 +1980,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Existing native Meshlok did not register as the Manastorm objective.";
+                error = "已存在的原生迈什洛克未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -1998,7 +2003,7 @@ namespace
         if (!meshlok->LoadCreatureFromDB(spawnId, map, true, true))
         {
             delete meshlok;
-            error = "Failed loading native Meshlok DB spawn into private Maraudon.";
+            error = "无法将迈什洛克原生数据库刷新点载入私人玛拉顿。";
             return false;
         }
 
@@ -2007,7 +2012,7 @@ namespace
             meshlok->GetEntry() != NPC_MARAUDON_MESHLOK)
         {
             meshlok->AddObjectToRemoveList();
-            error = "Meshlok DB spawn loaded but did not create a living NPC 12237.";
+            error = "迈什洛克数据库刷新点已载入，但未创建存活的 NPC 12237。";
             return false;
         }
 
@@ -2015,7 +2020,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != meshlok->GetGUID())
         {
             meshlok->AddObjectToRemoveList();
-            error = "Native Meshlok failed to register as the Manastorm objective.";
+            error = "原生迈什洛克未能登记为法力风暴目标。";
             return false;
         }
 
@@ -2035,14 +2040,14 @@ namespace
         if (!map || map->GetId() != segment.MapId || !map->IsScriptedPrivateInstance() ||
             map->GetInstanceId() != run.GetInstanceId())
         {
-            error = "Objective spawn bootstrap received a different map or instance.";
+            error = "目标生物初始化失败：地图或副本不一致。";
             return false;
         }
 
         GameTele const* entrance = sObjectMgr->GetGameTele(segment.StartGameTeleId);
         if (!entrance || entrance->mapId != segment.MapId)
         {
-            error = "Objective spawn bootstrap is missing the stage arrival teleport.";
+            error = "目标生物初始化失败：缺少阶段抵达传送点。";
             return false;
         }
 
@@ -2053,8 +2058,8 @@ namespace
             segment.MapId, segment.ObjectiveCreatureEntry, entrance->position_x, entrance->position_y);
         if (!result)
         {
-            error = "Objective " + std::to_string(segment.ObjectiveCreatureEntry) +
-                " has no native spawn on map " + std::to_string(segment.MapId) + ".";
+            error = "目标 " + std::to_string(segment.ObjectiveCreatureEntry) +
+                " 没有原生刷新点，地图 " + std::to_string(segment.MapId) + "。";
             return false;
         }
 
@@ -2062,7 +2067,7 @@ namespace
         CreatureData const* spawnData = sObjectMgr->GetCreatureData(spawnId);
         if (!spawnData || spawnData->mapid != segment.MapId || spawnData->id != segment.ObjectiveCreatureEntry)
         {
-            error = "Objective spawn " + std::to_string(spawnId) + " does not resolve to the stage objective.";
+            error = "目标刷新点 " + std::to_string(spawnId) + " 未指向本阶段目标。";
             return false;
         }
 
@@ -2078,7 +2083,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Loaded objective spawn did not register as the Manastorm objective.";
+                error = "已载入的目标刷新点未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -2094,7 +2099,7 @@ namespace
         if (!objective->LoadCreatureFromDB(spawnId, map, true, true))
         {
             delete objective;
-            error = "Could not load objective spawn " + std::to_string(spawnId) + ".";
+            error = "无法载入目标刷新点 " + std::to_string(spawnId) + "。";
             return false;
         }
 
@@ -2102,7 +2107,7 @@ namespace
             objective->GetEntry() != segment.ObjectiveCreatureEntry)
         {
             objective->AddObjectToRemoveList();
-            error = "Objective spawn " + std::to_string(spawnId) + " did not create a living objective.";
+            error = "目标刷新点 " + std::to_string(spawnId) + " 未创建存活的目标生物。";
             return false;
         }
 
@@ -2110,7 +2115,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != objective->GetGUID())
         {
             objective->AddObjectToRemoveList();
-            error = "Restored objective spawn did not register as the Manastorm objective.";
+            error = "已恢复的目标刷新点未能登记为法力风暴目标。";
             return false;
         }
 
@@ -2140,7 +2145,7 @@ namespace
                segment.Difficulty == 2 &&
                segment.DungeonEncounterId == 2619)))
         {
-            error = "Ragglesnout bootstrap received a nonmatching private Razorfen Downs stage.";
+            error = "拉格尔斯诺特初始化失败：私人剃刀高地阶段不匹配。";
             return false;
         }
 
@@ -2164,7 +2169,7 @@ namespace
 
         if (!result)
         {
-            error = "Native Ragglesnout (7354) spawn not found in the Razorfen Downs world DB.";
+            error = "剃刀高地世界数据库中找不到拉格尔斯诺特（7354）原生刷新点。";
             return false;
         }
 
@@ -2178,7 +2183,7 @@ namespace
             spawnData->mapid != MANASTORM_MAP_RAZORFEN_DOWNS ||
             spawnData->id != NPC_RAGGLESNOUT)
         {
-            error = "Ragglesnout native spawn does not resolve to NPC 7354 on map 129.";
+            error = "拉格尔斯诺特原生刷新点未指向地图 129 的 NPC 7354。";
             return false;
         }
 
@@ -2198,7 +2203,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Existing native Ragglesnout did not register as the Manastorm objective.";
+                error = "已存在的原生拉格尔斯诺特未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -2221,7 +2226,7 @@ namespace
                 spawnId, map, true, true))
         {
             delete ragglesnout;
-            error = "Could not load native Ragglesnout DB spawn into private Razorfen Downs.";
+            error = "无法将拉格尔斯诺特原生数据库刷新点载入私人剃刀高地。";
             return false;
         }
 
@@ -2230,7 +2235,7 @@ namespace
             ragglesnout->GetEntry() != NPC_RAGGLESNOUT)
         {
             ragglesnout->AddObjectToRemoveList();
-            error = "Ragglesnout DB spawn loaded but did not create a living NPC 7354.";
+            error = "拉格尔斯诺特数据库刷新点已载入，但未创建存活的 NPC 7354。";
             return false;
         }
 
@@ -2238,7 +2243,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != ragglesnout->GetGUID())
         {
             ragglesnout->AddObjectToRemoveList();
-            error = "Native Ragglesnout failed to register as the Manastorm objective.";
+            error = "原生拉格尔斯诺特未能登记为法力风暴目标。";
             return false;
         }
 
@@ -2266,7 +2271,7 @@ namespace
             segment.SegmentId != SEGMENT_PLAGUEMAW_ENDGAME ||
             segment.ObjectiveCreatureEntry != NPC_PLAGUEMAW_THE_ROTTING)
         {
-            error = "Plaguemaw bootstrap received a nonmatching private Razorfen Downs stage.";
+            error = "瘟疫之嘴初始化失败：私人剃刀高地阶段不匹配。";
             return false;
         }
 
@@ -2298,7 +2303,7 @@ namespace
 
         if (!plaguemaw)
         {
-            error = "Could not summon original Plaguemaw (7356) for private RFD Endgame stage.";
+            error = "无法为私人剃刀高地终局阶段召唤原始瘟疫之嘴（7356）。";
             return false;
         }
 
@@ -2311,7 +2316,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != plaguemaw->GetGUID())
         {
             plaguemaw->DespawnOrUnsummon();
-            error = "Summoned Plaguemaw failed to register as the private Manastorm objective.";
+            error = "已召唤的瘟疫之嘴未能登记为私人法力风暴目标。";
             return false;
         }
 
@@ -2340,7 +2345,7 @@ namespace
             segment.MapId != MANASTORM_MAP_RAZORFEN_DOWNS ||
             segment.ObjectiveCreatureEntry != NPC_TUTEN_KASH)
         {
-            error = "Tuten'kash bootstrap received a nonmatching private Razorfen Downs stage.";
+            error = "图特卡什初始化失败：私人剃刀高地阶段不匹配。";
             return false;
         }
 
@@ -2427,7 +2432,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(creature);
             if (run.GetObjectiveCreatureGuid() != creature->GetGUID())
             {
-                error = "Existing Tuten'kash did not register as the Manastorm objective.";
+                error = "已存在的图特卡什未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -2445,7 +2450,7 @@ namespace
 
         if (!tutenKash)
         {
-            error = "Could not summon native Tuten'kash (7355) for private RFD Endgame stage.";
+            error = "无法为私人剃刀高地终局阶段召唤原生图特卡什（7355）。";
             return false;
         }
 
@@ -2455,7 +2460,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != tutenKash->GetGUID())
         {
             tutenKash->DespawnOrUnsummon();
-            error = "Summoned Tuten'kash failed private Manastorm objective registration.";
+            error = "已召唤的图特卡什未能登记为私人法力风暴目标。";
             return false;
         }
 
@@ -2485,7 +2490,7 @@ namespace
             (segment.SegmentId != SEGMENT_GAHZRILLA_NORMAL &&
              segment.SegmentId != SEGMENT_GAHZRILLA_ENDGAME))
         {
-            error = "Gahz'rilla bootstrap received a nonmatching private Manastorm stage.";
+            error = "加兹瑞拉初始化失败：私人法力风暴阶段不匹配。";
             return false;
         }
 
@@ -2508,7 +2513,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Existing Gahz'rilla failed Manastorm objective registration.";
+                error = "已存在的加兹瑞拉未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -2526,7 +2531,7 @@ namespace
 
         if (!gahzrilla)
         {
-            error = "Failed to summon native Gahz'rilla (7273) in the private Zul'Farrak pool.";
+            error = "无法在私人祖尔法拉克水池中召唤原生加兹瑞拉（7273）。";
             return false;
         }
 
@@ -2538,7 +2543,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != gahzrilla->GetGUID())
         {
             gahzrilla->DespawnOrUnsummon();
-            error = "Summoned Gahz'rilla did not register as the private Manastorm objective.";
+            error = "已召唤的加兹瑞拉未能登记为私人法力风暴目标。";
             return false;
         }
 
@@ -2568,7 +2573,7 @@ namespace
             (segment.SegmentId != SEGMENT_VELRATHA_NORMAL &&
              segment.SegmentId != SEGMENT_VELRATHA_ENDGAME))
         {
-            error = "Hydromancer Velratha bootstrap received a nonmatching private Manastorm stage.";
+            error = "水占师维蕾萨初始化失败：私人法力风暴阶段不匹配。";
             return false;
         }
 
@@ -2587,7 +2592,7 @@ namespace
 
         if (!nativeSpawn)
         {
-            error = "No native Hydromancer Velratha (7795) creature spawn exists on map 209; provide a verified DB spawn before creating a replacement.";
+            error = "地图 209 上不存在水占师维蕾萨（7795）原生生物刷新点；创建替代刷怪前请先提供已验证的数据库刷新点。";
             return false;
         }
 
@@ -2603,7 +2608,7 @@ namespace
             spawnData->mapid != MANASTORM_MAP_ZUL_FARRAK ||
             spawnData->id != NPC_HYDROMANCER_VELRATHA)
         {
-            error = "Native Hydromancer Velratha DB GUID does not resolve to creature 7795 on map 209.";
+            error = "水占师维蕾萨原生数据库 GUID 未指向地图 209 的生物 7795。";
             return false;
         }
 
@@ -2623,7 +2628,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(velratha);
             if (run.GetObjectiveCreatureGuid() != velratha->GetGUID())
             {
-                error = "Native Hydromancer Velratha loaded but did not register as the Manastorm objective.";
+                error = "原生水占师维蕾萨已载入，但未能登记为法力风暴目标。";
                 return false;
             }
 
@@ -2643,7 +2648,7 @@ namespace
         if (!velratha->LoadCreatureFromDB(spawnId, map, true, true))
         {
             delete velratha;
-            error = "Could not load the native Hydromancer Velratha DB spawn in private Zul'Farrak.";
+            error = "无法在私人祖尔法拉克中载入水占师维蕾萨原生数据库刷新点。";
             return false;
         }
 
@@ -2651,7 +2656,7 @@ namespace
             velratha->GetEntry() != NPC_HYDROMANCER_VELRATHA)
         {
             velratha->AddObjectToRemoveList();
-            error = "Restored native Hydromancer Velratha is not a living creature 7795.";
+            error = "已恢复的原生水占师维蕾萨不是存活的生物 7795。";
             return false;
         }
 
@@ -2659,7 +2664,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != velratha->GetGUID())
         {
             velratha->AddObjectToRemoveList();
-            error = "Restored Hydromancer Velratha failed Manastorm objective registration.";
+            error = "已恢复的水占师维蕾萨未能登记为法力风暴目标。";
             return false;
         }
 
@@ -2689,14 +2694,14 @@ namespace
               (segment.SegmentId == SEGMENT_UNFORGIVEN_ENDGAME &&
                segment.Difficulty == 2 && segment.DungeonEncounterId == 2472)))
         {
-            error = "The Unforgiven bootstrap received a nonmatching private Stratholme stage.";
+            error = "不可饶恕者初始化失败：私人斯坦索姆阶段不匹配。";
             return false;
         }
 
         GameTele const* entrance = sObjectMgr->GetGameTele(segment.StartGameTeleId);
         if (!entrance || entrance->mapId != MANASTORM_MAP_STRATHOLME)
         {
-            error = "The Unforgiven is missing the authored Stratholme arrival teleport.";
+            error = "不可饶恕者缺少预设的斯坦索姆抵达传送点。";
             return false;
         }
 
@@ -2722,7 +2727,7 @@ namespace
             if (!data || data->mapid != MANASTORM_MAP_STRATHOLME ||
                 data->id != NPC_STRATHOLME_UNFORGIVEN)
             {
-                error = "Native Unforgiven world-DB spawn is not creature 10516 in Stratholme.";
+                error = "不可饶恕者原生世界数据库刷新点不是斯坦索姆的生物 10516。";
                 return false;
             }
         }
@@ -2740,7 +2745,7 @@ namespace
             ManastormMgr::Instance().OnCreatureAddWorld(existing);
             if (run.GetObjectiveCreatureGuid() != existing->GetGUID())
             {
-                error = "Existing native Unforgiven failed private Manastorm objective registration.";
+                error = "已存在的原生不可饶恕者未能登记为私人法力风暴目标。";
                 return false;
             }
 
@@ -2760,7 +2765,7 @@ namespace
             if (!original->LoadCreatureFromDB(nativeSpawnId, map, true, true))
             {
                 delete original;
-                error = "Failed to load native Unforgiven spawn into private Stratholme.";
+                error = "无法将不可饶恕者原生刷新点载入私人斯坦索姆。";
                 return false;
             }
 
@@ -2768,7 +2773,7 @@ namespace
                 original->GetEntry() != NPC_STRATHOLME_UNFORGIVEN)
             {
                 original->AddObjectToRemoveList();
-                error = "Loaded Stratholme Unforgiven is not a living creature 10516.";
+                error = "已载入的斯坦索姆不可饶恕者不是存活的生物 10516。";
                 return false;
             }
 
@@ -2776,7 +2781,7 @@ namespace
             if (run.GetObjectiveCreatureGuid() != original->GetGUID())
             {
                 original->AddObjectToRemoveList();
-                error = "Native Unforgiven failed private Manastorm registration.";
+                error = "原生不可饶恕者未能登记为私人法力风暴目标。";
                 return false;
             }
 
@@ -2794,7 +2799,7 @@ namespace
             NPC_STRATHOLME_UNFORGIVEN, UNFORGIVEN_REPORTED_GATE_POSITION);
         if (!unforgiven)
         {
-            error = "Failed to summon The Unforgiven in the private Stratholme archway.";
+            error = "无法在私人斯坦索姆拱门处召唤不可饶恕者。";
             return false;
         }
 
@@ -2803,7 +2808,7 @@ namespace
         if (run.GetObjectiveCreatureGuid() != unforgiven->GetGUID())
         {
             unforgiven->DespawnOrUnsummon();
-            error = "Summoned Unforgiven failed private Manastorm objective registration.";
+            error = "已召唤的不可饶恕者未能登记为私人法力风暴目标。";
             return false;
         }
 

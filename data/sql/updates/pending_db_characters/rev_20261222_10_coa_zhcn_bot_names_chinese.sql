@@ -1,6 +1,12 @@
 -- Random-bot names are all Chinese: the pool and the bot characters carry the 时光 prefix
 -- followed by two Chinese characters drawn from this repository's Chinese text.
-CREATE TEMPORARY TABLE `coa_zhcn_bot_names` (`old_name` varchar(255) NOT NULL PRIMARY KEY, `new_name` varchar(255) NOT NULL UNIQUE);
+-- `characters`.`name` and `playerbots_names`.`name` use different collations per database, so the
+-- temporary table pins its own and every comparison below is binary.
+SET NAMES utf8mb4;
+CREATE TEMPORARY TABLE `coa_zhcn_bot_names` (
+  `old_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL PRIMARY KEY,
+  `new_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_bin;
 DELETE FROM `coa_zhcn_bot_names`;
 INSERT INTO `coa_zhcn_bot_names` VALUES
 ('Abennon','时光运运运'),
@@ -100101,10 +100107,10 @@ INSERT INTO `coa_zhcn_bot_names` VALUES
 ('Zyvea','时光常春冬'),
 ('Zyvie','时光空英夏'),
 ('Zywae','时光录宇下');
-UPDATE `characters` AS `c` JOIN `coa_zhcn_bot_names` AS `t` ON `c`.`name` = `t`.`old_name`
+UPDATE `characters` AS `c` JOIN `coa_zhcn_bot_names` AS `t` ON `t`.`old_name` = BINARY `c`.`name`
     SET `c`.`name` = `t`.`new_name`
     WHERE `c`.`account` IN (151,162,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279);
-UPDATE `playerbots_names` AS `p` JOIN `coa_zhcn_bot_names` AS `t` ON `p`.`name` = `t`.`old_name`
+UPDATE `playerbots_names` AS `p` JOIN `coa_zhcn_bot_names` AS `t` ON `t`.`old_name` = BINARY `p`.`name`
     SET `p`.`name` = `t`.`new_name`;
-UPDATE `characters` SET `at_login` = `at_login` & ~1 WHERE (`at_login` & 1) <> 0 AND `name` LIKE '时光%%';
+UPDATE `characters` SET `at_login` = `at_login` & ~1 WHERE (`at_login` & 1) <> 0 AND BINARY `name` LIKE '时光%';
 DROP TEMPORARY TABLE `coa_zhcn_bot_names`;

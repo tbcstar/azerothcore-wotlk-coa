@@ -449,7 +449,7 @@ class templar_misc : public MiscScript
     templar_misc() : MiscScript("templar_misc", {MISCHOOK_ON_DESTRUCT_PLAYER}) {}
     void OnDestructPlayer(Player* player) override
     {
-        if (!player)
+        if (!player || player->GetName().empty())
             return;
         std::lock_guard<std::mutex> lock(AscensionTemplar::stateMutex);
         auto itr = AscensionTemplar::states.find(player->GetGUID());

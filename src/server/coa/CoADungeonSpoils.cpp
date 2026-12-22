@@ -45,6 +45,7 @@ namespace
     constexpr std::array<uint32, 2> TreasuresOfAzeroth = { 1615011, 978059 };
     constexpr uint32 TreasuresHeroicPool = 978059;
     constexpr uint32 SpoilsLevelWindow = 3;
+    constexpr uint32 SpoilsBandWidth = 10;
 
     std::unordered_set<uint32> MarkBosses;
     std::unordered_map<uint32, uint32> MarkBossPartners;
@@ -99,7 +100,9 @@ namespace
         for (LootStoreItem const* entry : entries)
             if (ItemTemplate const* item = sObjectMgr->GetItemTemplate(entry->itemid); item && !entry->reference)
                 lowestLevel = std::min(lowestLevel, item->RequiredLevel);
-        return std::max<uint32>(player->GetLevel(), lowestLevel);
+        if (lowestLevel == std::numeric_limits<uint32>::max())
+            return player->GetLevel();
+        return std::min<uint32>(std::max<uint32>(player->GetLevel(), lowestLevel), lowestLevel + SpoilsBandWidth);
     }
 
     std::vector<LootStoreItem*> SpoilsFor(Player const* player, std::list<LootStoreItem*> const& entries,

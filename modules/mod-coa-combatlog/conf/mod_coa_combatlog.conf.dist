@@ -42,14 +42,14 @@ CoaCombatLog.LogWorldBosses = 1
 #              默认值不包含普通难度地下城。
 #        默认值：     1
 
-CoaCombatLog.DungeonMinSpawnMode = 0
+CoaCombatLog.DungeonMinSpawnMode = 2
 
 #    CoaCombatLog.RealmName
 #        描述：写入每条日志（"realm" 字段）的服务器名称，并将其转换为小写 ASCII 字母、数字和
 #              连字符（最多 32 个字符），置于每个实例 ID（"uid"）的开头。
 #        默认值：     "Conquest of Azeroth"
 
-CoaCombatLog.RealmName = "时砂回响"
+CoaCombatLog.RealmName = "Conquest of Azeroth"
 
 #    CoaCombatLog.SpoolDir
 #        描述：本地缓冲池目录（包含 active/、ready/、failed/ 子目录）。相对路径
@@ -62,7 +62,7 @@ CoaCombatLog.SpoolDir = "combatlogs"
 #        描述：缓冲池的大小上限（字节）。超出限制时，最旧的 ready 归档文件会被驱逐删除。
 #        默认值：     5368709120 - 5 GiB
 
-CoaCombatLog.SpoolMaxBytes = 5368709120
+CoaCombatLog.SpoolMaxBytes = 10737418240
 
 #    CoaCombatLog.FlushIntervalMs
 #        描述：缓冲事件写入缓冲池之前的最长等待时间（毫秒）。
@@ -96,7 +96,7 @@ CoaCombatLog.RaidMapIds = "249,309,409,469,509,531,533"
 #              开始，以及玩家或其宠物对非小动物、非图腾生物造成的伤害）。低于此数值的日志将被丢弃。
 #        默认值：     1
 
-CoaCombatLog.MinSignificantEvents = 1
+CoaCombatLog.MinSignificantEvents = 20
 
 #    CoaCombatLog.StateSampleIntervalMs
 #        Description: While an encounter is open, health and every power type of the players and engaged
@@ -104,4 +104,4 @@ CoaCombatLog.MinSignificantEvents = 1
 #                     changed. 0 disables the samples; other values below 100 are raised to 100.
 #        Default:     500
 
-CoaCombatLog.StateSampleIntervalMs = 500
+CoaCombatLog.StateSampleIntervalMs = 1000

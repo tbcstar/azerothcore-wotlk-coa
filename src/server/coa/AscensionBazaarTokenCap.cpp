@@ -44,6 +44,22 @@ uint32 WindowSeconds()
     return std::max<uint32>(1, sConfigMgr->GetOption<uint32>("CoA.BazaarTokens.HourlyCap.WindowSeconds", 3600));
 }
 
+std::string WindowText(uint32 windowSeconds)
+{
+    if (windowSeconds == 1)
+        return "每秒";
+    if (windowSeconds % 60)
+        return Acore::StringFormat("每 {} 秒", windowSeconds);
+    uint32 const minutes = windowSeconds / 60;
+    if (minutes == 60)
+        return "每小时";
+    if (minutes == 1)
+        return "每分钟";
+    if (minutes % 60)
+        return Acore::StringFormat("每 {} 分钟", minutes);
+    return Acore::StringFormat("每 {} 小时", minutes / 60);
+}
+
 CharacterDatabasePreparedStatement* SelectWindow(uint32 accountId)
 {
     auto* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_BAZAAR_TOKEN_HOURLY_CAP);
@@ -172,9 +188,7 @@ uint32 AscensionBazaarTokenCap::ClaimForAccount(uint32 accountId, Player* player
     }
 
     if (notify)
-        ChatHandler(player->GetSession()).PSendSysMessage(
-            "你已达到每小时 {} 个市集代币的上限。你可以在 {} 分钟后再次获得市集代币。",
-            cap, std::max<uint32>(1, minutesLeft));
+        ChatHandler(player->GetSession()).SendSysMessage(LimitMessage(cap, WindowSeconds(), minutesLeft));
 
     if (player && (allowed || notify))
         SendClientState(player);
@@ -240,6 +254,13 @@ uint32 AscensionBazaarTokenCap::Give(Player* player, uint32 count)
     return count;
 }
 
+std::string AscensionBazaarTokenCap::LimitMessage(uint32 cap, uint32 windowSeconds, uint32 minutesLeft)
+{
+    return Acore::StringFormat(
+        "你已达到{} {} 个市集代币的上限。你可以在 {} 分钟后再次获得市集代币。",
+        WindowText(windowSeconds), cap, std::max<uint32>(1, minutesLeft));
+}
+
 std::string AscensionBazaarTokenCap::Describe(uint32 accountId)
 {
     uint32 const cap = GetCap();
@@ -250,10 +271,11 @@ std::string AscensionBazaarTokenCap::Describe(uint32 accountId)
     std::unique_lock<std::mutex> guard(capLock);
     Window const& window = WindowRef(accountId, guard);
     if (Expired(window, now))
-        return Acore::StringFormat("本小时市集代币：0 / {}。本小时从获得下一个代币时开始计算。", cap);
+        return Acore::StringFormat("市集代币（{}）：0 / {}。从获得下一个代币时开始计时。",
+            WindowText(WindowSeconds()), cap);
 
-    return Acore::StringFormat("本小时市集代币：{} / {}。本小时将在 {} 分钟后结束。",
-        std::min(window.earned, cap), cap, std::max<uint32>(1, MinutesLeft(window, now)));
+    return Acore::StringFormat("市集代币（{}）：{} / {}。本轮将在 {} 分钟后结束。",
+        WindowText(WindowSeconds()), std::min(window.earned, cap), cap, std::max<uint32>(1, MinutesLeft(window, now)));
 }
 
 void AscensionBazaarTokenCap::Set(uint32 accountId, uint32 earned, uint32 secondsAgo)

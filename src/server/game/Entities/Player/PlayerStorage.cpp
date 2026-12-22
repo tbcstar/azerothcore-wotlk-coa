@@ -5142,11 +5142,20 @@ bool Player::LoadFromDB(ObjectGuid playerGuid, CharacterDatabaseQueryHolder cons
     if (nameResult != CHAR_NAME_SUCCESS &&
         !(nameResult == CHAR_NAME_RESERVED && GetSession()->HasPermission(rbac::RBAC_PERM_SKIP_CHECK_CHARACTER_CREATION_RESERVEDNAME)))
     {
-        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_ADD_AT_LOGIN_FLAG);
-        stmt->SetData(0, uint16(AT_LOGIN_RENAME));
-        stmt->SetData(1, guid);
-        CharacterDatabase.Execute(stmt);
-        return false;
+        // A pooled bot name mixes scripts, which the client-side naming rule rejects; a bot session has no client
+        // that could carry the rename, so refusing the load here would lock the bot out for good.
+        if (IsBot())
+        {
+            LOG_WARN("entities.player", "Bot {} has a name the client would reject (result {}), loading anyway.", GetGUID().ToString(), uint32(nameResult));
+        }
+        else
+        {
+            CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_ADD_AT_LOGIN_FLAG);
+            stmt->SetData(0, uint16(AT_LOGIN_RENAME));
+            stmt->SetData(1, guid);
+            CharacterDatabase.Execute(stmt);
+            return false;
+        }
     }
 
     uint8 Gender = fields[5].Get<uint8>();
@@ -5538,8 +5547,17 @@ bool Player::LoadFromDB(ObjectGuid playerGuid, CharacterDatabaseQueryHolder cons
 
     if (HasAtLoginFlag(AT_LOGIN_RENAME))
     {
-        LOG_ERROR("entities.player", "Player {} tried to login while forced to rename, can't load.'", GetGUID().ToString());
-        return false;
+        // A bot cannot rename, so a flag left by an earlier rejected name must not lock it out.
+        if (IsBot())
+        {
+            LOG_WARN("entities.player", "Bot {} still carries AT_LOGIN_RENAME, clearing it and loading.", GetGUID().ToString());
+            RemoveAtLoginFlag(AT_LOGIN_RENAME, true);
+        }
+        else
+        {
+            LOG_ERROR("entities.player", "Player {} tried to login while forced to rename, can't load.'", GetGUID().ToString());
+            return false;
+        }
     }
 
     // Honor system

@@ -1625,7 +1625,7 @@ CoA.StarterGuild.LeaderName = "王大宝"
 # 1 = 公会不存在时由会长本人（LeaderName）首次登录时创建；0 = 不自动创建，需事先在游戏里建好同名公会。
 CoA.StarterGuild.CreateMissing = 1
 # 1 = 机器人（账号前缀见 CoA.RandomBotAccountPrefix）每次登录时检查：没有公会则入会，已在别的公会则迁入。
-CoA.StarterGuild.Bots = 1
+CoA.StarterGuild.Bots = 0
 # 1 = 玩家入会后收到一条系统欢迎语。
 CoA.StarterGuild.Welcome = 1
 # 1 = 启动自愈（默认）：把当前已在别的公会的机器人角色（账号 rndbot 前缀）迁进新人公会。
@@ -1634,7 +1634,7 @@ CoA.StarterGuild.Welcome = 1
 # 0 = 关闭启动自愈，改用备用 SQL（data/sql/updates/pending_db_characters/rev_20261207_02_coa_starter_guild_bots.sql），
 # 该文件跨库 join acore_auth，必须先把库名改成线上实际的 auth 库名后才可执行。
 # 启动自愈与备用 SQL 不要同时使用。
-CoA.StarterGuild.MigrateExisting = 1
+CoA.StarterGuild.MigrateExisting = 0
 
 # 冬幕节世界首领「恐怖的格林奇」降临在冬泉谷。
 # Enable：1 = 冬幕节（游戏事件 2）进行期间让格林奇留在冬泉谷；冬幕节结束后，若他不在战斗中就会飞走。

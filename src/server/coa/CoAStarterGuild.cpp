@@ -53,9 +53,9 @@ void LoadStarterGuildSettings()
     starterGuild.name = sConfigMgr->GetOption<std::string>("CoA.StarterGuild.Name", DEFAULT_STARTER_GUILD_NAME);
     starterGuild.leaderName = sConfigMgr->GetOption<std::string>("CoA.StarterGuild.LeaderName", DEFAULT_STARTER_GUILD_LEADER);
     starterGuild.createMissing = sConfigMgr->GetOption<bool>("CoA.StarterGuild.CreateMissing", true);
-    starterGuild.bots = sConfigMgr->GetOption<bool>("CoA.StarterGuild.Bots", true);
+    starterGuild.bots = sConfigMgr->GetOption<bool>("CoA.StarterGuild.Bots", false);
     starterGuild.welcome = sConfigMgr->GetOption<bool>("CoA.StarterGuild.Welcome", true);
-    starterGuild.migrateExisting = sConfigMgr->GetOption<bool>("CoA.StarterGuild.MigrateExisting", true);
+    starterGuild.migrateExisting = sConfigMgr->GetOption<bool>("CoA.StarterGuild.MigrateExisting", false);
     starterGuild.botAccountPrefix = sConfigMgr->GetOption<std::string>("CoA.RandomBotAccountPrefix", DEFAULT_BOT_ACCOUNT_PREFIX);
 
     if (starterGuild.name.empty())

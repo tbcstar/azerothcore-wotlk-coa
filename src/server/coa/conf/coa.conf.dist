@@ -298,7 +298,7 @@ CoA.ItemScaling.Native.RebornArmor = 1
 # 因此希望以书籍作为获取能力方式的服务器会关闭此项。
 # 天赋树的免费节点无论如何
 # 都会授予：书籍不出售它们。可重新加载。
-CoA.AutoProgression = 1
+CoA.AutoProgression = 0
 
 # 按玩家下发已安装的升天客户端无法从自身文件解析的 CreatureDisplayInfo 补丁行
 #（自定义模型 id）。下发在客户端的扩展握手上行之后开始；握手始终没到时，

@@ -374,7 +374,7 @@ start_world() {
     tmux kill-session -t "$SESSION" 2>/dev/null || true
     log "starting worldserver in tmux session '$SESSION' (console log $CONSOLE)"
     tmux new-session -d -s "$SESSION" -c "$DIST" \
-        "stdbuf -oL ./bin/worldserver 2>&1 | tee -a '$CONSOLE'"
+        "stdbuf -oL ./bin/worldserver 2>&1 | tee -a '$CONSOLE'" 9>&-
     local i
     for i in $(seq 1 30); do
         if worldserver_pid >/dev/null 2>&1; then

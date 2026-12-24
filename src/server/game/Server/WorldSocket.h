@@ -90,6 +90,7 @@ public:
     bool Update() final;
 
     void SendPacket(WorldPacket const& packet);
+    void SendPackets(WorldPacket const* const* packets, std::size_t count);
 
     void SetSendBufferSize(std::size_t sendBufferSize) { _sendBufferSize = sendBufferSize; }
     void SetMaxRecvQueuePackets(uint32 maxRecvQueuePackets) { _maxRecvQueuePackets = maxRecvQueuePackets; }
@@ -101,6 +102,7 @@ public:
     }
 
     [[nodiscard]] std::size_t GetBufferQueueBytes() const { return _bufferQueueBytes.load(std::memory_order_relaxed); }
+    [[nodiscard]] std::size_t GetMaxSendQueueBytes() const { return _maxSendQueueBytes; }
 
     bool IsLoggingPackets() const { return _loggingPackets; }
     void SetPacketLogging(bool state) { _loggingPackets = state; }

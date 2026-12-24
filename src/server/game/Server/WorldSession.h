@@ -1,4 +1,4 @@
-﻿/*
+/*
  * This file is part of the AzerothCore Project. See AUTHORS file for Copyright information
  *
  * This program is free software; you can redistribute it and/or modify
@@ -480,6 +480,9 @@ public:
     bool ProcessMovementInfo(MovementInfo& movementInfo, Unit* mover, Player* plrMover, WorldPacket& recvData);
 
     void SendPacket(WorldPacket const* packet);
+    void SendPacketBatch(WorldPacket const* packets, std::size_t count);
+    [[nodiscard]] std::size_t GetPendingSendBytes() const;
+    [[nodiscard]] std::size_t GetSendQueueLimit() const;
     // Socketless integration tests can observe native responses without opening a client connection.
     void SetSocketlessPacketObserver(std::function<void(WorldPacket const&)> observer)
     {

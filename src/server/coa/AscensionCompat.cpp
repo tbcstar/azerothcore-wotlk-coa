@@ -5255,6 +5255,68 @@ private:
 bool SendBulkCreatureQueryResponse(WorldSession* session, uint32 creatureId);
 
 class AscensionDisplayPatchService {
+  struct PreparedPatchRows;
+  enum class PatchStreamStage : uint8 {
+    LoadingScreen,
+    CreatureModels,
+    CreatureDisplayInfos,
+    ItemDisplayInfos,
+    OwnedItems,
+    Spells,
+    ExtraSpells,
+    SuperTracks,
+    QuestSuperTracks,
+    SpellVisuals,
+    SpellVisualKits,
+    SpellVisualModelAttach,
+    SpellVisualEffectName,
+    SoundEntries,
+    SkillLineAbilities,
+    ShapeshiftForms,
+    VanityCollections,
+    VehicleSeats,
+    Vehicles,
+    WorldMapAreas,
+    WorldMapOverlays,
+    Done
+  };
+
+  struct StaticPatchCache {
+    bool Ready = false;
+    std::vector<WorldPacket> LoadingScreen;
+    std::vector<WorldPacket> CreatureModels;
+    std::vector<WorldPacket> CreatureDisplayInfos;
+    std::vector<WorldPacket> ItemDisplayInfos;
+    std::vector<WorldPacket> Spells;
+    std::vector<WorldPacket> SuperTracks;
+    std::vector<WorldPacket> SkillLineAbilities;
+    std::vector<WorldPacket> ShapeshiftForms;
+    std::vector<WorldPacket> VanityCollections;
+    std::vector<WorldPacket> VehicleSeats;
+    std::vector<WorldPacket> Vehicles;
+    std::vector<WorldPacket> WorldMapAreas;
+    std::vector<WorldPacket> WorldMapOverlays;
+    std::vector<WorldPacket> SoundEntries;
+    std::unordered_set<uint32> StarcallerSpellIds;
+  };
+
+  struct StreamJob {
+    uint32 Guid = 0;
+    uint32 StartTime = 0;
+    uint32 MaxMana = 0;
+    std::vector<WorldPacket> OwnedPackets;
+    std::vector<WorldPacket> ExtraSpellPackets;
+    std::vector<WorldPacket> QuestSuperTrackPackets;
+    PatchStreamStage Stage = PatchStreamStage::LoadingScreen;
+    std::size_t Offset = 0;
+    std::size_t Bytes = 0;
+    std::size_t Packets = 0;
+    uint32 ItemRows = 0;
+    uint32 ItemSpellRows = 0;
+    uint32 RegularSpellRows = 0;
+    bool SendSpellVisuals = true;
+  };
+
 public:
   static AscensionDisplayPatchService &Instance() {
     static AscensionDisplayPatchService instance;
@@ -5273,7 +5335,8 @@ public:
              "patch rows for the client stream",
              rows.CreatureModels.size(), rows.CreatureDisplayIds.size(), rows.ItemDisplayInfos.size(),
              rows.Items.size(), rows.Spells.size(), rows.SuperTracks.size(), rows.QuestSuperTracks.size(),
-             rows.SkillLineAbilities.size(), rows.ShapeshiftForms.size());
+              rows.SkillLineAbilities.size(), rows.ShapeshiftForms.size());
+    EnsureStaticPacketCache(rows);
     IndexClientSpells();
     IndexClientSpellRanks();
     IndexAdvancementEntryIds();
@@ -5291,6 +5354,7 @@ public:
     _onDemandItemRows.erase(guid);
     _starcallerCostMana.erase(guid);
     _fallbackTimers[guid] = DISPLAY_PATCH_FALLBACK_DELAY_MS;
+    _streams.erase(guid);
     std::lock_guard entries(_swapEntryMutex);
     _sentSwapEntries.erase(guid);
   }
@@ -5306,6 +5370,7 @@ public:
       _sentItemSpellRows.erase(guid);
       _starcallerCostMana.erase(guid);
       _fallbackTimers.erase(guid);
+      _streams.erase(guid);
       if (auto node = _onDemandItemRows.extract(guid))
         onDemand = node.mapped();
     }
@@ -5460,6 +5525,114 @@ public:
             SendSwapEntryRow(player, id, spell);
     }
 
+  void EnsureStaticPacketCache(PreparedPatchRows const &rows) {
+    if (_staticCache.Ready)
+      return;
+
+    std::lock_guard lock(_cacheMutex);
+    if (_staticCache.Ready)
+      return;
+
+    StaticPatchCache cache;
+    for (StarcallerCost const &cost : StarcallerCosts)
+      cache.StarcallerSpellIds.insert(cost.spell);
+
+    cache.LoadingScreen.push_back(BuildLoadingScreenPacket());
+
+    cache.CreatureModels.reserve(rows.CreatureModels.size());
+    for (CreatureModelPatchRow const &row : rows.CreatureModels)
+      cache.CreatureModels.push_back(BuildCreatureModelPacket(row));
+
+    cache.CreatureDisplayInfos.reserve(rows.CreatureDisplayIds.size());
+    for (uint32 displayId : rows.CreatureDisplayIds) {
+      if (CreatureDisplayInfoEntry const *entry =
+              sCreatureDisplayInfoStore.LookupEntry(displayId)) {
+        auto const textures = rows.CreatureDisplayTextures.find(displayId);
+        auto const alpha = rows.CreatureDisplayAlphas.find(displayId);
+        cache.CreatureDisplayInfos.push_back(BuildDisplayInfoPacket(*entry,
+            textures != rows.CreatureDisplayTextures.end() ? &textures->second : nullptr,
+            alpha != rows.CreatureDisplayAlphas.end() ? alpha->second : uint8(255)));
+      }
+    }
+
+    cache.ItemDisplayInfos.reserve(rows.ItemDisplayInfos.size());
+    for (ItemDisplayInfoPatchRow const &row : rows.ItemDisplayInfos)
+      cache.ItemDisplayInfos.push_back(BuildItemDisplayInfoPacket(row));
+
+    cache.Spells.reserve(rows.Spells.size());
+    for (SpellPatchRow const &row : rows.Spells) {
+      if (cache.StarcallerSpellIds.contains(row.Values[0]))
+        continue;
+      if (!row.RequiresRegistration || Ascension::ClientSpellPatches::Instance().Contains(row.Values[0],
+          Ascension::ClientSpellPatches::Delivery::Login)) {
+        SpellPatchRow active = row;
+        ApplyServerSpellSelectors(active);
+        cache.Spells.push_back(BuildSpellRowPacket(active, 0));
+      }
+    }
+
+    cache.SuperTracks.reserve(rows.SuperTracks.size());
+    for (SuperTrackPatchRow const &row : rows.SuperTracks)
+      cache.SuperTracks.push_back(BuildSuperTrackPacket(row));
+
+    cache.SkillLineAbilities.reserve(rows.SkillLineAbilities.size());
+    for (SkillLineAbilityPatchRow const &row : rows.SkillLineAbilities)
+      cache.SkillLineAbilities.push_back(BuildSkillLineAbilityPacket(row));
+
+    cache.ShapeshiftForms.reserve(rows.ShapeshiftForms.size());
+    for (ShapeshiftFormPatchRow const &row : rows.ShapeshiftForms)
+      cache.ShapeshiftForms.push_back(BuildShapeshiftFormPacket(row));
+
+    cache.VanityCollections.reserve(rows.VanityCollections.size());
+    for (VanityCollectionPatchRow const &row : rows.VanityCollections)
+      cache.VanityCollections.push_back(BuildVanityCollectionPacket(row));
+
+    cache.VehicleSeats.reserve(rows.VehicleSeats.size());
+    for (VehicleSeatPatchRow const &row : rows.VehicleSeats)
+      cache.VehicleSeats.push_back(BuildVehicleSeatPacket(row));
+
+    cache.Vehicles.reserve(rows.Vehicles.size());
+    for (VehiclePatchRow const &row : rows.Vehicles)
+      cache.Vehicles.push_back(BuildVehiclePacket(row));
+
+    cache.WorldMapAreas.reserve(rows.WorldMapAreas.size());
+    for (NamedDbcPatchRow const &row : rows.WorldMapAreas)
+      cache.WorldMapAreas.push_back(BuildNamedDbcPacket(SMSG_PATCH_WORLD_MAP_AREA, row));
+
+    cache.WorldMapOverlays.reserve(rows.WorldMapOverlays.size());
+    for (NamedDbcPatchRow const &row : rows.WorldMapOverlays)
+      cache.WorldMapOverlays.push_back(BuildNamedDbcPacket(SMSG_PATCH_WORLD_MAP_OVERLAY, row));
+
+    cache.SoundEntries.push_back(BuildSoundEntryPacket());
+    cache.Ready = true;
+    _staticCache = std::move(cache);
+
+    std::size_t packets = 0;
+    std::size_t bytes = 0;
+    auto countPackets = [&](std::vector<WorldPacket> const &list) {
+      packets += list.size();
+      for (WorldPacket const &packet : list)
+        bytes += packet.size();
+    };
+    StaticPatchCache const &built = _staticCache;
+    countPackets(built.LoadingScreen);
+    countPackets(built.CreatureModels);
+    countPackets(built.CreatureDisplayInfos);
+    countPackets(built.ItemDisplayInfos);
+    countPackets(built.Spells);
+    countPackets(built.SuperTracks);
+    countPackets(built.SkillLineAbilities);
+    countPackets(built.ShapeshiftForms);
+    countPackets(built.VanityCollections);
+    countPackets(built.VehicleSeats);
+    countPackets(built.Vehicles);
+    countPackets(built.WorldMapAreas);
+    countPackets(built.WorldMapOverlays);
+    countPackets(built.SoundEntries);
+    LOG_INFO("coa", "Prepared {} static display patch packets ({} bytes) for batched client delivery",
+             packets, bytes);
+  }
+
   void OnPlayerUpdate(Player *player, uint32 diff) {
     if (!ReceivesPatchRows(player))
       return;
@@ -5483,30 +5656,35 @@ public:
 
     if (expired)
       SendPatchStream(player);
+    ProcessPatchStream(player);
   }
 
   void SendPatchStream(Player *player) {
     if (!ascensionCompatConfig.GetConfigValue<bool>(
-            AscensionCompatConfig::SEND_DISPLAY_PATCHES))
+            AscensionCompatConfig::SEND_DISPLAY_PATCHES) ||
+        !player || !player->GetSession())
       return;
 
+    WorldSession *session = player->GetSession();
     uint32 const guid = player->GetGUID().GetCounter();
     {
       std::lock_guard entries(_swapEntryMutex);
       _sentSwapEntries.erase(guid);
     }
     PreparedPatchRows const &rows = GetPreparedPatchRows();
+    EnsureStaticPacketCache(rows);
     {
       std::lock_guard lock(_mutex);
-      if (player->GetSession()->GetAscensionPatchStreamGuid() == guid)
+      if (session->GetAscensionPatchStreamGuid() == guid)
         return;
-      player->GetSession()->SetAscensionPatchStreamGuid(guid);
+      session->SetAscensionPatchStreamGuid(guid);
       _sentItemRows.erase(guid);
       _sentItemSpellRows.erase(guid);
       _starcallerCostMana.erase(guid);
       _fallbackTimers.erase(guid);
+      _streams.erase(guid);
     }
-    WorldSession* session = player->GetSession();
+
     bool const sendSpellVisuals = !session->HasAscensionSpellVisualRows();
     session->SetAscensionSpellVisualRows();
 
@@ -5514,94 +5692,252 @@ public:
     std::unordered_set<uint32> itemIds = CollectOwnedItemIds(player);
     itemIds.merge(CollectKnownRecipeItemIds(player));
     for (uint32 itemId : itemIds)
-        if (std::optional<ItemPatchRow> const row = FindItemRow(rows, itemId))
-            itemRows.push_back(*row);
+      if (std::optional<ItemPatchRow> const row = FindItemRow(rows, itemId))
+        itemRows.push_back(*row);
 
-    uint32 const startTime = getMSTime();
+    uint32 const maxMana = player->GetMaxPower(POWER_MANA);
+    StreamJob job;
+    job.Guid = guid;
+    job.StartTime = getMSTime();
+    job.MaxMana = maxMana;
+    job.SendSpellVisuals = sendSpellVisuals;
 
-    std::size_t bytes = SendLoadingScreenRow(player);
-
-    for (CreatureModelPatchRow const &row : rows.CreatureModels)
-      bytes += SendCreatureModelRow(player, row);
-
-    uint32 sent = 0;
-    for (uint32 displayId : rows.CreatureDisplayIds) {
-      if (CreatureDisplayInfoEntry const *entry =
-              sCreatureDisplayInfoStore.LookupEntry(displayId)) {
-        auto const textures = rows.CreatureDisplayTextures.find(displayId);
-        auto const alpha = rows.CreatureDisplayAlphas.find(displayId);
-        bytes += SendDisplayInfoRow(player, *entry,
-            textures != rows.CreatureDisplayTextures.end() ? &textures->second : nullptr,
-            alpha != rows.CreatureDisplayAlphas.end() ? alpha->second : uint8(255));
-        ++sent;
+    StaticPatchCache const &cache = _staticCache;
+    {
+      std::lock_guard lock(_mutex);
+      std::unordered_set<uint32> &sentItems = _sentItemRows[guid];
+      std::unordered_set<uint32> &sentItemSpells = _sentItemSpellRows[guid];
+      auto appendItem = [&](ItemPatchRow const &row) {
+        if (sentItems.insert(row[0]).second)
+        {
+          job.OwnedPackets.push_back(BuildItemPacket(row));
+          ++job.ItemRows;
+        }
+      };
+      for (std::size_t index : rows.ItemCapacityOrder)
+        if (std::optional<ItemPatchRow> const capacity = FindItemRow(rows, rows.Items[index][0]))
+        {
+          appendItem(*capacity);
+          break;
+        }
+      for (ItemPatchRow const &row : itemRows) {
+        if (ItemTemplate const *item = sObjectMgr->GetItemTemplate(row[0]))
+          for (auto const &spell : item->Spells)
+            if (spell.SpellId > 0 && Ascension::ClientSpellPatches::Instance().Contains(spell.SpellId,
+                Ascension::ClientSpellPatches::Delivery::Item))
+              if (auto const found = rows.SpellRowIndexById.find(spell.SpellId);
+                  found != rows.SpellRowIndexById.end() && sentItemSpells.insert(spell.SpellId).second) {
+                SpellPatchRow active = rows.Spells[found->second];
+                ApplyServerSpellSelectors(active);
+                job.OwnedPackets.push_back(BuildSpellRowPacket(active, maxMana));
+                ++job.ItemSpellRows;
+              }
+        appendItem(row);
       }
     }
 
-    for (ItemDisplayInfoPatchRow const &row : rows.ItemDisplayInfos)
-      bytes += SendItemDisplayInfoRow(player, row);
-
-    PatchRowTally const sentItems = SendItemRows(player, rows, std::move(itemRows));
-    bytes += sentItems.Bytes;
-
-    uint32 sentSpells = sentItems.SpellRows;
-    for (SpellPatchRow const& row : rows.Spells)
-      if (!row.RequiresRegistration || Ascension::ClientSpellPatches::Instance().Contains(row.Values[0],
-          Ascension::ClientSpellPatches::Delivery::Login))
-      {
+    for (SpellPatchRow const &row : rows.Spells)
+      if (cache.StarcallerSpellIds.contains(row.Values[0]) &&
+          (!row.RequiresRegistration || Ascension::ClientSpellPatches::Instance().Contains(row.Values[0],
+              Ascension::ClientSpellPatches::Delivery::Login))) {
         SpellPatchRow active = row;
         ApplyServerSpellSelectors(active);
-        bytes += SendSpellRow(player, active);
-        ++sentSpells;
+        job.ExtraSpellPackets.push_back(BuildSpellRowPacket(active, maxMana));
+        ++job.RegularSpellRows;
       }
-    SendStarcallerCostRows(player, player->GetMaxPower(POWER_MANA), 0);
 
-    for (SuperTrackPatchRow const &row : rows.SuperTracks)
-      bytes += SendSuperTrackRow(player, row);
-
-    for (QuestSuperTrackPatch const &patch : rows.QuestSuperTracks)
-      bytes += SendQuestSuperTrackRow(player, QuestSuperTrackRowFor(patch, player->getRaceMask()));
-
-    if (sendSpellVisuals)
+    std::vector<uint32> learned;
+    for (StarcallerCost const &cost : StarcallerCosts)
+      if (player->HasSpell(cost.spell))
+        learned.push_back(cost.spell);
+    if (!learned.empty())
     {
-      bytes += SendSpellVisualRows(player, rows);
-      bytes += SendSoundEntryRows(player);
+      bool alreadySent = false;
+      {
+        std::lock_guard lock(_mutex);
+        uint32 &sent = _starcallerCostMana[guid];
+        if (sent == maxMana)
+          alreadySent = true;
+        else
+          sent = maxMana;
+      }
+      if (!alreadySent)
+        for (uint32 learnedSpell : learned)
+          if (std::optional<SpellPatchRow> const row = ClientSpellRow(player, learnedSpell))
+            job.ExtraSpellPackets.push_back(BuildSpellRowPacket(*row, maxMana));
     }
 
-    for (SkillLineAbilityPatchRow const& row : rows.SkillLineAbilities)
-        bytes += SendSkillLineAbilityRow(player, row);
+    job.QuestSuperTrackPackets.reserve(rows.QuestSuperTracks.size());
+    for (QuestSuperTrackPatch const &patch : rows.QuestSuperTracks)
+      job.QuestSuperTrackPackets.push_back(BuildQuestSuperTrackPacket(QuestSuperTrackRowFor(patch, player->getRaceMask())));
 
-    for (ShapeshiftFormPatchRow const &row : rows.ShapeshiftForms)
-      bytes += SendShapeshiftFormRow(player, row);
+    _streams[guid] = std::move(job);
+  }
 
-    for (VanityCollectionPatchRow const& row : rows.VanityCollections)
-      bytes += SendVanityCollectionRow(player, row);
+  bool ProcessPatchStream(Player *player) {
+    uint32 const guid = player->GetGUID().GetCounter();
+    auto const itr = _streams.find(guid);
+    if (itr == _streams.end())
+      return false;
 
-    for (VehicleSeatPatchRow const& row : rows.VehicleSeats)
-      bytes += SendVehicleSeatRow(player, row);
+    StreamJob &job = itr->second;
+    WorldSession *session = player->GetSession();
+    if (!session)
+    {
+      _streams.erase(itr);
+      return false;
+    }
 
-    for (VehiclePatchRow const& row : rows.Vehicles)
-      bytes += SendVehicleRow(player, row);
+    constexpr std::size_t BYTES_PER_UPDATE = 1024 * 1024;
+    constexpr std::size_t PACKETS_PER_UPDATE = 4096;
+    std::size_t const limit = session->GetSendQueueLimit();
+    std::size_t const pendingLimit = limit > 0 ? limit / 2 : 0;
+    if (pendingLimit && session->GetPendingSendBytes() >= pendingLimit)
+      return true;
+    std::size_t maxBytes = BYTES_PER_UPDATE;
+    if (pendingLimit && pendingLimit < maxBytes)
+      maxBytes = pendingLimit;
+    if (!maxBytes)
+      maxBytes = 1;
+    std::size_t usedBytes = 0;
+    std::size_t usedPackets = 0;
+    PreparedPatchRows const &rows = _rows;
+    StaticPatchCache const &cache = _staticCache;
+    auto advance = [&]() {
+      job.Stage = static_cast<PatchStreamStage>(static_cast<uint8>(job.Stage) + 1);
+      job.Offset = 0;
+    };
 
-    for (NamedDbcPatchRow const& row : rows.WorldMapAreas)
-      bytes += SendNamedDbcRow(player, SMSG_PATCH_WORLD_MAP_AREA, row);
+    while (job.Stage != PatchStreamStage::Done) {
+      WorldPacket const *data = nullptr;
+      std::size_t count = 0;
+      switch (job.Stage) {
+        case PatchStreamStage::LoadingScreen:
+          data = cache.LoadingScreen.data(); count = cache.LoadingScreen.size(); break;
+        case PatchStreamStage::CreatureModels:
+          data = cache.CreatureModels.data(); count = cache.CreatureModels.size(); break;
+        case PatchStreamStage::CreatureDisplayInfos:
+          data = cache.CreatureDisplayInfos.data(); count = cache.CreatureDisplayInfos.size(); break;
+        case PatchStreamStage::ItemDisplayInfos:
+          data = cache.ItemDisplayInfos.data(); count = cache.ItemDisplayInfos.size(); break;
+        case PatchStreamStage::OwnedItems:
+          data = job.OwnedPackets.data(); count = job.OwnedPackets.size(); break;
+        case PatchStreamStage::Spells:
+          data = cache.Spells.data(); count = cache.Spells.size(); break;
+        case PatchStreamStage::ExtraSpells:
+          data = job.ExtraSpellPackets.data(); count = job.ExtraSpellPackets.size(); break;
+        case PatchStreamStage::SuperTracks:
+          data = cache.SuperTracks.data(); count = cache.SuperTracks.size(); break;
+        case PatchStreamStage::QuestSuperTracks:
+          data = job.QuestSuperTrackPackets.data(); count = job.QuestSuperTrackPackets.size(); break;
+        case PatchStreamStage::SpellVisuals:
+          if (job.SendSpellVisuals) { data = rows.SpellVisualPackets.data(); count = rows.SpellVisualPackets.size(); }
+          break;
+        case PatchStreamStage::SpellVisualKits:
+          if (job.SendSpellVisuals) { data = rows.SpellVisualKitPackets.data(); count = rows.SpellVisualKitPackets.size(); }
+          break;
+        case PatchStreamStage::SpellVisualModelAttach:
+          if (job.SendSpellVisuals) { data = rows.SpellVisualKitModelAttachPackets.data(); count = rows.SpellVisualKitModelAttachPackets.size(); }
+          break;
+        case PatchStreamStage::SpellVisualEffectName:
+          if (job.SendSpellVisuals) { data = rows.SpellVisualEffectNamePackets.data(); count = rows.SpellVisualEffectNamePackets.size(); }
+          break;
+        case PatchStreamStage::SoundEntries:
+          if (job.SendSpellVisuals) { data = cache.SoundEntries.data(); count = cache.SoundEntries.size(); }
+          break;
+        case PatchStreamStage::SkillLineAbilities:
+          data = cache.SkillLineAbilities.data(); count = cache.SkillLineAbilities.size(); break;
+        case PatchStreamStage::ShapeshiftForms:
+          data = cache.ShapeshiftForms.data(); count = cache.ShapeshiftForms.size(); break;
+        case PatchStreamStage::VanityCollections:
+          data = cache.VanityCollections.data(); count = cache.VanityCollections.size(); break;
+        case PatchStreamStage::VehicleSeats:
+          data = cache.VehicleSeats.data(); count = cache.VehicleSeats.size(); break;
+        case PatchStreamStage::Vehicles:
+          data = cache.Vehicles.data(); count = cache.Vehicles.size(); break;
+        case PatchStreamStage::WorldMapAreas:
+          data = cache.WorldMapAreas.data(); count = cache.WorldMapAreas.size(); break;
+        case PatchStreamStage::WorldMapOverlays:
+          data = cache.WorldMapOverlays.data(); count = cache.WorldMapOverlays.size(); break;
+        case PatchStreamStage::Done:
+          break;
+      }
+      if (!count || job.Offset >= count)
+      {
+        if (job.Stage == PatchStreamStage::Done)
+          break;
+        advance();
+        continue;
+      }
+      if (usedPackets >= PACKETS_PER_UPDATE || usedBytes >= maxBytes)
+        break;
 
-    for (NamedDbcPatchRow const& row : rows.WorldMapOverlays)
-      bytes += SendNamedDbcRow(player, SMSG_PATCH_WORLD_MAP_OVERLAY, row);
+      std::size_t take = 0;
+      std::size_t addBytes = 0;
+      while (job.Offset + take < count && usedPackets + take < PACKETS_PER_UPDATE) {
+        std::size_t const packetSize = data[job.Offset + take].size();
+        if (take && usedBytes + addBytes + packetSize > maxBytes)
+          break;
+        addBytes += packetSize;
+        ++take;
+      }
+      if (!take)
+        break;
 
+      session->SendPacketBatch(data + job.Offset, take);
+      job.Offset += take;
+      job.Packets += take;
+      job.Bytes += addBytes;
+      usedPackets += take;
+      usedBytes += addBytes;
+      if (job.Offset >= count)
+        advance();
+      if (pendingLimit && session->GetPendingSendBytes() >= pendingLimit)
+        break;
+    }
+
+    if (job.Stage != PatchStreamStage::Done)
+      return true;
+
+    uint32 sentSpells = job.ItemSpellRows + static_cast<uint32>(cache.Spells.size()) + job.RegularSpellRows;
     LOG_INFO("coa",
              "Streamed {} CreatureModelData, {} CreatureDisplayInfo, {} ItemDisplayInfo, {} of {} Item, "
              "{} Spell, {} SuperTrack, {} QuestSuperTrack, {} SkillLineAbility, {} SpellShapeshiftForm, "
              "{} VanityCollection, {} VehicleSeat, {} Vehicle, {} WorldMapArea and {} WorldMapOverlay "
-             "patch rows ({} bytes) to {} in {} ms",
-             rows.CreatureModels.size(), sent, rows.ItemDisplayInfos.size(), sentItems.Rows,
-             rows.Items.size(), sentSpells, rows.SuperTracks.size(), rows.QuestSuperTracks.size(),
-             rows.SkillLineAbilities.size(), rows.ShapeshiftForms.size(), rows.VanityCollections.size(),
-             rows.VehicleSeats.size(), rows.Vehicles.size(), rows.WorldMapAreas.size(),
-             rows.WorldMapOverlays.size(), bytes,
-             player->GetName(), GetMSTimeDiffToNow(startTime));
+             "patch rows ({} bytes, {} packets) to {} in {} ms",
+             rows.CreatureModels.size(), cache.CreatureDisplayInfos.size(), rows.ItemDisplayInfos.size(),
+             job.ItemRows, rows.Items.size(), sentSpells, rows.SuperTracks.size(),
+             rows.QuestSuperTracks.size(), rows.SkillLineAbilities.size(), rows.ShapeshiftForms.size(),
+             rows.VanityCollections.size(), rows.VehicleSeats.size(), rows.Vehicles.size(),
+             rows.WorldMapAreas.size(), rows.WorldMapOverlays.size(), job.Bytes, job.Packets,
+             player->GetName(), GetMSTimeDiffToNow(job.StartTime));
 
-    if (!rows.ShapeshiftForms.empty() && player->GetShapeshiftForm() != FORM_NONE)
+    if (job.SendSpellVisuals)
+    {
+      LOG_INFO("coa", "Streamed {} SpellVisual, {} SpellVisualKit, {} attach and {} effect rows to {}",
+               rows.SpellVisualPackets.size(), rows.SpellVisualKitPackets.size(),
+               rows.SpellVisualKitModelAttachPackets.size(), rows.SpellVisualEffectNamePackets.size(),
+               player->GetName());
+      if (!cache.SoundEntries.empty())
+        LOG_INFO("coa", "Streamed custom tornado SoundEntries row 10045 ({} bytes) to {}",
+                 cache.SoundEntries[0].size(), player->GetName());
+    }
+
+    bool const updateShapeshift = !rows.ShapeshiftForms.empty() && player->GetShapeshiftForm() != FORM_NONE;
+    uint32 const streamMaxMana = job.MaxMana;
+    _streams.erase(itr);
+    if (updateShapeshift)
       player->ForceValuesUpdateAtIndex(UNIT_FIELD_BYTES_2);
+    uint32 const currentMaxMana = player->GetMaxPower(POWER_MANA);
+    if (streamMaxMana != currentMaxMana)
+    {
+      {
+        std::lock_guard lock(_mutex);
+        _starcallerCostMana.erase(guid);
+      }
+      SendStarcallerCostRows(player, currentMaxMana, 0);
+    }
+    return false;
   }
 
 private:
@@ -6144,18 +6480,17 @@ private:
       packet.append(reinterpret_cast<uint8 const *>(text.data()), text.size());
   }
 
-  std::size_t SendLoadingScreenRow(Player *player) const {
+  static WorldPacket BuildLoadingScreenPacket() {
     WorldPacket packet(SMSG_PATCH_LOADING_SCREENS, 24);
     uint8 loadingScreenRow[16] = {};
     packet.append(loadingScreenRow, sizeof(loadingScreenRow));
     packet << uint32(0) << uint32(0);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendDisplayInfoRow(Player *player,
-                                 CreatureDisplayInfoEntry const &entry,
-                                 std::array<std::string, 4> const *textures,
-                                 uint8 alpha = 255) const {
+  static WorldPacket BuildDisplayInfoPacket(CreatureDisplayInfoEntry const &entry,
+                                            std::array<std::string, 4> const *textures,
+                                            uint8 alpha = 255) {
     WorldPacket packet(SMSG_PATCH_CREATURE_DISPLAY_INFO, 80);
 
     uint32 const soundId = 0;
@@ -6176,34 +6511,36 @@ private:
         packet << uint32(0);
     }
 
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendCreatureModelRow(Player *player,
-                                   CreatureModelPatchRow const &row) const {
+  static WorldPacket BuildCreatureModelPacket(CreatureModelPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_CREATURE_MODEL_DATA,
                        row.Values.size() * sizeof(uint32) + sizeof(uint32) + row.ModelName.size());
     for (uint32 value : row.Values)
       packet << value;
     AppendSizedString(packet, row.ModelName);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendItemDisplayInfoRow(Player *player,
-                                     ItemDisplayInfoPatchRow const &row) const {
+  static WorldPacket BuildItemDisplayInfoPacket(ItemDisplayInfoPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_ITEM_DISPLAY_INFO, 160);
     for (uint32 value : row.Values)
       packet << value;
     for (std::string const &text : row.Strings)
       AppendSizedString(packet, text);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendItemRow(Player *player, ItemPatchRow const &row) const {
+  static WorldPacket BuildItemPacket(ItemPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_ITEM, row.size() * sizeof(uint32));
     for (uint32 value : row)
       packet << value;
-    return SendRowPacket(player, packet);
+    return packet;
+  }
+
+  std::size_t SendItemRow(Player *player, ItemPatchRow const &row) const {
+    return SendRowPacket(player, BuildItemPacket(row));
   }
 
   static WorldPacket BuildSpellVisualRowPacket(uint16 opcode, std::vector<uint32> const& values)
@@ -6310,7 +6647,7 @@ private:
     return bytes;
   }
 
-  std::size_t SendSoundEntryRows(Player *player) const {
+  static WorldPacket BuildSoundEntryPacket() {
     constexpr uint32 SOUND_ID = 10045;
 
     std::vector<uint32> values(30, 0);
@@ -6334,16 +6671,14 @@ private:
     for (std::string const &text : strings)
       AppendSizedString(packet, text);
 
-    LOG_INFO("coa", "Streamed custom tornado SoundEntries row {} ({} bytes) to {}", SOUND_ID, packet.size(),
-             player->GetName());
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
   std::size_t SendSpellRow(Player *player, SpellPatchRow const &row) const {
     return SendSpellRow(player, row, player->GetMaxPower(POWER_MANA));
   }
 
-  std::size_t SendSpellRow(Player *player, SpellPatchRow const &row, uint32 maxMana) const {
+  static WorldPacket BuildSpellRowPacket(SpellPatchRow const &row, uint32 maxMana) {
     WorldPacket packet(SMSG_PATCH_SPELL,
                        row.Values.size() * sizeof(uint32) + 1024);
     for (uint32 value : row.Values)
@@ -6354,31 +6689,38 @@ private:
                            CalculatePct(maxMana, cost.percent));
     for (std::string const &text : row.Strings)
       AppendSizedString(packet, text);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendSuperTrackRow(Player *player,
-                                SuperTrackPatchRow const &row) const {
+  std::size_t SendSpellRow(Player *player, SpellPatchRow const &row, uint32 maxMana) const {
+    return SendRowPacket(player, BuildSpellRowPacket(row, maxMana));
+  }
+
+  static WorldPacket BuildSuperTrackPacket(SuperTrackPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_SUPER_TRACK, row.size() * sizeof(uint32));
     for (uint32 value : row)
       packet << value;
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendQuestSuperTrackRow(Player *player,
-                                     QuestSuperTrackPatchRow const &row) const {
+  static WorldPacket BuildQuestSuperTrackPacket(QuestSuperTrackPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_QUEST_SUPER_TRACK, row.size() * sizeof(uint32));
     for (uint32 value : row)
       packet << value;
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-    static std::size_t SendSkillLineAbilityRow(Player* player, SkillLineAbilityPatchRow const& row)
+    static WorldPacket BuildSkillLineAbilityPacket(SkillLineAbilityPatchRow const& row)
     {
         WorldPacket packet(SMSG_PATCH_SKILL_LINE_ABILITY, row.size() * sizeof(uint32));
         for (uint32 value : row)
             packet << value;
-        return SendRowPacket(player, packet);
+        return packet;
+    }
+
+    static std::size_t SendSkillLineAbilityRow(Player* player, SkillLineAbilityPatchRow const& row)
+    {
+        return SendRowPacket(player, BuildSkillLineAbilityPacket(row));
     }
 
     static std::vector<SkillLineAbilityPatchRow> LoadSkillLineAbilityPatchRows()
@@ -6427,17 +6769,16 @@ private:
         return rows;
     }
 
-  std::size_t SendShapeshiftFormRow(Player *player,
-                                   ShapeshiftFormPatchRow const &row) const {
+  static WorldPacket BuildShapeshiftFormPacket(ShapeshiftFormPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_SPELL_SHAPESHIFT_FORM,
                        row.Values.size() * sizeof(uint32) + sizeof(uint32) + row.Name.size());
     for (uint32 value : row.Values)
       packet << value;
     AppendSizedString(packet, row.Name);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  static std::size_t SendVanityCollectionRow(Player* player, VanityCollectionPatchRow const& row)
+  static WorldPacket BuildVanityCollectionPacket(VanityCollectionPatchRow const& row)
   {
     WorldPacket packet(SMSG_PATCH_VANITY_COLLECTION, VANITY_COLLECTION_DBC_FIELD_COUNT * sizeof(uint32) + 256);
     for (uint32 field = 0; field < 3; ++field)
@@ -6448,7 +6789,7 @@ private:
     packet << row.Description << row.AdditionalText;
     packet << row.Values[VANITY_COLLECTION_LEARNED_SPELL_FIELD];
     packet << "" << "" << "";
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
   static std::vector<VanityCollectionPatchRow> LoadVanityCollectionPatchRows() {
@@ -6488,7 +6829,7 @@ private:
     return rows;
   }
 
-  std::size_t SendVehicleRow(Player *player, VehiclePatchRow const &row) const {
+  static WorldPacket BuildVehiclePacket(VehiclePatchRow const &row) {
     std::size_t size = row.Values.size() * sizeof(uint32);
     for (std::string const &text : row.Strings)
       size += sizeof(uint32) + text.size();
@@ -6497,14 +6838,14 @@ private:
       packet << value;
     for (std::string const &text : row.Strings)
       AppendSizedString(packet, text);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
-  std::size_t SendVehicleSeatRow(Player *player, VehicleSeatPatchRow const &row) const {
+  static WorldPacket BuildVehicleSeatPacket(VehicleSeatPatchRow const &row) {
     WorldPacket packet(SMSG_PATCH_VEHICLE_SEAT, row.size() * sizeof(uint32));
     for (uint32 value : row)
       packet << value;
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
   static uint32 DbcColumnWord(Field &field) {
@@ -6518,12 +6859,12 @@ private:
     }
   }
 
-  std::size_t SendNamedDbcRow(Player *player, uint16 opcode, NamedDbcPatchRow const &row) const {
+  static WorldPacket BuildNamedDbcPacket(uint16 opcode, NamedDbcPatchRow const &row) {
     WorldPacket packet(opcode, (row.Values.size() + 1) * sizeof(uint32) + row.Name.size());
     for (uint32 value : row.Values)
       packet << value;
     AppendSizedString(packet, row.Name);
-    return SendRowPacket(player, packet);
+    return packet;
   }
 
   static std::vector<NamedDbcPatchRow> LoadNamedDbcPatchRows(NamedDbcPatchTable const &table) {
@@ -7406,6 +7747,8 @@ private:
   std::mutex _cacheMutex;
   bool _rowsPrepared = false;
   PreparedPatchRows _rows;
+  StaticPatchCache _staticCache;
+  std::unordered_map<uint32, StreamJob> _streams;
 
   std::mutex _clientSpellMutex;
   ClientSpellFile _clientSpells;

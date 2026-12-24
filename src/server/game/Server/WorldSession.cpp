@@ -378,6 +378,45 @@ void WorldSession::SendPacket(WorldPacket const* packet)
     m_Socket->SendPacket(*packet);
 }
 
+void WorldSession::SendPacketBatch(WorldPacket const* packets, std::size_t count)
+{
+    if (!packets || !count)
+        return;
+
+    std::vector<WorldPacket const*> accepted;
+    accepted.reserve(count);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        WorldPacket const* packet = &packets[i];
+        if (!packet || packet->GetOpcode() == NULL_OPCODE)
+            continue;
+
+        sScriptMgr->OnPlayerbotPacketSent(GetPlayer(), packet);
+        if (!m_Socket)
+        {
+            if (_socketlessPacketObserver && sScriptMgr->CanPacketSend(this, *packet))
+                _socketlessPacketObserver(*packet);
+            continue;
+        }
+
+        if (sScriptMgr->CanPacketSend(this, *packet))
+            accepted.push_back(packet);
+    }
+
+    if (!accepted.empty() && m_Socket)
+        m_Socket->SendPackets(accepted.data(), accepted.size());
+}
+
+std::size_t WorldSession::GetPendingSendBytes() const
+{
+    return m_Socket ? m_Socket->GetBufferQueueBytes() + m_Socket->GetWriteQueueBytes() : 0;
+}
+
+std::size_t WorldSession::GetSendQueueLimit() const
+{
+    return m_Socket ? m_Socket->GetMaxSendQueueBytes() : 0;
+}
+
 /// Add an incoming packet to the queue
 void WorldSession::QueuePacket(WorldPacket* new_packet)
 {

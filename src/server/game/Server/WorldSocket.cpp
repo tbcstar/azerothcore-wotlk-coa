@@ -730,6 +730,49 @@ void WorldSocket::SendPacket(WorldPacket const& packet)
     _bufferQueue.Enqueue(new EncryptableAndCompressiblePacket(packet, _authCrypt.IsInitialized()));
 }
 
+void WorldSocket::SendPackets(WorldPacket const* const* packets, std::size_t count)
+{
+    if (!IsOpen() || !count)
+        return;
+
+    std::size_t totalBytes = 0;
+    for (std::size_t i = 0; i < count; ++i)
+        totalBytes += packets[i]->size() + MIN_SERVER_PACKET_HEADER_SIZE;
+
+    if (_maxSendQueueBytes > 0)
+    {
+        std::size_t const prevBufferBytes = _bufferQueueBytes.fetch_add(totalBytes, std::memory_order_relaxed);
+        std::size_t const writeQueueBytes = GetWriteQueueBytes();
+        if (prevBufferBytes > _maxSendQueueBytes || writeQueueBytes > _maxSendQueueBytes - prevBufferBytes ||
+            totalBytes > _maxSendQueueBytes - prevBufferBytes - writeQueueBytes)
+        {
+            _bufferQueueBytes.fetch_sub(totalBytes, std::memory_order_relaxed);
+            if (!_sendQueueLimitLogged.exchange(true, std::memory_order_relaxed))
+                LOG_ERROR("network",
+                    "WorldSocket::SendPackets: closing connection {} because send queue exceeded limit "
+                    "({} + {} + {} > {} bytes)",
+                    GetRemoteIpAddress().to_string(), prevBufferBytes, writeQueueBytes, totalBytes,
+                    _maxSendQueueBytes);
+
+            CloseSocket();
+            return;
+        }
+    }
+    else
+        _bufferQueueBytes.fetch_add(totalBytes, std::memory_order_relaxed);
+
+    if (sPacketLog->CanLogPacket() && IsLoggingPackets())
+        for (std::size_t i = 0; i < count; ++i)
+            sPacketLog->LogPacket(*packets[i], SERVER_TO_CLIENT, GetRemoteIpAddress(), GetRemotePort());
+
+    bool const encrypt = _authCrypt.IsInitialized();
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        auto* node = new EncryptableAndCompressiblePacket(*packets[i], encrypt);
+        _bufferQueue.Enqueue(node);
+    }
+}
+
 void WorldSocket::HandleAuthSession(WorldPacket & recvPacket)
 {
     std::shared_ptr<ClientAuthSession> authSession = std::make_shared<ClientAuthSession>();

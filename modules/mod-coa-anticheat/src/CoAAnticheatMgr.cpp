@@ -7,8 +7,10 @@
 #include "Optional.h"
 #include "GridDefines.h"
 #include "GridTerrainData.h"
+#include "GameObject.h"
 #include "Log.h"
 #include "Map.h"
+#include "MapCollisionData.h"
 #include "Object.h"
 #include "Opcodes.h"
 #include "Player.h"
@@ -80,6 +82,7 @@ void Manager::LoadConfig()
 {
     _settings = Settings{};
     LoadSettings(_settings);
+    _doorStates.clear();
     _loaded = true;
 }
 
@@ -142,6 +145,38 @@ bool Manager::IsExempt(Player* player, PlayerState const& state, std::uint32_t n
     return false;
 }
 
+void Manager::OnGameObjectStateChanged(GameObject* go, std::uint32_t state)
+{
+    if (!go || go->GetGoType() != GAMEOBJECT_TYPE_DOOR)
+        return;
+
+    std::uint32_t const now = getMSTime();
+    if (_doorStates.size() > 200000)
+        _doorStates.clear();
+
+    DoorState& door = _doorStates[go->GetGUID().GetRawValue()];
+    door.lastSeenMs = now;
+    if (state == GO_STATE_READY)
+    {
+        door.closed = true;
+        door.closedMs = now;
+    }
+    else
+    {
+        door.closed = false;
+        door.openMs = now;
+    }
+}
+
+void Manager::RememberSafePosition(PlayerState& state, float x, float y, float z, float o)
+{
+    state.hasSafePosition = true;
+    state.safeX = x;
+    state.safeY = y;
+    state.safeZ = z;
+    state.safeO = o;
+}
+
 void Manager::OnPlayerLogin(Player* player)
 {
     if (!player || !_settings.enable)
@@ -170,6 +205,35 @@ void Manager::OnPlayerUpdate(Player* player, std::uint32_t /*diff*/)
     std::uint32_t const now = getMSTime();
     PlayerState& state = StateFor(player);
     state.lastSeenMs = now;
+
+    if (state.rollbackPending)
+    {
+        if (!player->IsAlive())
+            state.rollbackPending = false;
+        else if (!player->IsBeingTeleported())
+        {
+            player->NearTeleportTo(state.rollbackX, state.rollbackY, state.rollbackZ, state.rollbackO, false);
+            state.rollbackPending = false;
+            state.lastX = state.rollbackX;
+            state.lastY = state.rollbackY;
+            state.lastZ = state.rollbackZ;
+            state.lastO = state.rollbackO;
+            state.lastServerMs = now;
+            state.lastClientMs = 0;
+            state.moveFlags = 0;
+            state.windowDistance = 0.0f;
+            state.windowMs = 0;
+            state.hoverStartMs = 0;
+            state.hasSafePosition = true;
+            state.safeX = state.rollbackX;
+            state.safeY = state.rollbackY;
+            state.safeZ = state.rollbackZ;
+            state.safeO = state.rollbackO;
+            LOG_INFO("anticheat", "Rollback player={} guid={} map={} to safe=({:.2f}, {:.2f}, {:.2f})",
+                     player->GetName(), player->GetGUID().GetCounter(), player->GetMapId(), state.rollbackX,
+                     state.rollbackY, state.rollbackZ);
+        }
+    }
 
     if (player->IsBeingTeleported())
         state.teleportGraceUntil = now + _settings.teleportGraceSeconds * 1000u;
@@ -289,30 +353,40 @@ void Manager::OnPlayerMove(Player* player, MovementInfo const& movementInfo, std
     if (onTransport || IsExempt(player, state, now))
     {
         RememberMove(state, movementInfo, now, x, y, z, opcode);
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
         state.windowDistance = 0.0f;
         state.windowMs = 0;
         state.hoverStartMs = 0;
+        state.rollbackPending = false;
         return;
     }
+
+    if (state.rollbackPending)
+        return;
 
     if (state.lastServerMs == 0)
     {
         RememberMove(state, movementInfo, now, x, y, z, opcode);
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
         return;
     }
 
     std::uint32_t dt = std::max(getMSTimeDiff(state.lastServerMs, now), 1u);
+    float const horizontal = Rules::HorizontalDistance(state.lastX, state.lastY, x, y);
+    float const dz = z - state.lastZ;
+    float const distance = Rules::Distance3D(state.lastX, state.lastY, state.lastZ, x, y, z);
+
+    if (DetectClipping(player, state, map, movementInfo, now, x, y, z, distance, dt))
+        return;
+
     if (dt > _settings.speed.maxGapMs)
     {
         RememberMove(state, movementInfo, now, x, y, z, opcode);
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
         state.windowDistance = 0.0f;
         state.windowMs = 0;
         return;
     }
-
-    float const horizontal = Rules::HorizontalDistance(state.lastX, state.lastY, x, y);
-    float const dz = z - state.lastZ;
-    float const distance = Rules::Distance3D(state.lastX, state.lastY, state.lastZ, x, y, z);
 
     DetectUnderMap(player, state, map, x, y, z);
     DetectMovementAck(player, state, movementInfo, now);
@@ -334,6 +408,7 @@ void Manager::OnPlayerMove(Player* player, MovementInfo const& movementInfo, std
     }
 
     RememberMove(state, movementInfo, now, x, y, z, opcode);
+    RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
 }
 
 void Manager::RememberMove(PlayerState& state, MovementInfo const& movementInfo, std::uint32_t now, float x, float y,
@@ -343,9 +418,240 @@ void Manager::RememberMove(PlayerState& state, MovementInfo const& movementInfo,
     state.lastClientMs = movementInfo.time;
     state.lastX = x;
     state.lastY = y;
+    state.lastO = movementInfo.pos.GetOrientation();
     state.lastZ = z;
     state.lastOpcode = opcode;
     state.moveFlags = movementInfo.GetMovementFlags();
+}
+
+bool Manager::IsDoorRecentlyOpened(std::uint64_t guid, std::uint32_t now) const
+{
+    auto it = _doorStates.find(guid);
+    if (it == _doorStates.end() || it->second.openMs == 0)
+        return false;
+
+    return getMSTimeDiff(it->second.openMs, now) <= _settings.doorClip.openGraceMs;
+}
+
+bool Manager::DetectDoorClip(Player* player, PlayerState& state, float fromX, float fromY, float fromZ, float toX,
+                             float toY, float toZ, std::uint32_t segmentStartMs, std::uint32_t now,
+                             std::string& detail)
+{
+    float const distance = Rules::Distance3D(fromX, fromY, fromZ, toX, toY, toZ);
+    DoorClipSettings const& cfg = _settings.doorClip;
+    GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR, distance + cfg.halfWidthYards + 1.0f);
+    if (!door || !door->IsInWorld() || door->GetMap() != player->GetMap() ||
+        (door->GetPhaseMask() & player->GetPhaseMask()) == 0)
+        return false;
+
+    if (door->GetGoState() != GO_STATE_READY)
+        return false;
+
+    Rules::DoorCross const cross = Rules::CheckDoorCross(fromX, fromY, fromZ, toX, toY, toZ, door->GetPositionX(),
+                                                         door->GetPositionY(), door->GetPositionZ(),
+                                                         door->GetOrientation(), cfg.halfWidthYards,
+                                                         cfg.belowDoorYards, cfg.aboveDoorYards);
+    if (!cross.crossed)
+        return false;
+
+    std::uint64_t const guid = door->GetGUID().GetRawValue();
+    auto it = _doorStates.find(guid);
+    bool const closedAtSegmentStart =
+        it == _doorStates.end() || it->second.closedMs == 0 || it->second.closedMs <= segmentStartMs;
+    bool const recentlyOpened = IsDoorRecentlyOpened(guid, now);
+    if (!Rules::ClosedDoorCrossingFlags(closedAtSegmentStart, recentlyOpened))
+        return false;
+
+    detail = Acore::StringFormat(
+        "closed door={} entry={} crossZ={:.2f} lateral={:.2f} from=({:.2f},{:.2f},{:.2f}) to=({:.2f},{:.2f},{:.2f})",
+        door->GetGUID().GetCounter(), door->GetEntry(), cross.crossZ, cross.lateral, fromX, fromY, fromZ, toX, toY,
+        toZ);
+    (void)state;
+    return true;
+}
+
+bool Manager::DetectNoClip(Player* player, Map* map, PlayerState& state, MovementInfo const& movementInfo,
+                           float fromX, float fromY, float fromZ, float toX, float toY, float toZ, std::uint32_t dt,
+                           std::string& detail) const
+{
+    (void)state;
+    NoClipSettings const& cfg = _settings.noClip;
+    if (dt > cfg.maxSegmentMs || player->IsFalling() || HasAnyFlightMovementFlag(movementInfo) ||
+        movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT | MOVEMENTFLAG_SWIMMING))
+        return false;
+
+    float const startZ = fromZ + cfg.rayZOffset;
+    float const endZ = toZ + cfg.rayZOffset;
+    MapCollisionData& collision = map->GetMapCollisionData();
+    float hitX = toX;
+    float hitY = toY;
+    float hitZ = endZ;
+    bool hit = collision.GetStaticTree().GetObjectHitPos(fromX, fromY, startZ, toX, toY, endZ, hitX, hitY, hitZ,
+                                                         cfg.modifyDistance);
+
+    float dynamicX = toX;
+    float dynamicY = toY;
+    float dynamicZ = endZ;
+    bool const dynamicHit = collision.GetDynamicTree().GetObjectHitPos(player->GetPhaseMask(), fromX, fromY, startZ,
+                                                                        toX, toY, endZ, dynamicX, dynamicY,
+                                                                        dynamicZ, cfg.modifyDistance);
+    if (dynamicHit && (!hit || Rules::Distance3D(fromX, fromY, startZ, dynamicX, dynamicY, dynamicZ) <
+                                   Rules::Distance3D(fromX, fromY, startZ, hitX, hitY, hitZ)))
+    {
+        hit = true;
+        hitX = dynamicX;
+        hitY = dynamicY;
+        hitZ = dynamicZ;
+    }
+
+    if (!hit)
+        return false;
+
+    float const hitDistance = Rules::Distance3D(fromX, fromY, startZ, hitX, hitY, hitZ);
+    float const remaining = Rules::Distance3D(hitX, hitY, hitZ, toX, toY, endZ);
+    if (hitDistance <= 0.01f || remaining < cfg.minRemainingDistance)
+        return false;
+
+    detail = Acore::StringFormat(
+        "blocked segment from=({:.2f},{:.2f},{:.2f}) to=({:.2f},{:.2f},{:.2f}) hit=({:.2f},{:.2f},{:.2f}) hitDist={:.2f} remaining={:.2f}",
+        fromX, fromY, fromZ, toX, toY, toZ, hitX, hitY, hitZ, hitDistance, remaining);
+    return true;
+}
+
+bool Manager::HandleClipViolation(Player* player, PlayerState& state, Kind kind, std::string const& detail,
+                                  std::uint32_t now, std::uint32_t cooldownMs)
+{
+    WorldSession* session = player->GetSession();
+    bool const bot = session == nullptr || IsBotAccount(session->GetAccountId());
+    bool const protect = !bot && ActionFor(kind) == Action::Rollback;
+    if (protect)
+    {
+        state.rollbackPending = true;
+        state.rollbackX = state.hasSafePosition ? state.safeX : state.lastX;
+        state.rollbackY = state.hasSafePosition ? state.safeY : state.lastY;
+        state.rollbackZ = state.hasSafePosition ? state.safeZ : state.lastZ;
+        state.rollbackO = state.hasSafePosition ? state.safeO : state.lastO;
+    }
+
+    bool const logNow =
+        state.lastRollbackLogMs == 0 || getMSTimeDiff(state.lastRollbackLogMs, now) >= cooldownMs;
+    if (logNow)
+    {
+        state.lastRollbackLogMs = now;
+        Report(player, state, kind, detail, protect ? 2.0 : 1.0, protect);
+    }
+
+    return protect;
+}
+
+bool Manager::DetectClipping(Player* player, PlayerState& state, Map* map, MovementInfo const& movementInfo,
+                             std::uint32_t now, float x, float y, float z, float distance, std::uint32_t dt)
+{
+    DoorClipSettings const& doorCfg = _settings.doorClip;
+    NoClipSettings const& noClipCfg = _settings.noClip;
+    if (!doorCfg.enabled && !noClipCfg.enabled)
+    {
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+        return false;
+    }
+
+    float const fromX = state.lastX;
+    float const fromY = state.lastY;
+    float const fromZ = state.lastZ;
+    if (!state.hasSafePosition)
+        RememberSafePosition(state, fromX, fromY, fromZ, state.lastO);
+
+    float const maxDistance = std::max(doorCfg.enabled ? doorCfg.maxSegmentDistance : 0.0f,
+                                       noClipCfg.enabled ? noClipCfg.maxSegmentDistance : 0.0f);
+    if (distance > maxDistance)
+    {
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+        return false;
+    }
+
+    bool const transportOrSwim = movementInfo.HasMovementFlag(
+        MOVEMENTFLAG_ONTRANSPORT | MOVEMENTFLAG_SWIMMING);
+    bool const airborne = movementInfo.HasMovementFlag(
+        MOVEMENTFLAG_FLYING | MOVEMENTFLAG_DISABLE_GRAVITY | MOVEMENTFLAG_HOVER | MOVEMENTFLAG_ASCENDING |
+        MOVEMENTFLAG_DESCENDING);
+    if (transportOrSwim)
+    {
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+        return false;
+    }
+
+    // A long gap or a teleport-like jump (Blink, Shadowstep, server relocation) is not a continuous walk;
+    // let the teleport/speed detectors own it instead of rolling back a legitimate spell teleport.
+    if (dt > noClipCfg.maxSegmentMs)
+    {
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+        return false;
+    }
+
+    WorldSession* session = player->GetSession();
+    std::uint32_t const latency = session ? session->GetLatency() : 0u;
+    double const allowed = Rules::AllowedDistance(player->GetSpeed(movementInfo.GetSpeedType()), dt,
+                                                  _settings.speed.tolerance, latency, 3.0);
+    if (distance > static_cast<float>(allowed) * 1.5f + 2.0f)
+    {
+        RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+        return false;
+    }
+
+    std::uint32_t const segmentStartMs = state.lastServerMs;
+    bool doorHit = false;
+    if (doorCfg.enabled && !airborne && distance >= doorCfg.minSegmentDistance &&
+        distance <= doorCfg.maxSegmentDistance)
+    {
+        std::string detail;
+        if (DetectDoorClip(player, state, fromX, fromY, fromZ, x, y, z, segmentStartMs, now, detail))
+        {
+            doorHit = true;
+            if (HandleClipViolation(player, state, Kind::DoorClip, detail, now, doorCfg.rollbackCooldownMs))
+                return true;
+        }
+    }
+
+    if (noClipCfg.enabled && !doorHit && !airborne && !HasAnyFlightMovementFlag(movementInfo) &&
+        !player->IsFalling() && distance >= noClipCfg.minSegmentDistance &&
+        distance <= noClipCfg.maxSegmentDistance && dt <= noClipCfg.maxSegmentMs)
+    {
+        bool nearDoor = false;
+        if (doorCfg.enabled)
+        {
+            GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR,
+                                                                   distance + doorCfg.halfWidthYards + 1.0f);
+            if (door && door->IsInWorld() && door->GetMap() == player->GetMap() &&
+                (door->GetPhaseMask() & player->GetPhaseMask()) != 0)
+            {
+                float const dx = x - fromX;
+                float const dy = y - fromY;
+                float const len2 = dx * dx + dy * dy;
+                if (len2 > 0.0001f)
+                {
+                    float const t = std::clamp(((door->GetPositionX() - fromX) * dx +
+                                                (door->GetPositionY() - fromY) * dy) / len2,
+                                               0.0f, 1.0f);
+                    float const closestX = fromX + dx * t;
+                    float const closestY = fromY + dy * t;
+                    if (Rules::HorizontalDistance(closestX, closestY, door->GetPositionX(),
+                                                  door->GetPositionY()) <= doorCfg.halfWidthYards + 0.5f)
+                        nearDoor = true;
+                }
+            }
+        }
+
+        if (!nearDoor)
+        {
+            std::string detail;
+            if (DetectNoClip(player, map, state, movementInfo, fromX, fromY, fromZ, x, y, z, dt, detail) &&
+                HandleClipViolation(player, state, Kind::NoClip, detail, now, noClipCfg.rollbackCooldownMs))
+                return true;
+        }
+    }
+
+    RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
+    return false;
 }
 
 void Manager::DetectSpeed(Player* player, PlayerState& state, MovementInfo const& movementInfo)
@@ -734,22 +1040,35 @@ void Manager::Cleanup(std::uint32_t now)
 
     if (_accountBuckets.size() > AnticheatAccountBucketLimit)
         _accountBuckets.clear();
+
+    for (auto it = _doorStates.begin(); it != _doorStates.end();)
+    {
+        if (getMSTimeDiff(it->second.lastSeenMs, now) > AnticheatStateIdleMs)
+            it = _doorStates.erase(it);
+        else
+            ++it;
+    }
 }
 
-void Manager::Report(Player* player, PlayerState& state, Kind kind, std::string const& detail, double score)
+void Manager::Report(Player* player, PlayerState& state, Kind kind, std::string const& detail, double score,
+                     bool bypassCooldown)
 {
     std::uint32_t const now = getMSTime();
-    if (state.lastReportMs != 0 && getMSTimeDiff(state.lastReportMs, now) < _settings.reportCooldownSeconds * 1000u)
+    if (!bypassCooldown && state.lastReportMs != 0 &&
+        getMSTimeDiff(state.lastReportMs, now) < _settings.reportCooldownSeconds * 1000u)
         return;
 
-    state.lastReportMs = now;
+    if (!bypassCooldown)
+        state.lastReportMs = now;
     if (!std::isfinite(score))
         score = 0.0;
 
     WorldSession* session = player->GetSession();
     std::uint32_t const accountId = session ? session->GetAccountId() : 0u;
     bool const bot = session != nullptr && IsBotAccount(accountId);
-    Action const action = bot ? Action::Log : (_settings.punishEnable ? ActionFor(kind) : Action::Log);
+    Action action = bot ? Action::Log : ActionFor(kind);
+    if (!bot && action != Action::Log && action != Action::Rollback && !_settings.punishEnable)
+        action = Action::Log;
 
     LOG_DEBUG("anticheat", "detection={} account={} guid={} name={} map={} score={:.2f} bot={} action={} detail={}",
              KindName(kind), accountId, player->GetGUID().GetCounter(), player->GetName(), player->GetMapId(), score,
@@ -758,7 +1077,7 @@ void Manager::Report(Player* player, PlayerState& state, Kind kind, std::string 
     if (_settings.recordToDatabase)
         RecordToDatabase(player, kind, detail, score, action);
 
-    if (!bot && action != Action::Log)
+    if (!bot && action != Action::Log && action != Action::Rollback)
         ApplyAction(player, kind, action);
 }
 
@@ -790,6 +1109,10 @@ Action Manager::ActionFor(Kind kind) const
             return _settings.movementAck.action;
         case Kind::OpcodeFlood:
             return _settings.opcodeFlood.action;
+        case Kind::NoClip:
+            return _settings.noClip.action;
+        case Kind::DoorClip:
+            return _settings.doorClip.action;
         default:
             return Action::Log;
     }

@@ -61,3 +61,34 @@ TEST(CoAAnticheatRulesTest, DistanceHelpersAreExact)
     EXPECT_NEAR(CoAAnticheat::Rules::Distance3D(0.0f, 0.0f, 0.0f, 2.0f, 3.0f, 6.0f), 7.0f, 0.001f);
     EXPECT_NEAR(CoAAnticheat::Rules::Distance3D(1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f), 0.0f, 0.001f);
 }
+
+TEST(CoAAnticheatRulesTest, DoorCrossDetectsClosedDoorTraversal)
+{
+    // Door at origin with orientation 0: its plane is the X axis, width along Y.
+    auto const through = CoAAnticheat::Rules::CheckDoorCross(-2.0f, 0.5f, 0.0f, 2.0f, 0.5f, 0.0f,
+                                                             0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 4.5f);
+    EXPECT_TRUE(through.crossed);
+    EXPECT_NEAR(through.lateral, 0.5f, 0.001f);
+    EXPECT_NEAR(through.crossZ, 0.0f, 0.001f);
+
+    // Same side: no crossing.
+    EXPECT_FALSE(CoAAnticheat::Rules::CheckDoorCross(-2.0f, 0.5f, 0.0f, -1.0f, 0.5f, 0.0f,
+                                                     0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 4.5f).crossed);
+    // Outside the door width.
+    EXPECT_FALSE(CoAAnticheat::Rules::CheckDoorCross(-2.0f, 3.0f, 0.0f, 2.0f, 3.0f, 0.0f,
+                                                     0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 4.5f).crossed);
+    // Above the door frame.
+    EXPECT_FALSE(CoAAnticheat::Rules::CheckDoorCross(-2.0f, 0.5f, 6.0f, 2.0f, 0.5f, 6.0f,
+                                                     0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 4.5f).crossed);
+    // Below the door base.
+    EXPECT_FALSE(CoAAnticheat::Rules::CheckDoorCross(-2.0f, 0.5f, -2.0f, 2.0f, 0.5f, -2.0f,
+                                                     0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.0f, 4.5f).crossed);
+}
+
+TEST(CoAAnticheatRulesTest, ClosedDoorCrossingRequiresClosedAtStartAndNotRecentlyOpened)
+{
+    EXPECT_TRUE(CoAAnticheat::Rules::ClosedDoorCrossingFlags(true, false));
+    EXPECT_FALSE(CoAAnticheat::Rules::ClosedDoorCrossingFlags(true, true));
+    EXPECT_FALSE(CoAAnticheat::Rules::ClosedDoorCrossingFlags(false, false));
+    EXPECT_FALSE(CoAAnticheat::Rules::ClosedDoorCrossingFlags(false, true));
+}

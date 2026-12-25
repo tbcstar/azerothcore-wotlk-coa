@@ -59,6 +59,57 @@ inline bool ExceedsRate(std::uint32_t count, std::uint32_t windowMs, std::uint32
         return false;
     return static_cast<std::uint64_t>(count) * 1000u > static_cast<std::uint64_t>(limitPerSecond) * windowMs;
 }
+
+struct DoorCross
+{
+    bool crossed{false};
+    double lateral{0.0};
+    double crossZ{0.0};
+    double directDistance{0.0};
+};
+
+inline DoorCross CheckDoorCross(float fromX, float fromY, float fromZ, float toX, float toY, float toZ,
+                                float doorX, float doorY, float doorZ, float doorOrientation, float halfWidth,
+                                float belowDoor, float aboveDoor)
+{
+    DoorCross result;
+    result.directDistance = Distance3D(fromX, fromY, fromZ, toX, toY, toZ);
+
+    double const normalX = std::cos(static_cast<double>(doorOrientation));
+    double const normalY = std::sin(static_cast<double>(doorOrientation));
+    double const widthX = -normalY;
+    double const widthY = normalX;
+    double const fromSide = (static_cast<double>(fromX) - doorX) * normalX +
+                            (static_cast<double>(fromY) - doorY) * normalY;
+    double const toSide = (static_cast<double>(toX) - doorX) * normalX +
+                          (static_cast<double>(toY) - doorY) * normalY;
+
+    if (fromSide == 0.0 || toSide == 0.0 || (fromSide > 0.0) == (toSide > 0.0))
+        return result;
+
+    double const t = fromSide / (fromSide - toSide);
+    if (t <= 0.0 || t >= 1.0)
+        return result;
+
+    double const crossX = static_cast<double>(fromX) + (static_cast<double>(toX) - fromX) * t;
+    double const crossY = static_cast<double>(fromY) + (static_cast<double>(toY) - fromY) * t;
+    result.crossZ = static_cast<double>(fromZ) + (static_cast<double>(toZ) - fromZ) * t;
+    result.lateral = (crossX - doorX) * widthX + (crossY - doorY) * widthY;
+
+    if (std::fabs(result.lateral) > std::max(halfWidth, 0.0f))
+        return result;
+    if (result.crossZ < static_cast<double>(doorZ) - std::max(belowDoor, 0.0f) ||
+        result.crossZ > static_cast<double>(doorZ) + std::max(aboveDoor, 0.0f))
+        return result;
+
+    result.crossed = true;
+    return result;
+}
+
+inline bool ClosedDoorCrossingFlags(bool doorClosedAtSegmentStart, bool recentlyOpened)
+{
+    return doorClosedAtSegmentStart && !recentlyOpened;
+}
 }
 }
 

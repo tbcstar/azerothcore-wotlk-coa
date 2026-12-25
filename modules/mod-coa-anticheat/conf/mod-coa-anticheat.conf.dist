@@ -7,6 +7,7 @@
 #   0 = 只记录（写 LOG_INFO("anticheat") 与 coa_anticheat_log 表）
 #   1 = 踢下线（需要 CoA.Anticheat.Punish.Enable = 1 才生效）
 #   2 = 封号（需要 CoA.Anticheat.Punish.Enable = 1 才生效）
+#   3 = 回滚到上一个安全位置（复活点/传送/合法移动记录；不受 Punish.Enable 影响）
 # 处罚总闸关闭时，所有 Action 一律退化为「只记录」，便于先观察再收紧。
 #######################################################################################################################
 
@@ -146,3 +147,34 @@ CoA.Anticheat.MovementAck.Action = 0
 CoA.Anticheat.OpcodeFlood.Enabled = 1
 CoA.Anticheat.OpcodeFlood.MaxPacketsPerSecond = 250
 CoA.Anticheat.OpcodeFlood.Action = 0
+
+#######################################################################################################################
+# 穿门补丁：记录门的开关状态。角色位移线段从关闭门的一侧跨越到另一侧
+# （交叉点位于门板宽度与高度范围内、且该门在区段开始时已关闭且最近未开启）时触发。
+# Action = 3 时自动把玩家拉回上一个安全位置，默认开启回滚。
+#######################################################################################################################
+CoA.Anticheat.DoorClip.Enabled = 1
+CoA.Anticheat.DoorClip.Action = 3
+CoA.Anticheat.DoorClip.HalfWidthYards = 2.0
+CoA.Anticheat.DoorClip.BelowDoorYards = 1.0
+CoA.Anticheat.DoorClip.AboveDoorYards = 4.5
+CoA.Anticheat.DoorClip.OpenGraceMs = 8000
+CoA.Anticheat.DoorClip.MinSegmentDistance = 0.25
+CoA.Anticheat.DoorClip.MaxSegmentDistance = 35.0
+CoA.Anticheat.DoorClip.RollbackCooldownMs = 1500
+
+#######################################################################################################################
+# 穿墙/模型碰撞：对角色位移线段做碰撞射线检测，锚点抬升 RayZOffset。
+# 命中点距离终点仍超过 MinRemainingDistance 且区段时长不超过 MaxSegmentMs 时判定。
+# 门附近区段交由 DoorClip 处理；移动中/飞行/游泳/掉落/传送不判定。
+# Action = 3 时自动拉回上一个安全位置，默认开启回滚。
+#######################################################################################################################
+CoA.Anticheat.NoClip.Enabled = 1
+CoA.Anticheat.NoClip.Action = 3
+CoA.Anticheat.NoClip.MinSegmentDistance = 0.5
+CoA.Anticheat.NoClip.MaxSegmentDistance = 35.0
+CoA.Anticheat.NoClip.MaxSegmentMs = 2000
+CoA.Anticheat.NoClip.RayZOffset = 1.0
+CoA.Anticheat.NoClip.ModifyDistance = -0.5
+CoA.Anticheat.NoClip.MinRemainingDistance = 1.0
+CoA.Anticheat.NoClip.RollbackCooldownMs = 1500

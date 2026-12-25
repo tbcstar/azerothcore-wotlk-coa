@@ -74,6 +74,22 @@ void ClampSettings(Settings& settings)
     settings.movementAck.maxMovesPerSecond = ClampU32(settings.movementAck.maxMovesPerSecond, 10, 200);
 
     settings.opcodeFlood.maxPacketsPerSecond = ClampU32(settings.opcodeFlood.maxPacketsPerSecond, 20, 2000);
+
+    settings.noClip.minSegmentDistance = ClampF(settings.noClip.minSegmentDistance, 0.1f, 10.0f);
+    settings.noClip.maxSegmentDistance = ClampF(settings.noClip.maxSegmentDistance, 1.0f, 100.0f);
+    settings.noClip.maxSegmentMs = ClampU32(settings.noClip.maxSegmentMs, 100, 10000);
+    settings.noClip.rayZOffset = ClampF(settings.noClip.rayZOffset, 0.0f, 3.0f);
+    settings.noClip.modifyDistance = ClampF(settings.noClip.modifyDistance, -3.0f, 0.0f);
+    settings.noClip.minRemainingDistance = ClampF(settings.noClip.minRemainingDistance, 0.1f, 10.0f);
+    settings.noClip.rollbackCooldownMs = ClampU32(settings.noClip.rollbackCooldownMs, 100, 60000);
+
+    settings.doorClip.halfWidthYards = ClampF(settings.doorClip.halfWidthYards, 0.5f, 10.0f);
+    settings.doorClip.belowDoorYards = ClampF(settings.doorClip.belowDoorYards, 0.0f, 5.0f);
+    settings.doorClip.aboveDoorYards = ClampF(settings.doorClip.aboveDoorYards, 0.5f, 15.0f);
+    settings.doorClip.openGraceMs = ClampU32(settings.doorClip.openGraceMs, 0, 60000);
+    settings.doorClip.minSegmentDistance = ClampF(settings.doorClip.minSegmentDistance, 0.05f, 5.0f);
+    settings.doorClip.maxSegmentDistance = ClampF(settings.doorClip.maxSegmentDistance, 1.0f, 100.0f);
+    settings.doorClip.rollbackCooldownMs = ClampU32(settings.doorClip.rollbackCooldownMs, 100, 60000);
 }
 }
 
@@ -105,6 +121,10 @@ char const* KindName(Kind kind)
             return "MovementAck";
         case Kind::OpcodeFlood:
             return "OpcodeFlood";
+        case Kind::NoClip:
+            return "NoClip";
+        case Kind::DoorClip:
+            return "DoorClip";
         default:
             return "Unknown";
     }
@@ -118,6 +138,8 @@ char const* ActionName(Action action)
             return "kick";
         case Action::Ban:
             return "ban";
+        case Action::Rollback:
+            return "rollback";
         default:
             return "log";
     }
@@ -235,6 +257,40 @@ void LoadSettings(Settings& settings)
     settings.opcodeFlood.maxPacketsPerSecond = sConfigMgr->GetOption<std::uint32_t>(
         "CoA.Anticheat.OpcodeFlood.MaxPacketsPerSecond", settings.opcodeFlood.maxPacketsPerSecond);
     settings.opcodeFlood.action = ReadAction("CoA.Anticheat.OpcodeFlood.Action", settings.opcodeFlood.action);
+
+    settings.noClip.enabled = sConfigMgr->GetOption<bool>("CoA.Anticheat.NoClip.Enabled", settings.noClip.enabled);
+    settings.noClip.minSegmentDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.NoClip.MinSegmentDistance",
+                                                                      settings.noClip.minSegmentDistance);
+    settings.noClip.maxSegmentDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.NoClip.MaxSegmentDistance",
+                                                                      settings.noClip.maxSegmentDistance);
+    settings.noClip.maxSegmentMs = sConfigMgr->GetOption<std::uint32_t>("CoA.Anticheat.NoClip.MaxSegmentMs",
+                                                                        settings.noClip.maxSegmentMs);
+    settings.noClip.rayZOffset = sConfigMgr->GetOption<float>("CoA.Anticheat.NoClip.RayZOffset",
+                                                               settings.noClip.rayZOffset);
+    settings.noClip.modifyDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.NoClip.ModifyDistance",
+                                                                   settings.noClip.modifyDistance);
+    settings.noClip.minRemainingDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.NoClip.MinRemainingDistance",
+                                                                         settings.noClip.minRemainingDistance);
+    settings.noClip.rollbackCooldownMs = sConfigMgr->GetOption<std::uint32_t>("CoA.Anticheat.NoClip.RollbackCooldownMs",
+                                                                              settings.noClip.rollbackCooldownMs);
+    settings.noClip.action = ReadAction("CoA.Anticheat.NoClip.Action", settings.noClip.action);
+
+    settings.doorClip.enabled = sConfigMgr->GetOption<bool>("CoA.Anticheat.DoorClip.Enabled", settings.doorClip.enabled);
+    settings.doorClip.halfWidthYards = sConfigMgr->GetOption<float>("CoA.Anticheat.DoorClip.HalfWidthYards",
+                                                                     settings.doorClip.halfWidthYards);
+    settings.doorClip.belowDoorYards = sConfigMgr->GetOption<float>("CoA.Anticheat.DoorClip.BelowDoorYards",
+                                                                     settings.doorClip.belowDoorYards);
+    settings.doorClip.aboveDoorYards = sConfigMgr->GetOption<float>("CoA.Anticheat.DoorClip.AboveDoorYards",
+                                                                     settings.doorClip.aboveDoorYards);
+    settings.doorClip.openGraceMs = sConfigMgr->GetOption<std::uint32_t>("CoA.Anticheat.DoorClip.OpenGraceMs",
+                                                                          settings.doorClip.openGraceMs);
+    settings.doorClip.minSegmentDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.DoorClip.MinSegmentDistance",
+                                                                         settings.doorClip.minSegmentDistance);
+    settings.doorClip.maxSegmentDistance = sConfigMgr->GetOption<float>("CoA.Anticheat.DoorClip.MaxSegmentDistance",
+                                                                         settings.doorClip.maxSegmentDistance);
+    settings.doorClip.rollbackCooldownMs = sConfigMgr->GetOption<std::uint32_t>("CoA.Anticheat.DoorClip.RollbackCooldownMs",
+                                                                                 settings.doorClip.rollbackCooldownMs);
+    settings.doorClip.action = ReadAction("CoA.Anticheat.DoorClip.Action", settings.doorClip.action);
 
     ClampSettings(settings);
 }

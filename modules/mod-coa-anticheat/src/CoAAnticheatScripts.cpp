@@ -1,5 +1,7 @@
 #include "CoAAnticheatMgr.h"
 
+#include "AllGameObjectScript.h"
+#include "GameObject.h"
 #include "MovementHandlerScript.h"
 #include "Object.h"
 #include "Player.h"
@@ -95,6 +97,24 @@ public:
         CoAAnticheat::Manager::Instance().OnPacketReceived(session, packet);
     }
 };
+
+class CoAAnticheatGameObjectScript : public AllGameObjectScript
+{
+public:
+    CoAAnticheatGameObjectScript() : AllGameObjectScript("coa_anticheat_gameobject")
+    {
+    }
+
+    void OnGameObjectAddWorld(GameObject* go) override
+    {
+        CoAAnticheat::Manager::Instance().OnGameObjectStateChanged(go, go->GetGoState());
+    }
+
+    void OnGameObjectStateChanged(GameObject* go, uint32 state) override
+    {
+        CoAAnticheat::Manager::Instance().OnGameObjectStateChanged(go, state);
+    }
+};
 }
 
 void AddSC_coa_anticheat()
@@ -103,4 +123,5 @@ void AddSC_coa_anticheat()
     new CoAAnticheatPlayerScript();
     new CoAAnticheatMovementScript();
     new CoAAnticheatServerScript();
+    new CoAAnticheatGameObjectScript();
 }

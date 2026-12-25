@@ -11,7 +11,8 @@ enum class Action : std::uint8_t
 {
     Log = 0,
     Kick = 1,
-    Ban = 2
+    Ban = 2,
+    Rollback = 3
 };
 
 enum class Kind : std::uint8_t
@@ -28,11 +29,13 @@ enum class Kind : std::uint8_t
     SpellNoCost,
     MovementAck,
     OpcodeFlood,
+    NoClip,
+    DoorClip,
     Count
 };
 
 inline constexpr std::size_t KindCount = static_cast<std::size_t>(Kind::Count);
-inline constexpr std::size_t ActionCount = 3;
+inline constexpr std::size_t ActionCount = 4;
 
 char const* KindName(Kind kind);
 char const* ActionName(Action action);
@@ -134,6 +137,32 @@ struct OpcodeFloodSettings
     Action action{Action::Log};
 };
 
+struct NoClipSettings
+{
+    bool enabled{true};
+    float minSegmentDistance{0.5f};
+    float maxSegmentDistance{35.0f};
+    std::uint32_t maxSegmentMs{2000};
+    float rayZOffset{1.0f};
+    float modifyDistance{-0.5f};
+    float minRemainingDistance{1.0f};
+    std::uint32_t rollbackCooldownMs{1500};
+    Action action{Action::Rollback};
+};
+
+struct DoorClipSettings
+{
+    bool enabled{true};
+    float halfWidthYards{2.0f};
+    float belowDoorYards{1.0f};
+    float aboveDoorYards{4.5f};
+    std::uint32_t openGraceMs{8000};
+    float minSegmentDistance{0.25f};
+    float maxSegmentDistance{35.0f};
+    std::uint32_t rollbackCooldownMs{1500};
+    Action action{Action::Rollback};
+};
+
 struct Settings
 {
     bool enable{true};
@@ -158,6 +187,8 @@ struct Settings
     SpellNoCostSettings spellNoCost;
     MovementAckSettings movementAck;
     OpcodeFloodSettings opcodeFlood;
+    NoClipSettings noClip;
+    DoorClipSettings doorClip;
 };
 
 void LoadSettings(Settings& settings);

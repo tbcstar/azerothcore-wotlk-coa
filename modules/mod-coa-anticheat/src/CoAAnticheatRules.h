@@ -63,6 +63,9 @@ inline bool ExceedsRate(std::uint32_t count, std::uint32_t windowMs, std::uint32
 struct DoorCross
 {
     bool crossed{false};
+    bool startsInside{false};
+    double fromSide{0.0};
+    double toSide{0.0};
     double lateral{0.0};
     double crossZ{0.0};
     double directDistance{0.0};
@@ -70,7 +73,7 @@ struct DoorCross
 
 inline DoorCross CheckDoorCross(float fromX, float fromY, float fromZ, float toX, float toY, float toZ,
                                 float doorX, float doorY, float doorZ, float doorOrientation, float halfWidth,
-                                float belowDoor, float aboveDoor)
+                                float belowDoor, float aboveDoor, float insidePlane)
 {
     DoorCross result;
     result.directDistance = Distance3D(fromX, fromY, fromZ, toX, toY, toZ);
@@ -83,23 +86,47 @@ inline DoorCross CheckDoorCross(float fromX, float fromY, float fromZ, float toX
                             (static_cast<double>(fromY) - doorY) * normalY;
     double const toSide = (static_cast<double>(toX) - doorX) * normalX +
                           (static_cast<double>(toY) - doorY) * normalY;
+    result.fromSide = fromSide;
+    result.toSide = toSide;
 
-    if (fromSide == 0.0 || toSide == 0.0 || (fromSide > 0.0) == (toSide > 0.0))
+    double const fromLateral = (static_cast<double>(fromX) - doorX) * widthX +
+                               (static_cast<double>(fromY) - doorY) * widthY;
+    double const safeHalfWidth = std::max(halfWidth, 0.0f);
+    double const zMin = static_cast<double>(doorZ) - std::max(belowDoor, 0.0f);
+    double const zMax = static_cast<double>(doorZ) + std::max(aboveDoor, 0.0f);
+
+    // A door that closes (or is scripted shut) while a player stands in the doorway leaves them inside it.
+    // Walking out of a doorway the player already occupied is not a traversal cheat, so the caller can skip it.
+    double const safeInsidePlane = std::max(insidePlane, 0.0f);
+    result.startsInside = std::fabs(fromSide) > 0.05 && std::fabs(fromSide) <= safeInsidePlane &&
+                          std::fabs(fromLateral) <= safeHalfWidth && fromZ >= zMin && fromZ <= zMax;
+
+    double t = 0.0;
+    if (fromSide == 0.0 && toSide == 0.0)
         return result;
 
-    double const t = fromSide / (fromSide - toSide);
-    if (t <= 0.0 || t >= 1.0)
-        return result;
+    if (fromSide == 0.0)
+        t = 0.0;
+    else if (toSide == 0.0)
+        t = 1.0;
+    else
+    {
+        if ((fromSide > 0.0) == (toSide > 0.0))
+            return result;
+
+        t = fromSide / (fromSide - toSide);
+        if (t <= 0.0 || t >= 1.0)
+            return result;
+    }
 
     double const crossX = static_cast<double>(fromX) + (static_cast<double>(toX) - fromX) * t;
     double const crossY = static_cast<double>(fromY) + (static_cast<double>(toY) - fromY) * t;
     result.crossZ = static_cast<double>(fromZ) + (static_cast<double>(toZ) - fromZ) * t;
     result.lateral = (crossX - doorX) * widthX + (crossY - doorY) * widthY;
 
-    if (std::fabs(result.lateral) > std::max(halfWidth, 0.0f))
+    if (std::fabs(result.lateral) > safeHalfWidth)
         return result;
-    if (result.crossZ < static_cast<double>(doorZ) - std::max(belowDoor, 0.0f) ||
-        result.crossZ > static_cast<double>(doorZ) + std::max(aboveDoor, 0.0f))
+    if (result.crossZ < zMin || result.crossZ > zMax)
         return result;
 
     result.crossed = true;

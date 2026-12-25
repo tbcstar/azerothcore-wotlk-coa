@@ -36,6 +36,12 @@ constexpr std::size_t AnticheatBotCacheLimit = 8192;
 constexpr std::size_t AnticheatAccountBucketLimit = 8192;
 constexpr std::size_t AnticheatDetailLimit = 255;
 constexpr std::uint32_t AnticheatPowerCostWindowMs = 1500;
+// Segments longer than this are treated as teleports/lag gaps by both clip detectors.
+constexpr std::uint32_t AnticheatFallbackClipSegmentMs = 2000;
+// How far inside a doorway a segment may start before it counts as leaving a door that closed on the player.
+constexpr float AnticheatDoorInsidePlaneYards = 0.75f;
+// Vertical slack around the door box used when skipping clip checks next to a door object.
+constexpr float AnticheatDoorVerticalSlackYards = 1.5f;
 
 std::string ToAsciiLower(std::string value)
 {
@@ -439,7 +445,10 @@ bool Manager::DetectDoorClip(Player* player, PlayerState& state, float fromX, fl
 {
     float const distance = Rules::Distance3D(fromX, fromY, fromZ, toX, toY, toZ);
     DoorClipSettings const& cfg = _settings.doorClip;
-    GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR, distance + cfg.halfWidthYards + 1.0f);
+    // The nearest-door search is a 3D distance: a doorway whose base sits above or below the segment must stay in
+    // range, otherwise a door crossed at head height is invisible to the check.
+    float const searchRange = distance + cfg.halfWidthYards + cfg.belowDoorYards + cfg.aboveDoorYards + 1.0f;
+    GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR, searchRange);
     if (!door || !door->IsInWorld() || door->GetMap() != player->GetMap() ||
         (door->GetPhaseMask() & player->GetPhaseMask()) == 0)
         return false;
@@ -450,8 +459,9 @@ bool Manager::DetectDoorClip(Player* player, PlayerState& state, float fromX, fl
     Rules::DoorCross const cross = Rules::CheckDoorCross(fromX, fromY, fromZ, toX, toY, toZ, door->GetPositionX(),
                                                          door->GetPositionY(), door->GetPositionZ(),
                                                          door->GetOrientation(), cfg.halfWidthYards,
-                                                         cfg.belowDoorYards, cfg.aboveDoorYards);
-    if (!cross.crossed)
+                                                         cfg.belowDoorYards, cfg.aboveDoorYards,
+                                                         AnticheatDoorInsidePlaneYards);
+    if (!cross.crossed || cross.startsInside)
         return false;
 
     std::uint64_t const guid = door->GetGUID().GetRawValue();
@@ -582,7 +592,9 @@ bool Manager::DetectClipping(Player* player, PlayerState& state, Map* map, Movem
 
     // A long gap or a teleport-like jump (Blink, Shadowstep, server relocation) is not a continuous walk;
     // let the teleport/speed detectors own it instead of rolling back a legitimate spell teleport.
-    if (dt > noClipCfg.maxSegmentMs)
+    std::uint32_t const maxClipSegmentMs =
+        noClipCfg.enabled ? noClipCfg.maxSegmentMs : AnticheatFallbackClipSegmentMs;
+    if (dt > maxClipSegmentMs)
     {
         RememberSafePosition(state, x, y, z, movementInfo.pos.GetOrientation());
         return false;
@@ -619,8 +631,9 @@ bool Manager::DetectClipping(Player* player, PlayerState& state, Map* map, Movem
         bool nearDoor = false;
         if (doorCfg.enabled)
         {
-            GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR,
-                                                                   distance + doorCfg.halfWidthYards + 1.0f);
+            float const doorSearchRange =
+                distance + doorCfg.halfWidthYards + doorCfg.belowDoorYards + doorCfg.aboveDoorYards + 1.0f;
+            GameObject* door = player->FindNearestGameObjectOfType(GAMEOBJECT_TYPE_DOOR, doorSearchRange);
             if (door && door->IsInWorld() && door->GetMap() == player->GetMap() &&
                 (door->GetPhaseMask() & player->GetPhaseMask()) != 0)
             {
@@ -634,8 +647,16 @@ bool Manager::DetectClipping(Player* player, PlayerState& state, Map* map, Movem
                                                0.0f, 1.0f);
                     float const closestX = fromX + dx * t;
                     float const closestY = fromY + dy * t;
-                    if (Rules::HorizontalDistance(closestX, closestY, door->GetPositionX(),
-                                                  door->GetPositionY()) <= doorCfg.halfWidthYards + 0.5f)
+                    float const closestZ = fromZ + (z - fromZ) * t;
+                    bool const withinDoorWidth =
+                        Rules::HorizontalDistance(closestX, closestY, door->GetPositionX(),
+                                                  door->GetPositionY()) <= doorCfg.halfWidthYards + 0.5f;
+                    bool const withinDoorHeight =
+                        closestZ >= door->GetPositionZ() - doorCfg.belowDoorYards -
+                                          AnticheatDoorVerticalSlackYards &&
+                        closestZ <= door->GetPositionZ() + doorCfg.aboveDoorYards +
+                                          AnticheatDoorVerticalSlackYards;
+                    if (withinDoorWidth && withinDoorHeight)
                         nearDoor = true;
                 }
             }

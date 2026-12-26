@@ -113,10 +113,12 @@ struct boss_the_beast : public BossAI
 
     void EnterEvadeMode(EvadeReason why = EVADE_REASON_OTHER) override
     {
+        // The Beast only re-enters its patrol path from Reset() once it has reached the
+        // room; a boundary evade clears that flag before BossAI::EnterEvadeMode runs
+        // MoveTargetedHome(), which would otherwise start the waypoints again.
         if (why == EVADE_REASON_BOUNDARY)
         {
             _beastReached = false;
-            me->GetMotionMaster()->MoveIdle();
         }
         BossAI::EnterEvadeMode(why);
     }

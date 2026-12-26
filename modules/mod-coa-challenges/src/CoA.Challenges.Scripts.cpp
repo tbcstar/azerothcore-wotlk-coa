@@ -1151,9 +1151,14 @@ namespace CoAChallenges
     // Only the server mails a character to itself (the client cannot): the welcome
     // Elite Warchest, the part of its contents that did not fit in the bags, and
     // Customer Support mail sent with .send items from the console.
-    // More senders are exempt: creatures and gameobjects (quest and level reward mail,
-    // items the Postmaster returns to the character), the Recruit-A-Friend reward mail,
-    // the Item Recovery and Worldforged refund mail (the character's own items, which
+    // Every mail a creature or a gameobject sends is exempt (MAIL_CREATURE /
+    // MAIL_GAMEOBJECT), whatever its sender or subject: quest and level reward mail,
+    // the items the Postmaster returns to the character, the fishing event's rune mail,
+    // the Winter Veil Greench gift. MailSender(uint32) builds all of these as
+    // MAIL_CREATURE, so a new event mail is exempt as soon as it is written instead of
+    // failing the check until someone lists it here.
+    // The player-sent senders are exempt by shape: the Recruit-A-Friend reward mail, the
+    // Item Recovery and Worldforged refund mail (the character's own items, which
     // Ascension delivered straight to the bags), and Customer Support mail from a game
     // master's character. Only a game master's mail carries GM stationery with a
     // character as sender: MailSender(Player*) sets it from IsGameMaster and the client

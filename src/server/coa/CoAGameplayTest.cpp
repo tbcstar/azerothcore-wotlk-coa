@@ -6087,7 +6087,13 @@ private:
                 std::vector<LootItem> const& dropped = questLoot ? loot.quest_items : loot.items;
                 hits += std::any_of(dropped.begin(), dropped.end(), [wanted, questLoot, player](LootItem const& item)
                 {
-                    return item.itemid == wanted && (!questLoot || item.AllowedForPlayer(player, ObjectGuid::Empty));
+                    if (item.itemid != wanted)
+                        return false;
+                    if (!questLoot)
+                        return true;
+                    if (player->HasQuestForItem(item.itemid))
+                        return true;
+                    return !item.needs_quest && item.AllowedForPlayer(player, ObjectGuid::Empty);
                 });
             }
             return 100.0 * hits / rolls;

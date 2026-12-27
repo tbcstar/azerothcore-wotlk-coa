@@ -3108,13 +3108,14 @@ public:
                     }
             };
             DungeonTuning::DifficultyOverrides overrides;
-            DungeonSpellDamage::TrashCaps caps;
-            parseTier(*difficulty, "heroic", overrides.heroic, caps.heroic);
-            parseTier(*difficulty, "mythic", overrides.mythic, caps.mythic);
+            DungeonSpellDamage::SettingOverrides spellDamage;
+            parseTier(*difficulty, "heroic", overrides.heroic, spellDamage.heroicTrashCap);
+            parseTier(*difficulty, "mythic", overrides.mythic, spellDamage.mythicTrashCap);
             overrides.applyToMythicPlus = difficulty->get<bool>("mythic.apply_to_mythic_plus", true);
             _dungeonDifficulty.emplace(overrides);
-            if (caps.heroic || caps.mythic)
-                _dungeonTrashCaps.emplace(caps);
+            if (auto scaling = difficulty->get_optional<bool>("mythic.boss_spell_health_scaling"))
+                spellDamage.bossSpellHealthScaling = *scaling;
+            _dungeonSpellDamage.emplace(spellDamage);
         }
         if (_scenario.get<bool>("ptr_character_copy", false))
         {
@@ -5476,6 +5477,11 @@ private:
         if (metric == "aura_seen_icons" || metric == "aura_seen_count" || metric == "aura_seen_group_icons")
         {
             Actor const& viewer = _actors.at(step.get<std::string>("target"));
+            if (step.get<bool>("pet", false))
+            {
+                unit = unit->IsPlayer() ? unit->ToPlayer()->GetPet() : nullptr;
+                Require(unit != nullptr, "Seen icons of a pet need a player with a current pet");
+            }
             uint64 const carrier = unit->GetGUID().GetRawValue();
             uint32 icons = 0;
             uint32 count = 0;
@@ -9829,6 +9835,13 @@ private:
             _pingConfig->SetEnabled(step.get<bool>("enabled"));
             return;
         }
+        if (action == "boss_spell_health_scaling")
+        {
+            Require(_dungeonSpellDamage.has_value(),
+                "boss_spell_health_scaling needs a scenario-level dungeon_difficulty");
+            _dungeonSpellDamage->SetBossSpellHealthScaling(step.get<bool>("enabled"));
+            return;
+        }
         if (action == "placement_audit")
         {
             RunPlacementAudit(step, record);
@@ -11724,7 +11737,7 @@ private:
     QueryCallbackProcessor _queries;
     std::optional<CreatureScaling::TestOverride> _creatureScaling;
     std::optional<DungeonTuning::TestOverride> _dungeonDifficulty;
-    std::optional<DungeonSpellDamage::TestOverride> _dungeonTrashCaps;
+    std::optional<DungeonSpellDamage::TestOverride> _dungeonSpellDamage;
     std::optional<PtrCharacterCopy::TestOverride> _ptrCharacterCopy;
     std::optional<AscensionVanityOwnership::TestOverride> _vanityOwnership;
     std::optional<TwoSideConfig> _twoSide;

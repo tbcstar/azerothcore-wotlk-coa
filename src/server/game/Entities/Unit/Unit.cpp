@@ -22,6 +22,7 @@
 #include "AreaDefines.h"
 #include "ArenaSpectator.h"
 #include "AscensionBattlegroundCombat.h"
+#include "AscensionMergedAuraIcons.h"
 #include "AscensionResilientConstitution.h"
 #include "AscensionSmartHeal.h"
 #include "AscensionTankStances.h"
@@ -4931,6 +4932,7 @@ void Unit::_UpdateSpells(uint32 time)
             ++i;
     }
 
+    Ascension::MergedAuraIcons::UpdateCappedRaidIcons(*this);
     for (VisibleAuraMap::iterator itr = m_visibleAuras.begin(); itr != m_visibleAuras.end(); ++itr)
         if (itr->second->IsNeedClientUpdate())
             itr->second->ClientUpdate();

@@ -493,3 +493,10 @@ mysql -u<admin> -p acore_test_world -e "SELECT COUNT(*) AS bindings FROM spell_s
 - 语言/武器熟练：作者 dump 的 `playercreateinfo_skills` 行按 `raceMask` 别名给出（9→256、19→262144、
   13→4096、14→8192、9/19 共用 262400），stage 2 原样搬入；作者没有的族（20/29/48/49/55/59/62/63）按 base
   表同构派生。66/67/68 的别名位与人类/矮人/暗夜精灵冲突，**不写 mask 行**，只能走 `CoaRacialSync` 兜底。
+
+## 2026-12-27：v2.0.8 新种族 P9 撤回（用户决定不移植）
+
+- 用户决定：不再移植 v2.0.8 的 5 个新种族——无面者 87、真菌人 93、龙人 98/100、虚灵 109（"Ethereal 和 虚灵" 同指 109）。
+- 撤回内容：`patch-ZZZZZ.mpq` 恢复为 P9 之前版本（787,141,054 B，sha256 85C8DDB5…，11,705 成员，不再含 v2.0.8 的 7 张合并 DBC、345 个种族资源与 230 个装备外观模型）；253 `acore_test_world` 删掉这 5 族的 playercreateinfo/action/item、player_race_stats、ascension_custom_class_race 行以及 21 条 spell_dbc、4 条 spell_script_names；253 worldserver 二进制恢复到 P9 前（md5 9fc8c6f1…，2026-12-23 版），源码与 `CoaCustomRacials.h` 回到 P9 前，删掉 `drakonid_racials.cpp`/`EsteriaRaceIds.h`；本地仓库 P9 改动已回退（stash `p9-new-races-rollback-20261227`），`p9_races.sql`/`p9_racial.sql` 移到 `.tmp-race208/removed_p9_sql/`。
+- 回滚前存档：`/home/wow/backup/p9-rollback-20261227/*.sql`（被删的库行）、`.tmp-race208/work/patch-ZZZZZ.p9b-work.mpq`（被撤下的客户端包）。
+- 同轮并入的通用文件（x64\ 的 4 个 Esteria*.bin 与 EsteriaQiraji/Saberon.bin、Data\Retail\Assets\EquipmentFitting 的 23 个文件）没有从 5 族专用内容里拆出，属于 v2.0.8 通用资源，保留。

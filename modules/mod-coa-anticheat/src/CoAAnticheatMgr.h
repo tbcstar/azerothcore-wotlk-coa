@@ -5,6 +5,7 @@
 #include "ObjectGuid.h"
 
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -147,6 +148,9 @@ private:
     Settings _settings;
     bool _loaded{false};
     std::uint32_t _lastCleanupMs{0};
+    // Script hooks reach this singleton from the map update threads and from the world thread at
+    // the same time; every container below is guarded by this lock.
+    std::recursive_mutex _mutex;
     std::unordered_map<ObjectGuid::LowType, PlayerState> _states;
     mutable std::unordered_map<std::uint32_t, bool> _botAccounts;
     std::unordered_map<std::uint32_t, RateBucket> _accountBuckets;

@@ -86,6 +86,7 @@ Manager& Manager::Instance()
 
 void Manager::LoadConfig()
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     _settings = Settings{};
     LoadSettings(_settings);
     _doorStates.clear();
@@ -156,6 +157,7 @@ void Manager::OnGameObjectStateChanged(GameObject* go, std::uint32_t state)
     if (!go || go->GetGoType() != GAMEOBJECT_TYPE_DOOR)
         return;
 
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     std::uint32_t const now = getMSTime();
     if (_doorStates.size() > 200000)
         _doorStates.clear();
@@ -185,6 +187,7 @@ void Manager::RememberSafePosition(PlayerState& state, float x, float y, float z
 
 void Manager::OnPlayerLogin(Player* player)
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     if (!player || !_settings.enable)
         return;
 
@@ -200,11 +203,13 @@ void Manager::OnPlayerLogout(Player* player)
     if (!player)
         return;
 
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     _states.erase(player->GetGUID().GetCounter());
 }
 
 void Manager::OnPlayerUpdate(Player* player, std::uint32_t /*diff*/)
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     if (!_settings.enable || !player || !player->IsInWorld())
         return;
 
@@ -258,6 +263,7 @@ void Manager::OnPlayerUpdate(Player* player, std::uint32_t /*diff*/)
 
 void Manager::OnPlayerSpellCast(Player* player, Spell* spell)
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     if (!_settings.enable || !player || !spell)
         return;
 
@@ -295,6 +301,7 @@ void Manager::OnPlayerSpellCast(Player* player, Spell* spell)
 
 void Manager::OnPacketReceived(WorldSession* session, WorldPacket const& packet)
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     if (!_settings.enable || !_settings.opcodeFlood.enabled || !session)
         return;
 
@@ -332,11 +339,13 @@ void Manager::SetServerCanFly(Player* player, bool apply)
     if (!player)
         return;
 
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     StateFor(player).serverCanFly = apply;
 }
 
 void Manager::OnPlayerMove(Player* player, MovementInfo const& movementInfo, std::uint32_t opcode)
 {
+    std::lock_guard<std::recursive_mutex> guard(_mutex);
     if (!_settings.enable || !player || !player->IsInWorld() || !player->IsAlive())
         return;
 

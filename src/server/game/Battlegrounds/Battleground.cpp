@@ -1091,8 +1091,11 @@ void Battleground::RemovePlayerAtLeave(Player* player)
 
     RemovePlayerFromResurrectQueue(player);
 
-    // resurrect on exit
-    if (!player->IsAlive())
+    // Resurrect on exit, but only while the player is still in the world. A logging-out
+    // character was already cleaned up before the map removal (WorldSession::LogoutPlayer
+    // runs CleanupsBeforeDelete first), and resurrecting it would update the zone and add
+    // area auras to a cleaned unit, tripping Unit::_AddAura's cleanup assertion.
+    if (!player->IsAlive() && player->IsInWorld())
     {
         player->ResurrectPlayer(1.0f);
         player->SpawnCorpseBones();

@@ -73,21 +73,25 @@ else
     git bundle create "$TMP/main.bundle" "$LOCAL_BRANCH" --not "$REMOTE_HEAD" >/dev/null
     log "bundle $(du -h "$TMP/main.bundle" | cut -f1)"
     cp_to "$TMP/main.bundle" "/tmp/sync253-main-$UTS.bundle"
-    cat > "$TMP/apply.sh" <<APPLY
+    # Quoted heredoc: every $ in this script is expanded on the box, not here.
+    # The values travel through the environment so nothing has to be pasted in.
+    cat > "$TMP/apply.sh" <<'APPLY'
 #!/bin/bash
 set -euo pipefail
-cd "$REMOTE_SRC"
-B="$REMOTE_BACKUPS"
+cd "$SYNC_SRC"
+B="$SYNC_BACKUPS"
+UTS="$SYNC_UTS"
+BRANCH="$SYNC_BRANCH"
 mkdir -p "$B"
 git status --porcelain > "$B/pre-sync-status-$UTS.txt"
 git diff --output="$B/pre-sync-local-$UTS.patch"
-git status --porcelain | awk '{print \$2}' | grep -v '^\$' > /tmp/pre-sync-files.txt || true
+git status --porcelain | awk '{print $2}' | grep -v '^$' > /tmp/pre-sync-files.txt || true
 tar -czf "$B/pre-sync-local-files-$UTS.tar.gz" -T /tmp/pre-sync-files.txt 2>/dev/null || true
 tar -czf "$B/pre-sync-data-sql-$UTS.tar.gz" data/sql 2>/dev/null || true
 if [ -s /tmp/pre-sync-files.txt ]; then
     git stash push -u -m "pre-sync local mods $UTS" || true
 fi
-git fetch "/tmp/sync253-main-$UTS.bundle" "$LOCAL_BRANCH"
+git fetch "/tmp/sync253-main-$UTS.bundle" "$BRANCH"
 git checkout -f -B main FETCH_HEAD
 if grep -q "!/data/sql/" .git/info/sparse-checkout 2>/dev/null; then
     git archive HEAD data/sql | tar -x -C .
@@ -97,7 +101,7 @@ echo "HEAD=$(git rev-parse HEAD)"
 git status --porcelain | head -5
 APPLY
     cp_to "$TMP/apply.sh" "/tmp/sync253-apply-$UTS.sh"
-    remote "bash /tmp/sync253-apply-$UTS.sh"
+    remote "env SYNC_SRC='$REMOTE_SRC' SYNC_BACKUPS='$REMOTE_BACKUPS' SYNC_UTS='$UTS' SYNC_BRANCH='$LOCAL_BRANCH' bash /tmp/sync253-apply-$UTS.sh"
 fi
 
 REMOTE_AFTER=$(remote "git -C '$REMOTE_SRC' rev-parse HEAD")
@@ -114,14 +118,14 @@ for dir in modules/*/; do
     log "module $name $(du -h "$TMP/$name.tar.gz" | cut -f1)"
 done
 if [ -n "$MODULE_NAMES" ]; then
-    cat > "$TMP/modules.sh" <<MODULES
+    cat > "$TMP/modules.sh" <<'MODULES'
 #!/bin/bash
 set -euo pipefail
-cd "$REMOTE_SRC/modules"
-B="$REMOTE_BACKUPS/old-modules-$UTS"
+cd "$SYNC_SRC/modules"
+B="$SYNC_BACKUPS/old-modules-$SYNC_UTS"
 mkdir -p "$B"
-for name in $MODULE_NAMES; do
-    tar="/tmp/sync253-$name-$UTS.tar.gz"
+for name in $SYNC_MODULES; do
+    tar="/tmp/sync253-$name-$SYNC_UTS.tar.gz"
     [ -f "$tar" ] || continue
     if [ -d "$name" ]; then mv "$name" "$B/$name"; fi
     mkdir "$name"
@@ -130,7 +134,7 @@ for name in $MODULE_NAMES; do
 done
 MODULES
     cp_to "$TMP/modules.sh" "/tmp/sync253-modules-$UTS.sh"
-    remote "bash /tmp/sync253-modules-$UTS.sh"
+    remote "env SYNC_SRC='$REMOTE_SRC' SYNC_BACKUPS='$REMOTE_BACKUPS' SYNC_UTS='$UTS' SYNC_MODULES='$MODULE_NAMES' bash /tmp/sync253-modules-$UTS.sh"
 fi
 
 log "sources synced to ${LOCAL_HEAD:0:10}"

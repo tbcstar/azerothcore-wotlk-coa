@@ -18,6 +18,7 @@
 #include "TargetedMovementGenerator.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "Log.h"
 #include "MoveSplineInit.h"
 #include "Pet.h"
 #include "Player.h"
@@ -30,6 +31,18 @@ static bool IsMutualChase(Unit* owner, Unit* target)
         return false;
 
     return target->GetVictim() == owner;
+}
+
+// A creature that can already strike its victim is in reach whatever the path said. Without this the mark of a
+// failed path stayed on a target standing in melee range: the creature evaded every hit and healed to full while it
+// kept striking. UNIT_STATE_MELEE_ATTACKING is not asked, a fear or a confusion clears it for good while the creature
+// can still strike.
+static bool StrikesTarget(Creature const* owner, Unit const* target)
+{
+    return !owner->IsPet() && !owner->IsControlledByPlayer()
+        && owner->GetVictim() == target && owner->IsWithinMeleeRange(target)
+        && target->isInAccessiblePlaceFor(owner)
+        && owner->IsWithinLOSInMap(target);
 }
 
 inline float GetChaseRange(Unit const* owner, Unit const* target)
@@ -161,7 +174,11 @@ bool ChaseMovementGenerator<T>::DispatchSplineToPosition(T* owner, float x, floa
     {
         if (cOwner)
         {
-            cOwner->SetCannotReachTarget(GetTarget()->GetGUID());
+            if (!StrikesTarget(cOwner, GetTarget()))
+                cOwner->SetCannotReachTarget(GetTarget()->GetGUID());
+            else
+                LOG_DEBUG("entities.unit", "Creature {} found no path but strikes its target {}: not marked as out of reach",
+                    cOwner->GetEntry(), GetTarget()->GetGUID().ToString());
 
             if (cOwner->IsPet() || cOwner->IsControlledByPlayer())
                 cOwner->AttackStop();
@@ -313,6 +330,11 @@ bool ChaseMovementGenerator<T>::DoUpdate(T* owner, uint32 time_diff)
     {
         if (owner->movespline->Finalized() && cOwner->IsWithinMeleeRange(target))
         { // Mobs should chase you infinitely if you stop and wait every few seconds.
+            // A target in reach is struck whatever the path said; a stale mark would make the creature evade
+            // every hit and heal to full while it keeps swinging.
+            if (cOwner->GetCannotReachTarget() == target->GetGUID() && StrikesTarget(cOwner, target))
+                cOwner->SetCannotReachTarget();
+
             i_leashExtensionTimer.Update(time_diff);
             if (i_leashExtensionTimer.Passed())
             {

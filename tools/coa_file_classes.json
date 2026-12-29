@@ -393,6 +393,7 @@
     "src/server/coa/CoADungeonBossSpells.cpp",
     "src/server/coa/CoADungeonCompletion.cpp",
     "src/server/coa/CoADungeonCompletion.h",
+    "src/server/coa/CoADungeonCompletionRules.h",
     "src/server/coa/CoADungeonLoot.cpp",
     "src/server/coa/CoADungeonNormal.cpp",
     "src/server/coa/CoADungeonNormal.h",

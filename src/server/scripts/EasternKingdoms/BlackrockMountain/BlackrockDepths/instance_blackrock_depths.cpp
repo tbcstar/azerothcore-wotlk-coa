@@ -18,6 +18,7 @@
 #include "GameTime.h"
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
+#include "ObjectMgr.h"
 #include "Player.h"
 #include "blackrock_depths.h"
 
@@ -105,6 +106,11 @@ struct instance_blackrock_depths : public InstanceScript
     uint32 encounter[MAX_ENCOUNTER];
     std::string str_data;
 
+    // Mythic only: the two Ring of Law bosses share an encounter number, so their own deaths are carried here
+    bool gerstahnDead = false;
+    bool roccorDead = false;
+    bool ringDeathsKnown = false;
+
     ObjectGuid EmperorGUID;
     ObjectGuid PhalanxGUID;
     ObjectGuid MagmusGUID;
@@ -163,7 +169,46 @@ struct instance_blackrock_depths : public InstanceScript
     void OnPlayerEnter(Player* /* player */) override
     {
         ReplaceMoiraIfSaved(); // In case a player joins the party during the run
+        SeedRingDeaths();
      //   SetData(TYPE_RING_OF_LAW, DONE);
+    }
+
+    // A save written before these deaths were carried on their own (or a fresh one) takes them once from the
+    // completed-encounter mask, then the save itself decides from then on.
+    void SeedRingDeaths()
+    {
+        if (ringDeathsKnown || instance->GetDifficulty() != DUNGEON_DIFFICULTY_EPIC)
+            return;
+
+        gerstahnDead = gerstahnDead || IsEncounterInMask(NPC_HIGH_INTERROGATOR_GERSTAHN);
+        roccorDead = roccorDead || IsEncounterInMask(NPC_LORD_ROCCOR);
+        ringDeathsKnown = true;
+        SaveInstanceData();
+    }
+
+    bool IsEncounterInMask(uint32 creditEntry) const
+    {
+        if (DungeonEncounterList const* encounters = sObjectMgr->GetDungeonEncounterList(instance->GetId(), instance->GetDifficulty()))
+            for (DungeonEncounter const* encounter : *encounters)
+                if (encounter->creditType == ENCOUNTER_CREDIT_KILL_CREATURE && encounter->creditEntry == creditEntry)
+                    return GetCompletedEncounterMask() & (1u << encounter->dbcEntry->encounterIndex);
+        return false;
+    }
+
+    void SaveInstanceData()
+    {
+        OUT_SAVE_INST_DATA;
+
+        std::ostringstream saveStream;
+        saveStream << encounter[0] << ' ' << encounter[1] << ' ' << encounter[2] << ' '
+                   << encounter[3] << ' ' << encounter[4] << ' ' << encounter[5] << ' ' << GhostKillCount;
+        if (ringDeathsKnown)
+            saveStream << ' ' << uint32(gerstahnDead) << ' ' << uint32(roccorDead);
+
+        str_data = saveStream.str();
+
+        SaveToDB();
+        OUT_SAVE_INST_DATA_COMPLETE;
     }
 
     void ReplaceMoiraIfSaved()
@@ -394,6 +439,15 @@ struct instance_blackrock_depths : public InstanceScript
             case NPC_MAGMUS:
                 SetData(TYPE_IRON_HALL, DONE);
                 break;
+            case NPC_HIGH_INTERROGATOR_GERSTAHN:
+            case NPC_LORD_ROCCOR:
+                if (instance->GetDifficulty() == DUNGEON_DIFFICULTY_EPIC)
+                {
+                    (unit->GetEntry() == NPC_LORD_ROCCOR ? roccorDead : gerstahnDead) = true;
+                    ringDeathsKnown = true;
+                    SaveInstanceData();
+                }
+                break;
             case NPC_SHADOWFORGE_SENATOR:
                 deadSenators = 1; //hacky, but we cannot count the unit that just died through its state because OnUnitDeath() is called before the state is set.
                 for (auto const& senatorGUID: EmperorSenatorsVector)
@@ -588,18 +642,7 @@ struct instance_blackrock_depths : public InstanceScript
         }
 
         if (data == DONE || GhostKillCount >= 7)
-        {
-            OUT_SAVE_INST_DATA;
-
-            std::ostringstream saveStream;
-            saveStream << encounter[0] << ' ' << encounter[1] << ' ' << encounter[2] << ' '
-                       << encounter[3] << ' ' << encounter[4] << ' ' << encounter[5] << ' ' << GhostKillCount;
-
-            str_data = saveStream.str();
-
-            SaveToDB();
-            OUT_SAVE_INST_DATA_COMPLETE;
-        }
+            SaveInstanceData();
     }
 
     uint32 GetData(uint32 type) const override
@@ -627,6 +670,10 @@ struct instance_blackrock_depths : public InstanceScript
                 return arenaMobsToSpawn;
             case DATA_ARENA_BOSS:
                 return arenaBossToSpawn;
+            case DATA_GERSTAHN_DEAD:
+                return gerstahnDead;
+            case DATA_ROCCOR_DEAD:
+                return roccorDead;
         }
         return 0;
     }
@@ -696,6 +743,16 @@ struct instance_blackrock_depths : public InstanceScript
         std::istringstream loadStream(in);
         loadStream >> encounter[0] >> encounter[1] >> encounter[2] >> encounter[3]
                    >> encounter[4] >> encounter[5] >> GhostKillCount;
+
+        // Older saves stop here; they are seeded from the completed-encounter mask on player enter.
+        uint32 savedGerstahn = 0;
+        uint32 savedRoccor = 0;
+        if (loadStream >> savedGerstahn >> savedRoccor)
+        {
+            gerstahnDead = savedGerstahn != 0;
+            roccorDead = savedRoccor != 0;
+            ringDeathsKnown = true;
+        }
 
         for (uint8 i = 0; i < MAX_ENCOUNTER; ++i)
             if (encounter[i] == IN_PROGRESS)

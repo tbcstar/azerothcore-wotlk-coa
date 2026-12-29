@@ -256,6 +256,9 @@ namespace coa_zg
                 return false;
             if (owner->CastSpell(avatar, _drain, true) != SPELL_CAST_OK)
                 return false;
+            // A priest pulled away from its temple leaves the avatar with no player around it. The avatar
+            // must keep updating, or the drain never kills it and the priest keeps its -99% damage taken.
+            avatar->setActive(true);
             _draining = true;
             return true;
         }
@@ -271,6 +274,8 @@ namespace coa_zg
                 if (avatar->IsAlive())
                     return false;
             _draining = false;
+            if (Creature* avatar = Get(owner))
+                avatar->setActive(false);
             if (release)
                 owner->RemoveAurasDueToSpell(sSpellMgr->GetSpellIdForDifficulty(_drain, owner));
             return true;
@@ -290,7 +295,11 @@ namespace coa_zg
         void Release(Creature* owner)
         {
             if (_draining)
+            {
                 owner->RemoveAurasDueToSpell(sSpellMgr->GetSpellIdForDifficulty(_drain, owner));
+                if (Creature* avatar = Get(owner))
+                    avatar->setActive(false);
+            }
             _draining = false;
         }
 

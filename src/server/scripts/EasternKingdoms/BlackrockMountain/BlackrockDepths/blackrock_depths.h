@@ -82,7 +82,11 @@ enum DataTypes
     DATA_OKTHOR,
     DATA_TIME_RING_FAIL,
     DATA_ARENA_MOBS,
-    DATA_ARENA_BOSS
+    DATA_ARENA_BOSS,
+    // Mythic only: these two Ring of Law bosses share an encounter number with each other, so the
+    // completed-encounter mask cannot say which of them died and each carries its own flag.
+    DATA_GERSTAHN_DEAD,
+    DATA_ROCCOR_DEAD
 };
 
 enum Creatures

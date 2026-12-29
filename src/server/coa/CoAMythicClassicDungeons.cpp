@@ -1786,8 +1786,7 @@ namespace
             dummy->SetReactState(REACT_PASSIVE);
             dummy->SetUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
         }
-        boss->TextEmote("Targorr throws sand in " + target->GetName()
-            + "'s eyes and hurls a boulder where they stood! Dodge it!", target, true);
+        boss->TextEmote("塔格尔向 " + target->GetName() + " 的眼中扬沙，并朝其原先所在的位置掷出巨石！快躲开！", target, true);
         if (TempSummon* mark = Stalker(boss, state, dest, 5500))
             Apply(mark, mark, SpellBoulderMark, 5000);
         Begin(boss, state, SpellPocketSandBoulder, dummy, 5000, true, false,
@@ -1840,7 +1839,7 @@ namespace
         if (!state.thrice && hp <= 20.0f)
         {
             state.thrice = true;
-            boss->TextEmote("Targorr the Dread incites a riot!", nullptr, true);
+            boss->TextEmote("可怕的塔格尔煽动了一场暴乱！", nullptr, true);
             SendCastGo(boss, SpellIncite, nullptr, {});
             std::vector<Player*> players = PlayersNear(boss);
             for (uint8 i = 0; i < 3; ++i)
@@ -1905,7 +1904,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Kam Deepfury pulls the pin on a shrapnel grenade!", target, true);
+        boss->TextEmote("卡姆·深怒拔掉了破片手雷的拉环！", target, true);
         Begin(boss, state, SpellShrapnelBomb, target, 1000, false, false,
             [](Creature* boss, BossState& state, Unit* unit)
         {
@@ -1946,7 +1945,7 @@ namespace
         if (!target)
             return;
         Position const dest = target->GetPosition();
-        boss->TextEmote("Rhahk'Zor smashes the ground beneath " + target->GetName() + "!", target, true);
+        boss->TextEmote("拉克佐猛砸 " + target->GetName() + " 脚下的地面！", target, true);
         Begin(boss, state, SpellTunnelCollapse, target, 1000, true, false,
             [dest](Creature* boss, BossState& state, Unit*)
         {
@@ -2005,7 +2004,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Gilnid hurls molten metal at " + target->GetName() + "! Stay away from them!", target, true);
+        boss->TextEmote("斯尼德向 " + target->GetName() + " 泼洒熔融金属！请远离目标！", target, true);
         SendCastGo(boss, SpellMoltenSplash, target, { target });
         Mark(boss, target, SpellMoltenSplash, 8000);
         Dot dot;
@@ -2035,7 +2034,7 @@ namespace
         if (!state.twice && hp <= 50.0f)
         {
             state.twice = true;
-            boss->TextEmote("Gilnid stokes the furnace! Interrupt the heat wave!", nullptr, true);
+            boss->TextEmote("斯尼德正在给熔炉添火！打断热浪！", nullptr, true);
             Begin(boss, state, SpellHeatWave, nullptr, 3000, true, false, [](Creature* boss, BossState& state, Unit*)
             {
                 Channel(boss, state, SpellHeatWave, SpellHeatWave, nullptr, 10000, 2000, true,
@@ -2078,7 +2077,7 @@ namespace
             if (sorted.empty())
                 return;
             Player* target = sorted.front();
-            boss->TextEmote("Mr. Smite charges " + target->GetName() + " with his axes!", target, true);
+            boss->TextEmote("斯密特先生挥动双斧冲向 " + target->GetName() + "！", target, true);
             boss->GetMotionMaster()->MoveCharge(target->GetPositionX(), target->GetPositionY(), target->GetPositionZ());
             state.chaseTarget = target->GetGUID();
             state.chaseAt = Now() + uint32(boss->GetExactDist(target) / SPEED_CHARGE * 1000.0f) + 150;
@@ -2185,7 +2184,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Lady Anacondra engulfs " + target->GetName() + " in nightmare spores!", target, true);
+        boss->TextEmote("安娜科德拉女士用噩梦孢子吞没了 " + target->GetName() + "！", target, true);
         SendCastGo(boss, SpellNightmareSpores, target, { target });
         Apply(boss, target, SpellHiddenStun, 6000);
         AddDot(state, target, SpellNightmareSpores, 511, 6);
@@ -2231,7 +2230,7 @@ namespace
         if (!state.once && boss->GetHealthPct() <= 30.0f)
         {
             state.once = true;
-            boss->TextEmote("Kresh stomps the ground and sends out a tidal surge!", nullptr, true);
+            boss->TextEmote("克雷什猛踏地面，掀起了一道潮汐巨浪！", nullptr, true);
             Begin(boss, state, SpellTidalSurge, nullptr, 1000, true, false, [](Creature* boss, BossState&, Unit*)
             {
                 std::vector<Player*> players = PlayersNear(boss);
@@ -2303,8 +2302,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Lord Pythas charges " + target->GetName() + " with arcing lightning! Stay away from them!",
-            target, true);
+        boss->TextEmote("皮萨斯领主用弧光闪电冲击 " + target->GetName() + "！请远离目标！", target, true);
         SendCastGo(boss, SpellArcingLightning, target, { target });
         Mark(boss, target, SpellArcingLightning, 10000);
         state.marked = target->GetGUID();
@@ -2346,8 +2344,7 @@ namespace
         state.counter = 1;
         state.marked = target->GetGUID();
         state.first = Now() + 20000;
-        boss->TextEmote("Lord Serpentis calls the wrath of the sky upon " + target->GetName() + "! Interrupt him!",
-            target, true);
+        boss->TextEmote("塞瑟斯领主召来天穹之怒，劈向 " + target->GetName() + "！打断他！", target, true);
     }
 
     void UpdateVerdan(Creature* boss, BossState& state)
@@ -2360,7 +2357,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || IsTank(boss, target))
             return;
-        boss->TextEmote("Verdan the Everliving devours " + target->GetName() + "'s essence!", target, true);
+        boss->TextEmote("永生者沃尔丹吞噬了 " + target->GetName() + " 的精华！", target, true);
         Channel(boss, state, SpellDevourEssence, SpellDrainLife, target, 8000, 1000, false,
             [](Creature* boss, BossState&, Unit* unit)
         {
@@ -2544,8 +2541,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Aggem Thorncurse places the Hex of the Swine on " + target->GetName()
-            + "! Dispel it or keep your distance!", target, true);
+        boss->TextEmote("阿格姆·棘咒对 " + target->GetName() + " 施放了野猪妖术！驱散它，或者保持距离！", target, true);
         SendCastGo(boss, SpellHexOfTheSwine, target, { target });
         Swine(boss, state, target);
     }
@@ -2571,7 +2567,7 @@ namespace
         {
             state.once = true;
             state.step = 0;
-            boss->TextEmote("Death Speaker Jargba begins a wail of the damned!", nullptr, true);
+            boss->TextEmote("亡语者贾格巴开始发出受诅者的哀嚎！", nullptr, true);
             Channel(boss, state, SpellWailPulse, 0, nullptr, 3000, 1000, false,
                 [](Creature* boss, BossState& state, Unit*)
             {
@@ -2610,8 +2606,7 @@ namespace
         root->SetControlled(true, UNIT_STATE_ROOT);
         Minions[KeyOf(root)].aura = SpellGraspRoot;
         Minions[KeyOf(root)].castAt = Now() + 1000;
-        boss->TextEmote("Death Speaker Jargba binds " + target->GetName() + " in a grasp of decay! Destroy the thorns!",
-            target, true);
+        boss->TextEmote("亡语者贾格巴用腐朽之握束缚了 " + target->GetName() + "！摧毁荆棘！", target, true);
         SendCastGo(boss, SpellGraspRoot, target, { target });
         Mark(boss, target, SpellGraspRoot, 60000);
     }
@@ -2665,7 +2660,7 @@ namespace
             state.lunges.push_back(lunge);
         }
         if (index)
-            boss->TextEmote("Overlord Ramtusk rallies his spearhides!", nullptr, true);
+            boss->TextEmote("拉姆塔斯领主召集了他的矛鬃野猪人！", nullptr, true);
     }
 
     void RunLunges(Creature* boss, BossState& state)
@@ -2734,7 +2729,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || IsTank(boss, target))
             return;
-        boss->TextEmote("Overlord Ramtusk charges " + target->GetName() + "!", target, true);
+        boss->TextEmote("拉姆塔斯领主冲向 " + target->GetName() + "！", target, true);
         ChargeTo(boss, state, target);
     }
 
@@ -2773,7 +2768,7 @@ namespace
             boss->SetDisplayId(453);
             state.scale = boss->GetObjectScale();
             boss->SetObjectScale(2.5f);
-            boss->TextEmote("Earthcaller Halmgar becomes one with the earth!", nullptr, true);
+            boss->TextEmote("唤地者哈穆加与大地融为一体！", nullptr, true);
             return;
         }
         if (state.morphed)
@@ -2848,7 +2843,7 @@ namespace
             if (!boss->IsWithinMeleeRange(target))
                 return;
             EndFeast(boss, state);
-            boss->TextEmote("Agathelos catches " + target->GetName() + " and feasts!", target, true);
+            boss->TextEmote("阿加塞洛斯抓住了 " + target->GetName() + " 并开始大快朵颐！", target, true);
             Apply(boss, target, SpellHiddenStun, 3000);
             state.munched = 0;
             Channel(boss, state, SpellFeast, SpellFeast, target, 3000, 1000, false,
@@ -2873,7 +2868,7 @@ namespace
                 return;
             state.once = true;
             state.twice = false;
-            boss->TextEmote("Agathelos hungers for " + target->GetName() + "! Run!", target, true);
+            boss->TextEmote("阿加塞洛斯渴望 " + target->GetName() + " 的血肉！快跑！", target, true);
             state.marked = target->GetGUID();
             state.feastEnd = Now() + 5000;
             Fixate(boss, target);
@@ -2891,7 +2886,7 @@ namespace
         std::vector<Player*> sorted = ByDistanceDesc(boss);
         if (sorted.empty())
             return;
-        boss->TextEmote("Agathelos charges " + sorted.front()->GetName() + "!", sorted.front(), true);
+        boss->TextEmote("阿加塞洛斯冲向 " + sorted.front()->GetName() + "！", sorted.front(), true);
         ChargeTo(boss, state, sorted.front());
     }
 
@@ -2940,7 +2935,7 @@ namespace
 
     void ScreechingSwarm(Creature* boss, BossState& state)
     {
-        boss->TextEmote("The Blind Hunter lets out a deafening screech! Bats swarm the party!", nullptr, true);
+        boss->TextEmote("盲眼猎手发出了震耳欲聋的尖啸！蝙蝠群涌向队伍！", nullptr, true);
         Begin(boss, state, SpellScreechingSwarm, nullptr, 3000, true, false, [](Creature* boss, BossState& state, Unit*)
         {
             std::vector<Player*> players = PlayersNear(boss);
@@ -2992,8 +2987,7 @@ namespace
             state.scents.emplace_back(player->GetGUID(), player->GetPosition());
         }
         state.scentEnd = Now() + 12000;
-        boss->TextEmote("The Blind Hunter catches the scent of blood! Marked players leave a trail when they move!",
-            nullptr, true);
+        boss->TextEmote("盲眼猎手嗅到了血腥味！被标记的玩家移动时会留下痕迹！", nullptr, true);
     }
 
     void RunScent(Creature* boss, BossState& state)
@@ -3020,7 +3014,7 @@ namespace
                     state.pools.push_back(zone.pos);
             if (state.pools.empty())
                 return;
-            boss->TextEmote("The Blind Hunter leaps from trail to trail, devouring the blood!", nullptr, true);
+            boss->TextEmote("盲眼猎手沿着痕迹不断跃动，吞噬着鲜血！", nullptr, true);
             state.poolNext = Now();
             state.chaseAt = Now() + 600000;
             return;
@@ -3127,7 +3121,7 @@ namespace
             if (!shell)
             {
                 state.markEnd = 0;
-                boss->TextEmote("Ghamoo-ra's shell shatters! He is vulnerable!", nullptr, true);
+                boss->TextEmote("加摩拉的龟壳碎裂了！他现在很脆弱！", nullptr, true);
                 CastAura(boss, boss, SpellShatteredShell, 30000);
                 CastAura(boss, boss, SpellRedGlowTag, 30000);
             }
@@ -3139,7 +3133,7 @@ namespace
                 boss->RemoveAurasDueToSpell(SpellEmpoweredShell);
                 uint32 const damage = std::clamp<uint32>(left / 10, 1000, 4000);
                 std::vector<Player*> players = PlayersNear(boss);
-                boss->TextEmote("Ghamoo-ra's empowered shell bursts!", nullptr, true);
+                boss->TextEmote("加摩拉强化的龟壳爆裂了！", nullptr, true);
                 SendCastGo(boss, SpellShellBurst, nullptr, AsUnits(players));
                 for (Player* player : players)
                     SpreadOrHit(boss, player, SpellShellBurst, damage, SPELL_SCHOOL_MASK_NORMAL, true);
@@ -3164,7 +3158,7 @@ namespace
             if (AuraEffect* absorb = shell->GetEffect(EFFECT_0))
                 absorb->ChangeAmount(int32(float(absorb->GetAmount()) * GhamooraHealthFactor));
             state.markEnd = Now() + 10000;
-            boss->TextEmote("Ghamoo-ra retracts into his empowered shell!", nullptr, true);
+            boss->TextEmote("加摩拉缩进了强化的龟壳！", nullptr, true);
         }
     }
 
@@ -3226,8 +3220,7 @@ namespace
                 EndTether(boss, state);
             else if (Now() >= state.tetherGrace && a->GetExactDist(b) > 15.0f)
             {
-                boss->TextEmote("The frozen tether between " + a->GetName() + " and " + b->GetName() + " snaps!",
-                    nullptr, true);
+                boss->TextEmote("连接 " + a->GetName() + " 与 " + b->GetName() + " 的冰霜锁链断裂了！", nullptr, true);
                 EndTether(boss, state);
                 SendCastGo(boss, SpellTetherFreeze, a, { a, b });
                 for (Player* player : { a, b })
@@ -3251,8 +3244,7 @@ namespace
         std::vector<Player*> pair = ClosestPair(boss);
         if (pair.size() < 2)
             return;
-        boss->TextEmote("Lady Sarevess binds " + pair[0]->GetName() + " and " + pair[1]->GetName()
-            + " with a frozen tether! Stay close together!", nullptr, true);
+        boss->TextEmote("萨雷维斯女士用冰霜锁链连接了 " + pair[0]->GetName() + " 和 " + pair[1]->GetName() + "！请保持靠近！", nullptr, true);
         SendCastGo(boss, SpellFrozenTether, pair[0], AsUnits(pair));
         for (Player* player : pair)
             TetherMark(boss, player);
@@ -3293,13 +3285,13 @@ namespace
                 return;
             state.chaseAt = 0;
             boss->SetFacingTo(1.5825362f);
-            boss->TextEmote("Gelihast calls the tide!", nullptr, true);
+            boss->TextEmote("格里哈斯特召唤了潮汐！", nullptr, true);
             Begin(boss, state, SpellTidalMurlocSwarm, nullptr, 3000, true, false,
                 [](Creature* boss, BossState& state, Unit*)
             {
                 boss->SetReactState(REACT_AGGRESSIVE);
                 std::vector<Player*> players = PlayersNear(boss);
-                boss->TextEmote("Tidal Murlocs swarm from the water!", nullptr, true);
+                boss->TextEmote("潮汐鱼人从水中蜂拥而出！", nullptr, true);
                 for (std::size_t i = 0; i < players.size(); ++i)
                 {
                     TempSummon* murloc = SummonMinion(boss, state, NpcTidalMurloc,
@@ -3316,7 +3308,7 @@ namespace
             return;
         state.once = true;
         std::vector<Player*> players = PlayersNear(boss);
-        boss->TextEmote("Gelihast lets out a deafening croak and flees into the water!", nullptr, true);
+        boss->TextEmote("格里哈斯特发出一声震耳欲聋的鸣叫，逃进了水里！", nullptr, true);
         SendCastGo(boss, SpellHiddenStun, nullptr, AsUnits(players));
         for (Player* player : players)
             Apply(boss, player, SpellHiddenStun, 4000);
@@ -3387,7 +3379,7 @@ namespace
         totem->SetReactState(REACT_PASSIVE);
         totem->SetControlled(true, UNIT_STATE_ROOT);
         Minions[KeyOf(totem)].castAt = Now() + 2000;
-        boss->TextEmote("Lorgus Jett drops a corrupted lightning totem!", nullptr, true);
+        boss->TextEmote("洛古斯·杰特丢下了一根腐化闪电图腾！", nullptr, true);
     }
 
     void UpdateLightningTotem(Creature* totem, MinionState& minion)
@@ -3427,10 +3419,10 @@ namespace
             return;
         state.once = true;
         state.second = Now() + 3000;
-        boss->TextEmote("Twilight Lord Kelris begins a void collapse! Kill him before it completes!", nullptr, true);
+        boss->TextEmote("暮光领主克尔里斯开始引发虚空坍缩！在完成前击杀他！", nullptr, true);
         Begin(boss, state, SpellVoidCollapse, nullptr, 20000, true, false, [](Creature* boss, BossState&, Unit*)
         {
-            boss->TextEmote("The void collapses!", nullptr, true);
+            boss->TextEmote("虚空坍缩了！", nullptr, true);
             std::vector<Player*> players = PlayersNear(boss);
             SendCastGo(boss, SpellVoidCollapse, nullptr, AsUnits(players));
             for (Player* player : players)
@@ -3485,7 +3477,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || IsTank(boss, target))
             return;
-        boss->TextEmote("Old Serra'kis lunges at " + target->GetName() + "!", target, true);
+        boss->TextEmote("老瑟拉吉斯猛扑向 " + target->GetName() + "！", target, true);
         ChargeTo(boss, state, target);
     }
 
@@ -3622,7 +3614,7 @@ namespace
         if (!Due(state.first) || Busy(state))
             return;
         state.first = Now() + 20000;
-        boss->TextEmote("Revelosh calls upon his trogg ancestors! Interrupt or destroy the spirits!", nullptr, true);
+        boss->TextEmote("雷弗洛什召唤了他的穴居人先祖！打断或摧毁这些灵魂！", nullptr, true);
         SendCastGo(boss, SpellCallAncestors, nullptr, {});
         for (float side : { -0.5f, 0.5f })
         {
@@ -3687,8 +3679,7 @@ namespace
         if (minionUnit->GetEntry() == NpcTidecaller && minionUnit->IsAlive() && it->second.hitAt)
         {
             it->second.done = true;
-            minionUnit->TextEmote(credit->GetName() + " disrupts the tidecaller elemental and it collapses!", credit,
-                false);
+            minionUnit->TextEmote(credit->GetName() + " 干扰了唤潮元素，它随之崩溃了！", credit, false);
             SendCastFailed(minionUnit, SpellTidalFrostboltVolley);
             Unit::Kill(credit, minionUnit);
             return;
@@ -3696,7 +3687,7 @@ namespace
         if (minionUnit->GetEntry() != NpcTroggSpirit || !minionUnit->IsAlive())
             return;
         it->second.done = true;
-        minionUnit->TextEmote(credit->GetName() + " shatters the trogg spirit!", credit, false);
+        minionUnit->TextEmote(credit->GetName() + " 击碎了穴居人灵魂！", credit, false);
         minionUnit->InterruptNonMeleeSpells(false);
         Unit::Kill(credit, minionUnit);
     }
@@ -3726,8 +3717,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target)
             return;
-        boss->TextEmote("Ironaya charges " + target->GetName() + " with titan energy! Share the detonation!", target,
-            true);
+        boss->TextEmote("艾隆纳亚用泰坦能量冲击 " + target->GetName() + "！请靠近分担爆炸！", target, true);
         CastAura(boss, target, SpellOverload, 4500);
         CastAura(boss, target, SpellSoakMarkerPurple, 4500);
         state.marked = target->GetGUID();
@@ -3740,8 +3730,7 @@ namespace
         while (state.counter < 4 && boss->GetHealthPct() <= marks[state.counter])
         {
             ++state.counter;
-            boss->TextEmote("Obsidian Sentinel bursts into sharp splinters! Keep moving to lessen the bleeding!",
-                nullptr, true);
+            boss->TextEmote("黑曜石哨兵炸裂成锋利的碎片！不断移动以减轻流血！", nullptr, true);
             for (Player* player : Pick(boss, 3))
                 if (CastAura(boss, player, SpellObsidianShards, 7000))
                     state.bleeds.emplace_back(player->GetGUID(), Now() + 7000);
@@ -3771,8 +3760,7 @@ namespace
         state.charges = 3;
         if (Aura* mirror = CastAura(boss, boss, SpellMirrorCarapace))
             mirror->SetCharges(3);
-        boss->TextEmote("Obsidian Sentinel's carapace turns to mirror! The next three spells are reflected!", nullptr,
-            true);
+        boss->TextEmote("黑曜石哨兵的外壳变成了镜面！接下来的三个法术将被反射！", nullptr, true);
     }
 
     void ReflectCarapace(Unit* boss, Unit* attacker, int32& damage)
@@ -3838,7 +3826,7 @@ namespace
                 {
                     target->RemoveAurasDueToSpell(SpellBurdenOfStone);
                     state.marked.Clear();
-                    boss->TextEmote(target->GetName() + " turns to stone!", target, true);
+                    boss->TextEmote(target->GetName() + " 变成了石头！", target, true);
                     CastAura(boss, target, SpellPetrify, 8000);
                     Hit(boss, target, SpellPetrify, 2911, SPELL_SCHOOL_MASK_NATURE);
                 }
@@ -3862,8 +3850,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target || !CastAura(boss, target, SpellBurdenOfStone, 20000))
             return;
-        boss->TextEmote("Ancient Stone Keeper covers " + target->GetName() + " in petrifying dust! Dispel it!", target,
-            true);
+        boss->TextEmote("远古石像管理者用石化尘雾覆盖了 " + target->GetName() + "！驱散它！", target, true);
         state.marked = target->GetGUID();
         state.stackNext = Now() + 3000;
     }
@@ -3875,8 +3862,7 @@ namespace
             {
                 state.once = true;
                 state.counter = 0;
-                boss->TextEmote("Galgann Firehammer channels a cauterizing flame on " + target->GetName()
-                    + "! Interrupt him!", target, true);
+                boss->TextEmote("加尔甘·火锤正在对 " + target->GetName() + " 引导灼烧烈焰！打断他！", target, true);
                 Hit(boss, target, SpellCauterize, 303, SPELL_SCHOOL_MASK_FIRE);
                 Channel(boss, state, SpellCauterize, SpellFireBeam, target, 10000, 1000, true,
                     [](Creature* boss, BossState& state, Unit* target)
@@ -3905,7 +3891,7 @@ namespace
         if (!keg)
             return;
         Minions[KeyOf(keg)].endAt = Now() + 5000;
-        boss->TextEmote("Galgann Firehammer rolls out a volatile fire keg! Destroy it or get away!", nullptr, true);
+        boss->TextEmote("加尔甘·火锤滚出了一只不稳定的火药桶！摧毁它，或者远离！", nullptr, true);
     }
 
     void UpdateFireKeg(Creature* keg, MinionState& minion)
@@ -3945,7 +3931,7 @@ namespace
             return;
         Minions[KeyOf(totem)].castAt = Now();
         boss->InterruptNonMeleeSpells(false);
-        boss->TextEmote("Grimlok plants a bloodlust totem! Destroy it!", nullptr, true);
+        boss->TextEmote("格瑞姆洛克插下了一根嗜血图腾！摧毁它！", nullptr, true);
     }
 
     void UpdateFrenzyTotem(Creature* totem, MinionState& minion)
@@ -4021,8 +4007,7 @@ namespace
                 || dead->GetExactDist(creature) > 60.0f)
                 continue;
             CastAura(creature, creature, SpellBloodBond);
-            creature->TextEmote(creature->GetName() + " flies into a rage as " + dead->GetName() + " falls!", nullptr,
-                true);
+            creature->TextEmote(creature->GetName() + " 因 " + dead->GetName() + " 的倒下而暴怒！", nullptr, true);
         }
     }
 
@@ -4032,7 +4017,7 @@ namespace
         while (state.counter < 2 && boss->GetHealthPct() <= marks[state.counter])
         {
             ++state.counter;
-            boss->TextEmote("Viscous Fallout splashes corrosive sludge!", nullptr, true);
+            boss->TextEmote("黏性辐射尘泼洒出腐蚀性污泥！", nullptr, true);
             for (Player* player : Pick(boss, 3))
             {
                 CastAura(boss, player, SpellCorrosiveAcid, 5000);
@@ -4113,7 +4098,7 @@ namespace
                     boss->NearTeleportTo(ElectrocutionerSpot.GetPositionX(), ElectrocutionerSpot.GetPositionY(),
                         ElectrocutionerSpot.GetPositionZ(), ElectrocutionerSpot.GetOrientation());
                 boss->SetFacingToObject(capacitor);
-                boss->TextEmote("Electrocutioner 6000 overcharges the capacitor! Destroy it!", nullptr, true);
+                boss->TextEmote("电刑者6000使电容器过载了！摧毁它！", nullptr, true);
                 CastAura(boss, boss, SpellOvercharged);
                 Channel(boss, state, SpellOvercharge, SpellLightningBeam, capacitor, 600000, 1000, false,
                     [](Creature* boss, BossState&, Unit* target)
@@ -4141,7 +4126,7 @@ namespace
         boss->GetMotionMaster()->MovePoint(0, ElectrocutionerSpot);
         float const speed = std::max(boss->GetSpeed(MOVE_RUN), 1.0f);
         state.chaseAt = Now() + uint32(boss->GetExactDist(&ElectrocutionerSpot) / speed * 1000.0f) + 1500;
-        boss->TextEmote("Electrocutioner 6000 deploys an overloaded capacitor!", nullptr, true);
+        boss->TextEmote("电刑者6000部署了一台过载的电容器！", nullptr, true);
     }
 
     void UpdateCapacitor(Creature* capacitor, MinionState& minion)
@@ -4158,7 +4143,7 @@ namespace
         BossState* state = boss && boss->IsAlive() ? StateOf(boss) : nullptr;
         if (!state)
             return;
-        boss->TextEmote("The capacitor bursts and electrifies the ground!", nullptr, true);
+        boss->TextEmote("电容器爆裂，电流贯穿了地面！", nullptr, true);
         ElectrifyGround(boss, *state, capacitor->GetPosition());
     }
 
@@ -4169,7 +4154,7 @@ namespace
         state.once = true;
         state.counter = 0;
         CastAura(boss, boss, SpellOverdrive);
-        boss->TextEmote("Crowd Pummeler 9-60 goes into overdrive! Every third blow shakes the ground!", nullptr, true);
+        boss->TextEmote("群体打击者9-60进入超载状态！每第三次攻击都会震裂地面！", nullptr, true);
     }
 
     void PummelerShake(Creature* boss)
@@ -4223,7 +4208,7 @@ namespace
             state.once = true;
             state.second = Now() + 3000;
             CastAura(boss, boss, SpellCoreMeltdown);
-            boss->TextEmote("Mekgineer Thermaplugg's core is melting down!", nullptr, true);
+            boss->TextEmote("机械师瑟玛普拉格的核心正在熔毁！", nullptr, true);
         }
         if (state.once && Due(state.second))
         {
@@ -4243,8 +4228,7 @@ namespace
         Hit(boss, target, SpellShrinkRay,
             uint32(DungeonSpellDamage::GrowWithKeystone(boss, target, target->GetMaxHealth() * 0.3f)),
             SPELL_SCHOOL_MASK_ARCANE, true);
-        boss->TextEmote("Mekgineer Thermaplugg shrinks " + target->GetName() + " and gets ready to stomp them!", target,
-            true);
+        boss->TextEmote("机械师瑟玛普拉格缩小了 " + target->GetName() + "，正准备踩扁目标！", target, true);
         state.jumpTarget = target->GetGUID();
         state.jumpAt = Now() + 5000;
     }
@@ -4354,7 +4338,7 @@ namespace
         Player* healer = Healer(boss);
         if (!healer)
             return;
-        boss->TextEmote("A sunken spirit rises near " + healer->GetName() + "!", healer, true);
+        boss->TextEmote("一个沉沦的灵魂在 " + healer->GetName() + " 附近升起了！", healer, true);
         Position const pos = OnGround(boss, healer->GetFirstCollisionPosition(8.0f, frand(0.0f, 2.0f * float(M_PI))));
         TempSummon* spirit = SummonMinion(boss, state, NpcSunkenSpirit, pos, 25000, healer);
         if (!spirit)
@@ -4421,8 +4405,7 @@ namespace
             return;
         boss->InterruptNonMeleeSpells(false);
         boss->SetFacingToObject(healer);
-        boss->TextEmote("Ogom the Wretched siphons the hope out of " + healer->GetName() + "! Interrupt him!", healer,
-            true);
+        boss->TextEmote("可悲的奥戈姆正在从 " + healer->GetName() + " 身上汲取希望！打断他！", healer, true);
         Channel(boss, state, SpellSiphonOfDespair, SpellSiphonOfDespair, healer, 5000, 1000, true,
             [](Creature* boss, BossState&, Unit* target)
         {
@@ -4490,8 +4473,7 @@ namespace
         Player* target = RandomDamageDealer(boss);
         if (!target || IsTank(boss, target) || IsHealer(target) || !CastAura(boss, target, SpellEmeraldNightmare, 60000))
             return;
-        boss->TextEmote(target->GetName()
-            + " is trapped in the Emerald Nightmare! Heal them to 90% health to wake them!", target, true);
+        boss->TextEmote(target->GetName() + " 被困在翡翠梦魇中了！将其治疗至 90% 生命值即可唤醒！", target, true);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 60000;
         state.markNext = Now() + 1000;
@@ -4513,7 +4495,7 @@ namespace
                 AddZone(boss, state, SpellShadowMiasma, OnGround(boss, target->GetPosition()), 5.0f, 3600000, 824,
                     SpellShadowMiasmaSlow, 2000);
             if (!targets.empty())
-                boss->TextEmote("Shadow miasma seeps up beneath your feet!", nullptr, true);
+                boss->TextEmote("暗影瘴气从你们脚下渗出！", nullptr, true);
         }
         if (state.castObject)
         {
@@ -4541,8 +4523,7 @@ namespace
         Permanent(essence, essence, SpellEssenceSpotlight);
         state.castObject = essence->GetGUID();
         Minions[KeyOf(essence)].castAt = Now() + 1000;
-        boss->TextEmote("A corrupted essence of the dream appears! Heal it to full health to purify it!", nullptr,
-            true);
+        boss->TextEmote("一团腐化的梦境精华出现了！将其治疗至满血即可净化！", nullptr, true);
     }
 
     void UpdateCorruptedEssence(Creature* essence, MinionState& minion)
@@ -4557,7 +4538,7 @@ namespace
         }
         if (essence->GetHealth() >= essence->GetMaxHealth())
         {
-            essence->TextEmote("The corrupted essence is purified!", nullptr, true);
+            essence->TextEmote("腐化的精华已被净化！", nullptr, true);
             essence->DespawnOrUnsummon();
             minion.done = true;
             return;
@@ -4575,8 +4556,7 @@ namespace
     void RainOfBlood(Creature* boss, BossState& state, uint32 count)
     {
         boss->InterruptNonMeleeSpells(false);
-        boss->TextEmote("The Avatar of Hakkar calls down a rain of corrupted blood! Stop the blood slimes!", nullptr,
-            true);
+        boss->TextEmote("哈卡化身召来了一场腐化之血雨！阻止血软泥！", nullptr, true);
         Channel(boss, state, SpellRainOfBlood, SpellRainOfBlood, nullptr, 5000, 1000, false,
             [](Creature* boss, BossState&, Unit*)
         {
@@ -4631,8 +4611,7 @@ namespace
             SendCastGo(boss, SpellBloodNova, nullptr, AsUnits(players));
             for (Player* player : players)
                 Hit(boss, player, SpellBloodNova, 934, SPELL_SCHOOL_MASK_SHADOW);
-            boss->TextEmote("A blood slime merges with the Avatar of Hakkar and bursts into a blood nova!", nullptr,
-                true);
+            boss->TextEmote("一只血软泥与哈卡化身融合，爆发出鲜血新星！", nullptr, true);
             slime->DespawnOrUnsummon();
             minion.done = true;
             return;
@@ -4676,7 +4655,7 @@ namespace
         minion.target = target->GetGUID();
         minion.aura = SpellCocoonWrap;
         minion.castAt = Now() + 1000;
-        boss->TextEmote(target->GetName() + " is wrapped in a cocoon! Destroy the web!", target, true);
+        boss->TextEmote(target->GetName() + " 被茧缠住了！摧毁蛛网！", target, true);
     }
 
     void UpdateCocoonWeb(Creature* web, MinionState& minion)
@@ -4723,8 +4702,7 @@ namespace
             boss->InterruptNonMeleeSpells(false);
             state.focus = target->GetGUID();
             boss->SetFacingToObject(target);
-            boss->TextEmote("Mordresh fixes his burning eye on " + target->GetName()
-                + "! Stand in the gaze to share the burn!", target, true);
+            boss->TextEmote("莫德雷斯将他燃烧的目光锁定在 " + target->GetName() + " 身上！站进凝视中分担灼烧！", target, true);
             Begin(boss, state, SpellSearingGaze, target, 4000, true, false,
                 [](Creature* boss, BossState& state, Unit* target)
             {
@@ -4772,7 +4750,7 @@ namespace
             pillar->GetMotionMaster()->MoveFollow(target, 0.0f, 0.0f);
             SendCastStart(pillar, SpellFlamePillar, nullptr, 4000);
         }
-        boss->TextEmote("A funeral pyre is lit beneath " + target->GetName() + "!", target, true);
+        boss->TextEmote("一座火葬柴堆在 " + target->GetName() + " 脚下点燃了！", target, true);
         state.marked = target->GetGUID();
         state.pendingPos = target->GetPosition();
         state.markEnd = Now() + 4000;
@@ -4809,7 +4787,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || !CastAura(boss, target, SpellHexOfTheDead, 6000))
             return;
-        boss->TextEmote(target->GetName() + " is turned into a skeleton! Stay away from them!", target, true);
+        boss->TextEmote(target->GetName() + " 变成了骷髅！请远离目标！", target, true);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 6000;
         state.markNext = Now() + 1000;
@@ -4851,7 +4829,7 @@ namespace
             absorb = player->GetAuraEffect(SpellTortured, EFFECT_0);
             state.tortured = player->GetGUID();
             state.tortureEnd = Now() + 5000;
-            boss->TextEmote(player->GetName() + " is tortured! Heal them within 5 seconds!", player, true);
+            boss->TextEmote(player->GetName() + " 正在遭受折磨！在 5 秒内治疗目标！", player, true);
         }
         if (absorb)
             absorb->ChangeAmount(old + int32(excess));
@@ -4871,7 +4849,7 @@ namespace
         player->RemoveAurasDueToSpell(SpellTortured);
         if (healed)
             return;
-        boss->TextEmote(player->GetName() + " succumbs to the torture!", player, true);
+        boss->TextEmote(player->GetName() + " 没能挺过折磨！", player, true);
         Hit(boss, player, SpellTortured, player->GetHealth(), SPELL_SCHOOL_MASK_SHADOW, true);
     }
 
@@ -4932,8 +4910,7 @@ namespace
                 state.tetherB = picks[1]->GetGUID();
                 state.tetherEnd = Now() + 5000;
                 state.tetherNext = Now() + 1000;
-                boss->TextEmote("Interrogator Vishas brands " + picks[0]->GetName() + " and " + picks[1]->GetName()
-                    + " as heretics! Keep them apart!", nullptr, true);
+                boss->TextEmote("审讯官维斯将 " + picks[0]->GetName() + " 和 " + picks[1]->GetName() + " 烙上了异端印记！让他们保持分开！", nullptr, true);
             }
             return;
         }
@@ -4945,8 +4922,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || !CastAura(boss, target, SpellInstrumentOfTorture, 3000))
             return;
-        boss->TextEmote(target->GetName() + " is put to the instrument of torture! Their damage turns against them!",
-            target, true);
+        boss->TextEmote(target->GetName() + " 被放上了刑具！其造成的伤害会反噬自身！", target, true);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 3000;
         state.counter = 0;
@@ -4991,7 +4967,7 @@ namespace
         MinionState& minion = Minions[KeyOf(orb)];
         minion.castAt = Now() + 500;
         minion.endAt = Now() + 3000;
-        boss->TextEmote("Bloodmage Thalnos conjures a sanguine orb! It hunts " + target->GetName() + "!", target, true);
+        boss->TextEmote("血法师萨尔诺斯召唤了一颗鲜血宝珠！它正追猎 " + target->GetName() + "！", target, true);
     }
 
     void DetonateOrb(Creature* orb, MinionState& minion)
@@ -5040,7 +5016,7 @@ namespace
         float const room = orb->GetExactDist2d(&next);
         if (Now() >= minion.endAt && room + 0.5f < distance && room < 1.5f)
         {
-            orb->TextEmote("The sanguine orb bursts against the wall!", nullptr, true);
+            orb->TextEmote("鲜血宝珠撞在墙上爆开了！", nullptr, true);
             DetonateOrb(orb, minion);
             return;
         }
@@ -5081,7 +5057,7 @@ namespace
                 hound->ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_TAUNT, true);
                 Minions[KeyOf(hound)].castAt = Now();
             }
-            boss->TextEmote("Houndmaster Loksey unleashes " + std::to_string(count) + " more hounds!", nullptr, true);
+            boss->TextEmote("驯犬者洛克希又放出了 " + std::to_string(count) + " 只猎犬！", nullptr, true);
         }
     }
 
@@ -5150,8 +5126,7 @@ namespace
         MinionState& minion = Minions[KeyOf(tome)];
         minion.target = target->GetGUID();
         minion.castAt = Now() + 1500;
-        boss->TextEmote("Arcanist Doan animates a tome! It fires at " + target->GetName() + " until destroyed!", target,
-            true);
+        boss->TextEmote("奥法师杜安赋予了一本法典生命！它会持续射击 " + target->GetName() + "，直到被摧毁！", target, true);
     }
 
     void UpdateArcaneTome(Creature* tome, MinionState& minion)
@@ -5238,8 +5213,7 @@ namespace
                     state.stacks = state.stacks * 3 / 2;
                     if (CastAura(boss, next, SpellSinfulBurden, int32(state.stacks)))
                     {
-                        boss->TextEmote("The sinful burden passes from " + target->GetName() + " to " + next->GetName()
-                            + "!", next, true);
+                        boss->TextEmote("罪孽重担从 " + target->GetName() + " 身上转移到了 " + next->GetName() + " 身上！", next, true);
                         state.marked = next->GetGUID();
                         state.markEnd = Now() + state.stacks;
                     }
@@ -5284,7 +5258,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target || !CastAura(boss, target, SpellSinfulBurden, 8000))
             return;
-        boss->TextEmote(target->GetName() + " carries a sinful burden! Dispelling it passes it on!", target, true);
+        boss->TextEmote(target->GetName() + " 背负着罪孽重担！驱散它会把重担传给下一个人！", target, true);
         state.marked = target->GetGUID();
         state.stacks = 8000;
         state.markEnd = Now() + 8000;
@@ -5314,7 +5288,7 @@ namespace
         Player* target = RandomOf(PlayersNear(boss));
         if (!target || !CastAura(boss, target, SpellCrusadersJudgementMark, 4000))
             return;
-        boss->TextEmote("Mograine passes judgement on " + target->GetName() + "!", target, true);
+        boss->TextEmote("莫格莱尼对 " + target->GetName() + " 下达了审判！", target, true);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 4000;
     }
@@ -5332,7 +5306,7 @@ namespace
         std::vector<ObjectGuid> guids;
         for (Player* player : targets)
             guids.push_back(player->GetGUID());
-        boss->TextEmote("High Inquisitor Whitemane channels a mass penance!", nullptr, true);
+        boss->TextEmote("大检察官怀特迈恩正在引导群体忏悔！", nullptr, true);
         Channel(boss, state, SpellMassPenance, 47540, targets.front(), 3000, 1000, false,
             [guids](Creature* boss, BossState&, Unit*)
         {
@@ -5417,7 +5391,7 @@ namespace
         SendCastGo(marker, SpellUnstablePot, nullptr, {});
         state.potNext = Now() + 1000;
         state.potTicks = 0;
-        boss->TextEmote("Antu'sul's cauldron boils over! Stay away from it!", nullptr, true);
+        boss->TextEmote("安图苏尔的大锅沸腾溢出了！请远离它！", nullptr, true);
     }
 
     void RunPot(Creature* boss, BossState& state)
@@ -5448,7 +5422,7 @@ namespace
     void BlockEscape(Creature* boss, BossState& state)
     {
         boss->SetFacingTo(boss->GetAngle(AntusulPot.GetPositionX(), AntusulPot.GetPositionY()));
-        boss->TextEmote("Antu'sul brews a foul concoction to block your escape!", nullptr, true);
+        boss->TextEmote("安图苏尔正在熬制邪恶的药剂，阻止你们逃跑！", nullptr, true);
         Begin(boss, state, SpellBlockEscape, nullptr, 7500, true, false, [](Creature* boss, BossState& state, Unit*)
         {
             for (float const* pool : EscapePools)
@@ -5468,8 +5442,7 @@ namespace
     {
         std::vector<uint32> lanes = { 0, 1, 2 };
         Acore::Containers::RandomShuffle(lanes);
-        boss->TextEmote("Antu'sul's roar echoes through the cavern! Basilisks stampede out of the cave!", nullptr,
-            true);
+        boss->TextEmote("安图苏尔的咆哮在洞穴中回荡！石化蜥蜴群从洞中蜂拥而出！", nullptr, true);
         SendCastGo(boss, SpellCavernStampede, nullptr, {});
         OverflowPot(boss, state);
         for (uint32 i = 0; i < lanes.size(); ++i)
@@ -5620,7 +5593,7 @@ namespace
         if (state.once || boss->GetHealthPct() > 50.0f || !Ready(boss, state))
             return;
         state.once = true;
-        boss->TextEmote("Theka the Martyr calls down a swarm of scarabs!", nullptr, true);
+        boss->TextEmote("殉教者塞卡召来了一群圣甲虫！", nullptr, true);
         Channel(boss, state, SpellSwarmOfTheScarab, SpellSwarmOfTheScarab, nullptr, 10000, 1000, false,
             [](Creature* boss, BossState& state, Unit*)
         {
@@ -5647,7 +5620,7 @@ namespace
         for (Player* player : players)
             ShareOrHit(theka, player, SpellPlagueBurst, 1031, 15.0f, SPELL_SCHOOL_MASK_NATURE);
         AddZone(theka, *state, SpellPlaguePool, pos, 5.0f, 30000, 762);
-        theka->TextEmote("The fevered plague on " + victim->GetName() + " bursts!", victim, true);
+        theka->TextEmote("潜伏在 " + victim->GetName() + " 身上的热病瘟疫爆发了！", victim, true);
     }
 
     void UpdateZumrah(Creature* boss, BossState& state)
@@ -5667,7 +5640,7 @@ namespace
                 boss->GetFirstCollisionPosition(frand(10.0f, 20.0f), frand(0.0f, 2.0f * float(M_PI)))));
         spots.resize(5);
         std::vector<Player*> targets = Shuffled(PlayersNear(boss));
-        boss->TextEmote("Witch Doctor Zum'rah tears open the graves! The dead hunt their prey!", nullptr, true);
+        boss->TextEmote("巫医祖姆拉撕开了坟墓！亡者开始追猎猎物！", nullptr, true);
         for (std::size_t i = 0; i < spots.size(); ++i)
         {
             Position const& pos = spots[i];
@@ -5765,7 +5738,7 @@ namespace
         MinionState& minion = Minions[KeyOf(vortex)];
         minion.endAt = Now() + 10000;
         minion.castAt = Now();
-        boss->TextEmote("A sandstorm vortex rises and chases " + target->GetName() + "!", target, true);
+        boss->TextEmote("一道沙尘暴漩涡升起，追向 " + target->GetName() + "！", target, true);
     }
 
     void UpdateSandVortex(Creature* vortex, MinionState& minion)
@@ -5788,7 +5761,7 @@ namespace
                 Hit(vortex, player, SpellSandBlast, 2449, SPELL_SCHOOL_MASK_NATURE);
                 CastAura(vortex, player, SpellSandChoked, 4000);
             }
-            boss->TextEmote("The sandstorm vortex engulfs " + target->GetName() + "!", target, true);
+            boss->TextEmote("沙尘暴漩涡吞没了 " + target->GetName() + "！", target, true);
             vortex->DespawnOrUnsummon();
             minion.done = true;
             return;
@@ -5824,7 +5797,7 @@ namespace
         boss->InterruptNonMeleeSpells(false);
         Permanent(boss, boss, SpellGhostVisual);
         CastAura(boss, boss, SpellTribalFury);
-        boss->TextEmote(boss->GetName() + " refuses to fall and fights on as a spirit!", nullptr, true);
+        boss->TextEmote(boss->GetName() + " 拒绝倒下，化作灵魂继续战斗！", nullptr, true);
     }
 
     void EndTribalFury(Creature* dead, Unit* killer)
@@ -5868,8 +5841,7 @@ namespace
         if (state.counter >= 2 || boss->GetHealthPct() > (state.counter ? 30.0f : 75.0f) || Busy(state))
             return;
         ++state.counter;
-        boss->TextEmote("Hydromancer Velratha calls upon the tides! "
-            "Interrupt or control the elementals to destroy them!", nullptr, true);
+        boss->TextEmote("水术师维蕾萨召来了潮汐！打断或控制元素生物以摧毁它们！", nullptr, true);
         SendCastGo(boss, SpellCallOfTheTides, nullptr, {});
         for (float side : { -1.0f, 1.0f })
         {
@@ -5897,7 +5869,7 @@ namespace
         if (Unit* credit = Controller(elemental))
         {
             minion.done = true;
-            elemental->TextEmote("The tidecaller elemental collapses into water!", nullptr, false);
+            elemental->TextEmote("唤潮元素崩溃，化为一滩水！", nullptr, false);
             if (minion.hitAt)
                 SendCastFailed(elemental, SpellTidalFrostboltVolley);
             Unit::Kill(credit, elemental);
@@ -6000,8 +5972,7 @@ namespace
         state.marked = target->GetGUID();
         state.markNext = Now() + 1500;
         state.markEnd = Now() + 6100;
-        boss->TextEmote("Highlord Omokk throws a tantrum and hurls boulders at " + target->GetName() + "!", target,
-            true);
+        boss->TextEmote("欧莫克大王大发雷霆，向 " + target->GetName() + " 投掷巨石！", target, true);
     }
 
     void CurseEnds(Creature* boss, BossState& state, Player* player)
@@ -6063,7 +6034,7 @@ namespace
         if (!state.afflicted.empty() && !state.afflictNext)
             state.afflictNext = Now() + 1000;
         if (!state.afflicted.empty())
-            boss->TextEmote("Shadow Hunter Vosh'gajin curses his enemies with blood!", nullptr, true);
+            boss->TextEmote("暗影猎手沃什加斯用鲜血诅咒他的敌人！", nullptr, true);
     }
 
     void UpdateVoone(Creature* boss, BossState& state)
@@ -6122,7 +6093,7 @@ namespace
                 state.pendingStrikes.push_back(later);
                 return;
             }
-            boss->TextEmote("War Master Voone charges to his axe!", nullptr, true);
+            boss->TextEmote("战争大师沃恩冲去取他的战斧！", nullptr, true);
             ChargeSpot(boss, state, strike.pos, 1);
         });
         for (Strike const& strike : state.pendingStrikes)
@@ -6154,7 +6125,7 @@ namespace
         strike.pos = pos;
         strike.at = Now() + 10000;
         state.strikes.push_back(strike);
-        boss->TextEmote("War Master Voone hurls a spinning axe at " + target->GetName() + "!", target, true);
+        boss->TextEmote("战争大师沃恩向 " + target->GetName() + " 掷出了一柄旋转飞斧！", target, true);
     }
 
     void UpdateSmolderweb(Creature* boss, BossState& state)
@@ -6177,7 +6148,7 @@ namespace
         minion.aura = SpellCorrosiveWeb;
         minion.castAt = Now() + 1000;
         minion.endAt = Now() + 9000;
-        boss->TextEmote(target->GetName() + " is wrapped in acid-soaked silk! Break the web!", target, true);
+        boss->TextEmote(target->GetName() + " 被浸满酸液的蛛丝缠住了！挣脱蛛网！", target, true);
     }
 
     void UpdateAcidWeb(Creature* web, MinionState& minion)
@@ -6213,8 +6184,7 @@ namespace
     void IncendiaryVolley(Creature* boss, BossState& state)
     {
         boss->InterruptNonMeleeSpells(false);
-        boss->TextEmote("Quartermaster Zigris fires volley after volley of burning arrows! Get out of his sight!",
-            nullptr, true);
+        boss->TextEmote("军需官兹格雷斯接连射出燃烧箭矢！离开他的视线！", nullptr, true);
         Channel(boss, state, SpellIncendiaryVolley, SpellIncendiaryVolley, nullptr, 5000, 1000, false,
             [](Creature* boss, BossState& state, Unit*)
         {
@@ -6334,8 +6304,7 @@ namespace
         state.focus = target->GetGUID();
         boss->SetGuidValue(UNIT_FIELD_CHANNEL_OBJECT, target->GetGUID());
         boss->SetUInt32Value(UNIT_CHANNEL_SPELL, SpellRedBeam);
-        boss->TextEmote("Quartermaster Zigris nets " + target->GetName() + " and takes aim! Block the shot!", target,
-            true);
+        boss->TextEmote("军需官兹格雷斯用网罩住了 " + target->GetName() + " 并开始瞄准！挡住这一枪！", target, true);
         Begin(boss, state, SpellPiercingShot, target, 5000, true, false,
             [](Creature* boss, BossState& state, Unit* target)
         {
@@ -6357,7 +6326,7 @@ namespace
             {
                 SendCastGo(boss, SpellPiercingShot, blocker, { blocker });
                 Hit(boss, blocker, SpellPiercingShot, 3047, SPELL_SCHOOL_MASK_NORMAL);
-                boss->TextEmote(blocker->GetName() + " blocks the shot!", blocker, true);
+                boss->TextEmote(blocker->GetName() + " 挡住了射击！", blocker, true);
                 return;
             }
             SendCastGo(boss, SpellPiercingShot, target, { target });
@@ -6430,8 +6399,7 @@ namespace
                     Apply(ring, ring, SpellSoakMarkerRed, 4600);
                 }
                 state.pendingPos = pos;
-                boss->TextEmote("Overlord Wyrmthalak prepares to execute " + target->GetName() + "! Share the impact!",
-                    target, true);
+                boss->TextEmote("维姆萨拉克领主准备处决 " + target->GetName() + "！靠近分担冲击！", target, true);
                 Begin(boss, state, SpellWarlordsExecution, nullptr, 4000, true, false,
                     [](Creature* boss, BossState& state, Unit*)
                 {
@@ -6457,8 +6425,7 @@ namespace
         state.tetherB = picks[1]->GetGUID();
         state.tetherEnd = Now() + 600000;
         state.tetherNext = Now() + 1000;
-        boss->TextEmote(picks[0]->GetName() + " and " + picks[1]->GetName()
-            + " are branded! Touch each other to end it!", nullptr, true);
+        boss->TextEmote(picks[0]->GetName() + " 与 " + picks[1]->GetName() + " 被烙上了印记！靠近并接触彼此以解除！", nullptr, true);
     }
 
     void UpdateGerstahn(Creature* boss, BossState& state)
@@ -6488,8 +6455,7 @@ namespace
             state.second = Now() + 28000;
             if (Unit* tank = boss->GetVictim())
             {
-                boss->TextEmote("High Interrogator Gerstahn tortures " + tank->GetName()
-                    + " with shadow! Stay away from the tank!", tank, true);
+                boss->TextEmote("高级审讯官格斯坦用暗影折磨 " + tank->GetName() + "！请远离坦克！", tank, true);
                 Channel(boss, state, SpellAgonizingTorment, SpellAgonizingTorment, tank, 4000, 2000, false,
                     [](Creature* boss, BossState&, Unit* tank)
                 {
@@ -6516,8 +6482,7 @@ namespace
         CastAura(boss, target, SpellPsychicBrandMark, 4000);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 4000;
-        boss->TextEmote(target->GetName() + " is marked with a psychic brand! Move away from your allies!", target,
-            true);
+        boss->TextEmote(target->GetName() + " 被烙上了心灵印记！请远离盟友！", target, true);
     }
 
     void UpdateRoccor(Creature* boss, BossState& state)
@@ -6540,7 +6505,7 @@ namespace
             minion.castAt = Now() + 300;
             minion.endAt = Now() + 10300;
         }
-        boss->TextEmote("Lord Roccor raises unstable magma crystals! Destroy them before they explode!", nullptr, true);
+        boss->TextEmote("洛考尔领主升起了不稳定的岩浆水晶！在水晶爆炸前摧毁它们！", nullptr, true);
     }
 
     void UpdateMagmaCrystal(Creature* crystal, MinionState& minion)
@@ -6618,11 +6583,9 @@ namespace
             Minions[KeyOf(hound)].castAt = Now() + 1000;
         }
         if (picks.front() == picks.back())
-            boss->TextEmote("Houndmaster Grebmar sets his bloodhounds on " + picks.front()->GetName() + "!",
-                picks.front(), true);
+            boss->TextEmote("驯犬者格雷布玛放出了猎犬，扑向 " + picks.front()->GetName() + "！", picks.front(), true);
         else
-            boss->TextEmote("Houndmaster Grebmar sets his bloodhounds on " + picks.front()->GetName() + " and "
-                + picks.back()->GetName() + "!", nullptr, true);
+            boss->TextEmote("驯犬者格雷布玛放出了猎犬，扑向 " + picks.front()->GetName() + " 和 " + picks.back()->GetName() + "！", nullptr, true);
     }
 
     void PackFrenzy(Creature* hound)
@@ -6643,7 +6606,7 @@ namespace
         strike.target = target->GetGUID();
         strike.at = Now() + uint32(boss->GetExactDist(target) / 40.0f * 1000.0f);
         state->strikes.push_back(strike);
-        boss->TextEmote("Houndmaster Grebmar avenges his hound!", nullptr, true);
+        boss->TextEmote("驯犬者格雷布玛为他的猎犬复仇！", nullptr, true);
     }
 
     bool IsRingChampion(uint32 entry)
@@ -6734,8 +6697,7 @@ namespace
         if (!state.once && state.focus && source->GetHealthPct() <= 50.0f)
         {
             state.once = true;
-            grimstone->TextEmote("The crowd turns on the challengers! Rocks and rotten tomatoes rain into the arena!",
-                nullptr, true);
+            grimstone->TextEmote("观众们把矛头转向了挑战者！石块和烂番茄如雨点般落入竞技场！", nullptr, true);
         }
         if (state.markEnd && Due(state.markEnd))
             EndChallenge(grimstone, state);
@@ -6773,8 +6735,7 @@ namespace
                 Fixate(fighter, target);
                 Slow(source, fighter, 20, 5000);
             }
-        grimstone->TextEmote("The spotlight falls on " + target->GetName() + "! The whole arena hunts the champion!",
-            target, true);
+        grimstone->TextEmote("聚光灯落在了 " + target->GetName() + " 身上！整个竞技场都在追猎这位勇士！", target, true);
     }
 
     void UpdateLoregrain(Creature* boss, BossState& state)
@@ -6807,8 +6768,7 @@ namespace
                 CastAura(boss, healer, SpellBackdraft, 5200);
                 state.marked = healer->GetGUID();
                 state.markEnd = Now() + 5000;
-                boss->TextEmote(healer->GetName() + " is afflicted with Backdraft! Do not be casting when it expires!",
-                    healer, true);
+                boss->TextEmote(healer->GetName() + " 中了逆燃！效果结束时不要处于施法状态！", healer, true);
                 return;
             }
         }
@@ -6820,7 +6780,7 @@ namespace
         if (Player* target = RandomNonTank(boss))
         {
             CastAura(boss, target, SpellCauterizingBrand, 30000);
-            boss->TextEmote(target->GetName() + " is seared by a cauterizing brand!", target, true);
+            boss->TextEmote(target->GetName() + " 被灼烧烙印灼伤了！", target, true);
         }
     }
 
@@ -6846,7 +6806,7 @@ namespace
         if (!target)
             return;
         float const angle = boss->GetAngle(target);
-        boss->TextEmote("Verek turns to " + target->GetName() + " and breathes shadowflame!", target, true);
+        boss->TextEmote("维雷克转向 " + target->GetName() + "，吐出了暗影烈焰！", target, true);
         Channel(boss, state, SpellShadowflameBreath, SpellShadowflameBreath, nullptr, 3000, 1000, false,
             [angle](Creature* boss, BossState&, Unit*)
         {
@@ -6874,7 +6834,7 @@ namespace
         if (!Due(state.first) || !Ready(boss, state))
             return;
         state.first = Now() + 30000;
-        boss->TextEmote("Warder Stilgiss gathers icy cold! Stop casting before it lands!", nullptr, true);
+        boss->TextEmote("典狱官斯迪尔基斯凝聚着彻骨寒意！效果命中前停止施法！", nullptr, true);
         CastAura(boss, boss, SpellIceboundWard, 4000);
         Begin(boss, state, SpellIceCold, nullptr, 4000, true, false, [](Creature* boss, BossState&, Unit*)
         {
@@ -6916,7 +6876,7 @@ namespace
         minion.target = target->GetGUID();
         minion.aura = SpellMagmaBubble;
         minion.castAt = Now() + 1000;
-        boss->TextEmote(target->GetName() + " is trapped in a magma bubble! Break the shell!", target, true);
+        boss->TextEmote(target->GetName() + " 被困在岩浆气泡中！打破外壳！", target, true);
     }
 
     void UpdateMagmaShell(Creature* shell, MinionState& minion)
@@ -6960,7 +6920,7 @@ namespace
         if (!Due(state.first) || !Ready(boss, state))
             return;
         state.first = Now() + 20000;
-        boss->TextEmote("Bael'Gar unleashes a seismic roar! Share the damage!", nullptr, true);
+        boss->TextEmote("贝尔加释放了地震咆哮！靠近分担伤害！", nullptr, true);
         CastAura(boss, boss, SpellSoakMarkerRedLarge, 3000);
         Channel(boss, state, SpellSeismicRoar, SpellSeismicRoar, nullptr, 3000, 1000, false,
             [](Creature* boss, BossState&, Unit*)
@@ -6993,7 +6953,7 @@ namespace
             strike.at = Now() + 3000;
             state.strikes.push_back(strike);
         }
-        boss->TextEmote("General Angerforge calls for a mortar barrage! Get out of the marked spots!", nullptr, true);
+        boss->TextEmote("安格弗将军呼叫迫击炮齐射！离开标记区域！", nullptr, true);
     }
 
     void UpdateAngerforge(Creature* boss, BossState& state)
@@ -7050,7 +7010,7 @@ namespace
         boss->Yell("Stand yer ground, everyone! We've got company comin'! Hahaha!", LANG_UNIVERSAL);
         boss->SetFacingToObject(middle);
         boss->HandleEmoteCommand(EMOTE_ONESHOT_POINT);
-        boss->TextEmote("General Angerforge drags everyone into line! Hold the line!", nullptr, true);
+        boss->TextEmote("安格弗将军把所有人拉到阵线上！守住阵线！", nullptr, true);
         Begin(boss, state, SpellHoldTheLine, nullptr, 3000, true, false, [](Creature* boss, BossState& state, Unit*)
         {
             std::vector<Player*> players = PlayersNear(boss, 60.0f);
@@ -7123,7 +7083,7 @@ namespace
                 state.afflictNext = 0;
                 boss->InterruptNonMeleeSpells(false);
                 uint32 const left = state.markEnd > Now() ? state.markEnd - Now() : 0;
-                boss->TextEmote("Golem Lord Argelmach unleashes Polarity Blast!", nullptr, true);
+                boss->TextEmote("傀儡统帅阿格曼奇释放了极性冲击！", nullptr, true);
                 Begin(boss, state, SpellPolarityBlast, nullptr, std::max<uint32>(left, 500), true, false,
                     [](Creature* boss, BossState& state, Unit*)
                 {
@@ -7151,8 +7111,7 @@ namespace
         }
         state.markEnd = Now() + 8000;
         state.afflictNext = Now() + 6000;
-        boss->TextEmote("Golem Lord Argelmach charges his enemies with static polarity! Keep opposite charges apart!",
-            nullptr, true);
+        boss->TextEmote("傀儡统帅阿格曼奇用静电极性冲击敌人！正负电荷请保持距离！", nullptr, true);
     }
 
     void UpdateHurley(Creature* boss, BossState& state)
@@ -7188,7 +7147,7 @@ namespace
                     state.dots.back().needAura = SpellHangover;
                     state.dots.back().school = SPELL_SCHOOL_MASK_NATURE;
                 }
-                boss->TextEmote(target->GetName() + " slips in the spilled ale!", target, true);
+                boss->TextEmote(target->GetName() + " 在洒出的麦酒上滑倒了！", target, true);
                 state.markEnd = 0;
                 state.marked.Clear();
             }
@@ -7206,7 +7165,7 @@ namespace
         strike.target = target->GetGUID();
         strike.at = Now() + uint32(boss->GetExactDist(target) / 20.0f * 1000.0f);
         state.strikes.push_back(strike);
-        boss->TextEmote("Hurley Blackbreath splashes ale at " + target->GetName() + "! Don't move!", target, true);
+        boss->TextEmote("赫尔利·黑息向 " + target->GetName() + " 泼洒麦酒！不要移动！", target, true);
     }
 
     void UpdateSpazzring(Creature* boss, BossState& state)
@@ -7224,7 +7183,7 @@ namespace
                 return;
             state.once = true;
             state.first = Now();
-            boss->TextEmote("Plugger Spazzring starts hurling his alchemy vials!", nullptr, true);
+            boss->TextEmote("普拉格·斯帕兹林开始投掷他的炼金药瓶！", nullptr, true);
         }
         if (!Due(state.first))
             return;
@@ -7274,8 +7233,7 @@ namespace
         CastAura(boss, target, SpellSapperCharge, 5000);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 5000;
-        boss->TextEmote("Ribbly Screwspigot straps a sapper charge to " + target->GetName()
-            + "! Get away from the group!", target, true);
+        boss->TextEmote("里布里·螺旋塞把工兵炸药绑在了 " + target->GetName() + " 身上！请远离队伍！", target, true);
     }
 
     constexpr float CrossLength = 30.0f;
@@ -7394,7 +7352,7 @@ namespace
                     player->RemoveAurasDueToSpell(SpellOverheatedCore);
             state.afflicted.clear();
             state.third = Now() + 1000;
-            boss->TextEmote("Magmus splits the ground! Fire surges through the cracks!", nullptr, true);
+            boss->TextEmote("玛格姆斯撕裂了地面！烈焰从裂缝中喷涌而出！", nullptr, true);
             return;
         }
         if (!state.afflicted.empty() && Due(state.afflictNext))
@@ -7421,7 +7379,7 @@ namespace
         if (Due(state.second) && Ready(boss, state))
         {
             state.second = Now() + 35000;
-            boss->TextEmote("Magmus gathers molten fury in his fists! Stop casting!", nullptr, true);
+            boss->TextEmote("玛格姆斯在双拳中汇聚熔岩之怒！停止施法！", nullptr, true);
             Begin(boss, state, SpellAnvilResonance, nullptr, 3000, true, false, [](Creature* boss, BossState&, Unit*)
             {
                 std::vector<Player*> players = PlayersNear(boss);
@@ -7451,7 +7409,7 @@ namespace
         {
             state.afflicted.push_back(tank->GetGUID());
             state.afflictNext = Now() + 1000;
-            boss->TextEmote("Magmus overheats " + tank->GetName() + "! Stand with them to share the heat!", tank, true);
+            boss->TextEmote("玛格姆斯使 " + tank->GetName() + " 过热了！靠近目标分担热量！", tank, true);
         }
     }
 
@@ -7466,7 +7424,7 @@ namespace
             {
                 CastAura(boss, boss, SpellSwoopStun, 5000);
                 CastAura(boss, boss, SpellSwoopExposed, 5000);
-                boss->TextEmote("Kirtonos the Herald crashes into empty stone and is stunned!", nullptr, true);
+                boss->TextEmote("传令官基尔图诺斯撞上了空无一物的石壁，被撞晕了！", nullptr, true);
             }
             else
                 for (Player* player : inside)
@@ -7485,8 +7443,7 @@ namespace
                 state.pendingPos = pos;
                 if (TempSummon* mark = Stalker(boss, state, pos, 7000))
                     CastAura(boss, mark, SpellSwoopMark, 6000);
-                boss->TextEmote("Kirtonos the Herald takes to the air and fixes on " + target->GetName()
-                    + "'s position!", target, true);
+                boss->TextEmote("传令官基尔图诺斯飞到空中，锁定了 " + target->GetName() + " 的位置！", target, true);
                 Begin(boss, state, SpellGargoyleSwoop, nullptr, 4000, true, false,
                     [](Creature* boss, BossState& state, Unit*)
                 {
@@ -7588,7 +7545,7 @@ namespace
             }
         }
         boss->SetFacingTo(boss->GetAngle(targets[0]));
-        boss->TextEmote("Rattlegore slams the floor! Bone spikes tear across the room!", nullptr, true);
+        boss->TextEmote("拉特戈尔猛砸地面！骨刺撕裂了整个房间！", nullptr, true);
         Begin(boss, state, SpellBoneSpikes, targets[0], 2000, true, false, nullptr);
     }
 
@@ -7631,8 +7588,7 @@ namespace
             {
                 state.stacks = 0;
                 CastAura(boss, target, SpellUnendingCorruption, 24000);
-                boss->TextEmote("Instructor Malicia afflicts " + target->GetName() + " with unending corruption!",
-                    target, true);
+                boss->TextEmote("讲师玛丽希亚使 " + target->GetName() + " 染上了无尽的腐化！", target, true);
             }
         }
         if (!state.first)
@@ -7643,7 +7599,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target)
             return;
-        boss->TextEmote("Instructor Malicia lashes " + target->GetName() + " with agony! Interrupt her!", target, true);
+        boss->TextEmote("讲师玛丽希亚用痛苦鞭笞 " + target->GetName() + "！打断她！", target, true);
         state.counter = 1;
         Channel(boss, state, SpellAgonizingLash, SpellAgonizingLash, target, 4000, 1000, true,
             [](Creature* boss, BossState&, Unit* target)
@@ -7677,7 +7633,7 @@ namespace
             return;
         ++state->stacks;
         CastAura(boss, next, SpellUnendingCorruption, duration * 3 / 2);
-        boss->TextEmote("The corruption jumps to " + next->GetName() + "!", next, true);
+        boss->TextEmote("腐化跳到了 " + next->GetName() + " 身上！", next, true);
     }
 
     void UpdatePolkelt(Creature* boss, BossState& state)
@@ -7707,8 +7663,7 @@ namespace
         CastAura(boss, target, SpellVolatileFormula, 5000);
         state.marked = target->GetGUID();
         state.markEnd = Now() + 5000;
-        boss->TextEmote("Lorekeeper Polkelt tosses a volatile formula onto " + target->GetName()
-            + "! Move away from your allies!", target, true);
+        boss->TextEmote("博学者波尔凯特向 " + target->GetName() + " 丢出了一瓶不稳定的药剂！请远离盟友！", target, true);
     }
 
     void UpdateUnforgiven(Creature* boss, BossState& state)
@@ -7723,8 +7678,7 @@ namespace
             return;
         state.focus = target->GetGUID();
         boss->SetFacingToObject(target);
-        boss->TextEmote("The Unforgiven turns to " + target->GetName() + " and begins to wail! Interrupt it!", target,
-            true);
+        boss->TextEmote("不可宽恕者转向 " + target->GetName() + " 并开始哀嚎！打断它！", target, true);
         Begin(boss, state, SpellWailingCone, target, 3000, true, true, [](Creature* boss, BossState&, Unit* target)
         {
             float const angle = target ? boss->GetAngle(target) : boss->GetOrientation();
@@ -7752,8 +7706,7 @@ namespace
         for (uint32 aura : { SpellSoloMark, SpellSoloWaves, SpellSoloMarch, SpellSoakMarkerWhite })
             CastAura(boss, target, aura, 8000);
         state.marked = target->GetGUID();
-        boss->TextEmote("Hearthsinger Forresten tunes up a piercing solo for " + target->GetName()
-            + "! Share the sound!", target, true);
+        boss->TextEmote("炉边歌手弗瑞斯登为 " + target->GetName() + " 奏响了刺耳独奏！靠近分担音波！", target, true);
         Begin(boss, state, SpellSoloPrelude, target, 3000, true, false,
             [](Creature* boss, BossState& state, Unit* target)
         {
@@ -7832,7 +7785,7 @@ namespace
                 furthest = player;
         if (!furthest)
             return;
-        boss->TextEmote("Timmy the Cruel crouches and eyes " + furthest->GetName() + "!", furthest, true);
+        boss->TextEmote("残酷的蒂米伏低身子，盯上了 " + furthest->GetName() + "！", furthest, true);
         Begin(boss, state, SpellRavenousPounce, furthest, 2000, true, false,
             [](Creature* boss, BossState& state, Unit* target)
         {
@@ -7862,8 +7815,7 @@ namespace
             state.second = Now() + 18000;
             if (Player* target = RandomNonTank(boss))
             {
-                boss->TextEmote("Cannon Master Willey takes aim at " + target->GetName() + "! Break line of sight!",
-                    target, true);
+                boss->TextEmote("炮兵指挥官威利瞄准了 " + target->GetName() + "！断开视线！", target, true);
                 Channel(boss, state, SpellSnipersAim, SpellSnipersAim, target, 3500, 3500, false,
                     [](Creature* boss, BossState&, Unit* target)
                 {
@@ -7871,8 +7823,7 @@ namespace
                         return false;
                     if (!boss->IsWithinLOSInMap(target))
                     {
-                        boss->TextEmote("Cannon Master Willey loses sight of " + target->GetName() + ".", nullptr,
-                            true);
+                        boss->TextEmote("炮兵指挥官威利失去了对 " + target->GetName() + " 的视野。", nullptr, true);
                         return true;
                     }
                     SendCastGo(boss, SpellSniperShot, target, { target });
@@ -7890,7 +7841,7 @@ namespace
         Player* target = RandomNonTank(boss);
         if (!target)
             return;
-        boss->TextEmote("Cannon Master Willey turns his cannons on " + target->GetName() + "!", target, true);
+        boss->TextEmote("炮兵指挥官威利将火炮转向了 " + target->GetName() + "！", target, true);
         Channel(boss, state, SpellCannonBarrage, SpellCannonBarrage, target, 8000, 2500, false,
             [](Creature* boss, BossState& state, Unit* target)
         {
@@ -7942,7 +7893,7 @@ namespace
                 || !b->HasAura(SpellSearingChains) || a->GetExactDist2d(b) >= 10.0f)
             {
                 if (a && b && a->IsAlive() && b->IsAlive())
-                    boss->TextEmote("The searing chains snap!", nullptr, true);
+                    boss->TextEmote("灼热锁链断裂了！", nullptr, true);
                 EndChains(boss, state);
             }
             else if (Due(state.tetherNext))
@@ -7972,8 +7923,7 @@ namespace
             SendChannelStart(beam, SpellChainBeam, SpellChainBeam, picks[1], 120000);
             state.castObject = beam->GetGUID();
         }
-        boss->TextEmote("Archivist Galford binds " + picks[0]->GetName() + " and " + picks[1]->GetName()
-            + " with searing chains! Run apart!", nullptr, true);
+        boss->TextEmote("档案员加尔福特用灼热锁链束缚了 " + picks[0]->GetName() + " 和 " + picks[1]->GetName() + "！快分开跑！", nullptr, true);
     }
 
     void UpdateNoxxion(Creature* boss, BossState& state)
@@ -8032,7 +7982,7 @@ namespace
             player->InterruptNonMeleeSpells(false);
             ShareOrHit(boss, player, SpellCausticVapor, 1564, 25.0f, SPELL_SCHOOL_MASK_NATURE);
         }
-        boss->TextEmote("Noxxion releases a burst of caustic vapor!", nullptr, true);
+        boss->TextEmote("诺克赛恩释放出一团腐蚀性蒸汽！", nullptr, true);
     }
 
     void UpdateRazorlash(Creature* boss, BossState& state)
@@ -8052,7 +8002,7 @@ namespace
             SendCastGo(boss, SpellRazorLash, nullptr, AsUnits(lashed));
             for (Player* player : lashed)
                 CastAura(boss, player, SpellRazorRend, 9000);
-            boss->TextEmote("Razorlash whips through the room!", nullptr, true);
+            boss->TextEmote("拉佐拉什的藤鞭横扫整个房间！", nullptr, true);
         }
         bool const volley = (!state.once && boss->GetHealthPct() <= 66.0f)
             || (!state.twice && boss->GetHealthPct() <= 20.0f);
@@ -8060,7 +8010,7 @@ namespace
         {
             bool& done = state.once ? state.twice : state.once;
             done = true;
-            boss->TextEmote("Razorlash bristles with thorns!", nullptr, true);
+            boss->TextEmote("拉佐拉什竖起了尖刺！", nullptr, true);
             Begin(boss, state, SpellRazorlashVolley, nullptr, 2000, true, false,
                 [](Creature* boss, BossState& state, Unit*)
             {
@@ -8100,7 +8050,7 @@ namespace
         SendCastGo(boss, SpellThornyWhip, target, { target });
         Knock(target, boss->GetPositionX(), boss->GetPositionY(), -std::max(2.0f, dist / (2.0f * 6.0f / 19.29f)), 6.0f);
         CastAura(boss, target, SpellThornLaceration, 8000);
-        boss->TextEmote("Razorlash yanks " + target->GetName() + " in with a thorny whip!", target, true);
+        boss->TextEmote("拉佐拉什用荆棘鞭将 " + target->GetName() + " 拽了过来！", target, true);
     }
 
     void DetonateVenom(Creature* boss, Unit* target)
@@ -8158,7 +8108,7 @@ namespace
         if (state.afflicted.empty())
             return;
         state.markEnd = Now() + 5000;
-        boss->TextEmote("Lord Vyletongue afflicts his enemies with cursed venom! Spread out!", nullptr, true);
+        boss->TextEmote("维莱塔格领主用诅咒毒液感染他的敌人！分散站位！", nullptr, true);
     }
 
     void UpdateBaelgarSpawn(Creature* spawn)
@@ -8305,7 +8255,7 @@ namespace
             }
             trogg->SetInCombatWithZone();
         }
-        boss->TextEmote("Oggleflint calls his followers! One of them is his Chosen!", nullptr, true);
+        boss->TextEmote("奥格弗林特召唤了他的追随者！其中一人是他的天选者！", nullptr, true);
     }
 
     void FollowerDied(Creature* trogg)
@@ -8320,13 +8270,13 @@ namespace
         if (it->second.flag)
         {
             SpreadAll(boss, SpellOggleflintFury, 3236, SPELL_SCHOOL_MASK_NORMAL);
-            boss->TextEmote("Oggleflint is enraged by the death of his Chosen!", nullptr, true);
+            boss->TextEmote("天选者的死亡激怒了奥格弗林特！", nullptr, true);
             return;
         }
         if (++owner->second.counter == 2)
         {
             Permanent(boss, boss, SpellExposedChieftain);
-            boss->TextEmote("Oggleflint's followers have fallen! He is left exposed!", nullptr, true);
+            boss->TextEmote("奥格弗林特的追随者倒下了！他露出了破绽！", nullptr, true);
         }
     }
 
@@ -8337,7 +8287,7 @@ namespace
             return;
         state.counter = 0;
         state.pendingAt = 0;
-        boss->TextEmote("Taragaman hungers! Blood pools beneath him!", nullptr, true);
+        boss->TextEmote("塔拉加曼饥渴难耐！鲜血在他脚下汇聚！", nullptr, true);
         Begin(boss, state, SpellConsumingHunger, nullptr, 3000, true, false, [](Creature* boss, BossState& state, Unit*)
         {
             AddZone(boss, state, SpellHungerPool, boss->GetPosition(), 5.0f, 3600000, 718);
@@ -8542,7 +8492,7 @@ namespace
         if (boss->GetHealthPct() <= 20.0f)
         {
             state.thrice = true;
-            boss->TextEmote("The fel eyes burst into a barrage of fel fireballs! Dodge them!", nullptr, true);
+            boss->TextEmote("邪能之眼爆发出成片的邪能火球！快躲开！", nullptr, true);
             FelNova(boss, state);
             return;
         }
@@ -8556,10 +8506,10 @@ namespace
             if (state.counter == 3)
             {
                 LinkEyes(boss, state);
-                boss->TextEmote("Jergosh links his fel eyes into a demonic network!", nullptr, true);
+                boss->TextEmote("杰戈什将他的邪能之眼连接成了恶魔网络！", nullptr, true);
             }
             else
-                boss->TextEmote("Jergosh opens a fel eye!", nullptr, true);
+                boss->TextEmote("杰戈什睁开了一只邪能之眼！", nullptr, true);
         }
         if (!Due(state.first))
             return;
@@ -8623,7 +8573,7 @@ namespace
         state.marked = target->GetGUID();
         CastAura(boss, target, SpellDeadlyMark, 5000);
         CastAura(boss, target, SpellSoakMarkerGreen, 5000);
-        boss->TextEmote("Bazzalan marks " + target->GetName() + " for death! Share the ambush!", target, true);
+        boss->TextEmote("巴扎兰将 " + target->GetName() + " 标记为死亡目标！靠近分担伏击！", target, true);
         Begin(boss, state, SpellDeadlyAmbush, target, 5000, true, false,
             [](Creature* boss, BossState& state, Unit* target)
         {
@@ -8663,7 +8613,7 @@ namespace
         target->NearTeleportTo(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ(), target->GetOrientation());
         boss->NearTeleportTo(to.GetPositionX(), to.GetPositionY(), to.GetPositionZ(), boss->GetOrientation());
         state.pendingAt = Now() + 300;
-        boss->TextEmote("Pusillin swaps places with " + target->GetName() + "!", target, true);
+        boss->TextEmote("普希林与 " + target->GetName() + " 交换了位置！", target, true);
     }
 
     constexpr float AltarRuneSpots[3][3] =
@@ -8693,7 +8643,7 @@ namespace
             AddZone(boss, state, SpellAltarRune, rune.pos, 3.0f, 8000, 0);
             state.runes.push_back(rune);
         }
-        boss->TextEmote("Shadow runes flare up around the altar! Stand on them to break them!", nullptr, true);
+        boss->TextEmote("祭坛周围的暗影符文亮起了！站到符文上将其破除！", nullptr, true);
     }
 
     void UpdateZevrim(Creature* boss, BossState& state)
@@ -8865,7 +8815,7 @@ namespace
         if (state.once || boss->GetHealthPct() > 50.0f || !Ready(boss, state))
             return;
         state.once = true;
-        boss->TextEmote("Lethtendris tears open a dark portal!", nullptr, true);
+        boss->TextEmote("莱森德里斯撕裂了一道黑暗传送门！", nullptr, true);
         Begin(boss, state, SpellSummoningRitual, nullptr, 4000, true, false, [](Creature* boss, BossState& state, Unit*)
         {
             Position const pos = OnGround(boss, Ahead(boss, boss->GetOrientation() + float(M_PI) / 2.0f, 5.0f));
@@ -8884,7 +8834,7 @@ namespace
             pet->SetInCombatWithZone();
             if (Unit* victim = boss->GetVictim())
                 pet->AI()->AttackStart(victim);
-            boss->TextEmote("A demon steps out of the portal!", nullptr, true);
+            boss->TextEmote("一个恶魔从传送门中走了出来！", nullptr, true);
         });
     }
 
@@ -8903,7 +8853,7 @@ namespace
             if (!Due(minion.hitAt))
                 return;
             Permanent(boss, boss, SpellVoidShield);
-            boss->TextEmote("The voidwalker sacrifices itself to shield Lethtendris!", nullptr, true);
+            boss->TextEmote("虚空行者牺牲自己，为莱森德里斯提供护盾！", nullptr, true);
             minion.done = true;
             pet->DespawnOrUnsummon();
             return;
@@ -8928,7 +8878,7 @@ namespace
             pet->SetControlled(true, UNIT_STATE_ROOT);
             pet->AddUnitState(UNIT_STATE_CASTING);
             SendCastStart(pet, SpellVoidSacrifice, nullptr, 3000);
-            pet->TextEmote("The voidwalker begins to sacrifice itself!", nullptr, true);
+            pet->TextEmote("虚空行者开始牺牲自己！", nullptr, true);
             return;
         }
         if (!Due(minion.castAt))
@@ -9078,7 +9028,7 @@ namespace
             {
                 boss->RemoveAurasDueToSpell(SpellLivingBark);
                 boss->RemoveAurasDueToSpell(SpellLivingRoots);
-                boss->TextEmote("Tendris' living bark crumbles!", nullptr, true);
+                boss->TextEmote("腾德里斯的活体树皮碎裂了！", nullptr, true);
             }
         }
         if (!state.once && boss->GetHealthPct() <= 33.0f)
@@ -9098,7 +9048,7 @@ namespace
                     state.adds.push_back(root->GetGUID());
                 }
             }
-            boss->TextEmote("Tendris is encased in living bark! Destroy the Living Roots!", nullptr, true);
+            boss->TextEmote("腾德里斯被活体树皮包裹住了！摧毁活根！", nullptr, true);
             return;
         }
         if (!state.first)
@@ -9127,7 +9077,7 @@ namespace
                 state.strikes.push_back(strike);
             }
         }
-        boss->TextEmote("Brambles creep through the ground!", nullptr, true);
+        boss->TextEmote("荆棘藤蔓在地面上蔓延！", nullptr, true);
         Begin(boss, state, SpellCreepingBramble, nullptr, 2000, true, false,
             [angles, origin](Creature* boss, BossState& state, Unit*)
         {
@@ -9293,7 +9243,7 @@ namespace
         boss->SetStandState(UNIT_STAND_STATE_STAND);
         boss->SetReactState(REACT_AGGRESSIVE);
         Permanent(boss, boss, SpellIllyannaGrief);
-        boss->TextEmote("Illyanna is consumed by grief and rage!", nullptr, true);
+        boss->TextEmote("伊利安娜被悲伤与狂怒吞噬了！", nullptr, true);
         if (Unit* victim = boss->SelectVictim())
             boss->AI()->AttackStart(victim);
     }
@@ -9397,7 +9347,7 @@ namespace
                 ferra->GetMotionMaster()->MoveCharge(target->GetPositionX(), target->GetPositionY(),
                     target->GetPositionZ());
                 state.step = Now() + uint32(ferra->GetExactDist(target) / SPEED_CHARGE * 1000.0f) + 150;
-                boss->TextEmote("Illyanna sends Ferra to maul " + target->GetName() + "!", target, true);
+                boss->TextEmote("伊利安娜派费拉扑向 " + target->GetName() + "！", target, true);
                 break;
             case 1:
                 state.phase = PhaseThroat;
@@ -9405,7 +9355,7 @@ namespace
                 ferra->AI()->AttackStart(target);
                 Apply(ferra, ferra, SpellThroatHunt, 10000);
                 SendChannelStart(ferra, SpellGoForTheThroat, SpellGoForTheThroat, target, 10000);
-                boss->TextEmote("Ferra goes for " + target->GetName() + "'s throat! Run!", target, true);
+                boss->TextEmote("费拉咬向 " + target->GetName() + " 的喉咙！快跑！", target, true);
                 break;
             default:
                 state.phase = PhaseRampage;
@@ -9414,7 +9364,7 @@ namespace
                 for (Player* player : Shuffled(PlayersNear(boss, 60.0f)))
                     state.queue.push_back(player->GetGUID());
                 state.step = Now();
-                boss->TextEmote("Ferra goes on a rampage!", nullptr, true);
+                boss->TextEmote("费拉开始狂暴冲撞！", nullptr, true);
                 break;
         }
     }
@@ -9506,7 +9456,7 @@ namespace
         if (!Due(state.first) || !Ready(boss, state))
             return;
         state.first = Now() + 25000;
-        boss->TextEmote("Kalendris projects phantasmal clones!", nullptr, true);
+        boss->TextEmote("卡兰德里斯投射出幻影分身！", nullptr, true);
         Begin(boss, state, SpellPhantasmalShockwave, nullptr, 2000, true, false,
             [](Creature* boss, BossState& state, Unit*)
         {
@@ -9560,8 +9510,7 @@ namespace
                 orb->SetDisableGravity(true);
                 Minions[KeyOf(orb)].endAt = Now() + 15000;
             }
-        boss->TextEmote("Immol'thar overloads with arcane energy! "
-            "Gather the arcane orbs to shield yourself from the blast!", nullptr, true);
+        boss->TextEmote("伊莫塔尔因奥术能量而过载！收集奥术宝珠以抵挡爆炸！", nullptr, true);
     }
 
     void UpdateImmolthar(Creature* boss, BossState& state)
@@ -9570,7 +9519,7 @@ namespace
         {
             state.pendingAt = 0;
             boss->RemoveAurasDueToSpell(SpellArcaneOverload);
-            boss->TextEmote("Immol'thar's arcane shield explodes!", nullptr, true);
+            boss->TextEmote("伊莫塔尔的奥术护盾爆炸了！", nullptr, true);
             SpreadAll(boss, SpellOverloadBlast, 5332, SPELL_SCHOOL_MASK_SHADOW);
         }
         if (!state.once && boss->GetHealthPct() <= 50.0f && Ready(boss, state))
@@ -9581,7 +9530,7 @@ namespace
         if (state.counter >= 3 || boss->GetHealthPct() > StompThresholds[state.counter] || !Ready(boss, state))
             return;
         ++state.counter;
-        boss->TextEmote("Immol'thar prepares an Unstable Stomp! Interrupt him!", nullptr, true);
+        boss->TextEmote("伊莫塔尔正在准备不稳定践踏！打断他！", nullptr, true);
         Begin(boss, state, SpellUnstableStomp, nullptr, 3000, true, true, [](Creature* boss, BossState& state, Unit*)
         {
             Channel(boss, state, SpellUnstableStompChannel, SpellUnstableStompChannel, nullptr, 5000, 1000, false,
@@ -9641,7 +9590,7 @@ namespace
         }
         if (credit)
         {
-            book->TextEmote(credit->GetName() + " slams the " + book->GetName() + " shut!", credit, false);
+            book->TextEmote(credit->GetName() + " 猛地合上了 " + book->GetName() + "！", credit, false);
             Unit::Kill(credit, book);
             book->DespawnOrUnsummon(Milliseconds(3000));
             return;
@@ -9702,8 +9651,7 @@ namespace
             return;
         state.first = Now() + 45000;
         SendCastGo(boss, SpellForbiddenKnowledge, nullptr, {});
-        boss->TextEmote("Prince Tortheldrin opens his forbidden books! Interrupt or control them to close them!",
-            nullptr, true);
+        boss->TextEmote("托塞德林王子翻开了他的禁忌之书！打断或控制它们以将其合上！", nullptr, true);
         std::vector<uint32> books = { NpcBookOfFlames, NpcBookOfSilence, NpcBookOfDecay };
         Acore::Containers::RandomShuffle(books);
         for (std::size_t i = 0; i < books.size(); ++i)
@@ -9842,7 +9790,7 @@ namespace
         Player* winner = loser == a ? b : a;
         CastAura(boss, loser, SpellChallengeLost, 3000);
         Apply(winner, winner, SpellChallengeWon, 30000);
-        boss->TextEmote(winner->GetName() + " wins Mol'dar's challenge!", winner, true);
+        boss->TextEmote(winner->GetName() + " 赢得了莫尔达的挑战！", winner, true);
     }
 
     void RunGroundWaves(Creature* boss, BossState& state)
@@ -9895,8 +9843,7 @@ namespace
                     CastAura(boss, fighter, SpellOgreDuel, 60000);
                 boss->ForceValuesUpdateAtIndex(UNIT_FIELD_FLAGS);
                 SendCastGo(boss, SpellOgresChallenge, nullptr, AsUnits(fighters));
-                boss->TextEmote("Mol'dar demands a contest! " + fighters[0]->GetName() + " and "
-                    + fighters[1]->GetName() + " must fight each other!", nullptr, true);
+                boss->TextEmote("莫尔达要求举行一场比试！" + fighters[0]->GetName() + " 和 " + fighters[1]->GetName() + " 必须互相决斗！", nullptr, true);
             }
         }
         if (!state.second)
@@ -9924,7 +9871,7 @@ namespace
                 SpawnSwirl(boss, state, strike);
             }
         }
-        boss->TextEmote("Mol'dar raises his fists to break the ground!", nullptr, true);
+        boss->TextEmote("莫尔达举起双拳，准备砸裂地面！", nullptr, true);
         Begin(boss, state, SpellGroundbreaker, nullptr, 2000, true, false,
             [angles](Creature* boss, BossState& state, Unit*)
         {
@@ -10038,7 +9985,7 @@ namespace
             strike.kind = kinds[i];
             state.strikes.push_back(strike);
         }
-        boss->TextEmote("Kreeg tosses his brews around! Drink them or smash them!", nullptr, true);
+        boss->TextEmote("克里格把他的酒到处乱扔！喝掉它们，或者砸碎它们！", nullptr, true);
     }
 
     void UpdateBrewBottle(Creature* bottle, MinionState& minion)
@@ -10080,7 +10027,7 @@ namespace
         brew.end = Now() + 15000;
         brew.next = Now();
         state->brews.push_back(brew);
-        boss->TextEmote(drinker->GetName() + " drinks the " + bottle->GetName() + "!", nullptr, true);
+        boss->TextEmote(drinker->GetName() + " 喝下了 " + bottle->GetName() + "！", nullptr, true);
         bottle->DespawnOrUnsummon();
         minion.done = true;
     }
@@ -10106,7 +10053,7 @@ namespace
             && roll_chance_i(7))
         {
             Apply(player, boss, SpellGreenBrewPoison, 0);
-            boss->TextEmote("Kreeg is poisoned by the green brew!", nullptr, true);
+            boss->TextEmote("克里格被绿色酒液毒倒了！", nullptr, true);
         }
         if (boss->IsAlive() && player->HasAura(SpellBlueBrew) && !boss->HasAura(SpellBlueBrewFreeze)
             && roll_chance_i(7))
@@ -10115,7 +10062,7 @@ namespace
                 Apply(player, boss, SpellBlueBrewFreeze, 3000);
                 boss->SetControlled(true, UNIT_STATE_STUNNED);
                 state->markEnd = Now() + 3000;
-                boss->TextEmote("Kreeg is frozen solid by the blue brew!", nullptr, true);
+                boss->TextEmote("克里格被蓝色酒液冻成了冰块！", nullptr, true);
             }
         active = false;
     }
@@ -10151,9 +10098,7 @@ namespace
                 victim->GetOrientation());
             if (TempSummon* mark = Stalker(boss, state, land, 7000))
                 Apply(mark, mark, SpellSoakMarkerBrown, 7000);
-            boss->TextEmote("Fengus grabs " + victim->GetName()
-                + (other ? " and prepares to hurl them at " + other->GetName() + "!" : " and prepares to hurl them!"),
-                victim, true);
+            boss->TextEmote("芬古斯抓住了 " + victim->GetName() + (other ? "，准备将其掷向 " + other->GetName() + "！" : "，准备将其掷出！"), victim, true);
             Begin(boss, state, SpellOgreToss, victim, 5000, true, false, [](Creature*, BossState& state, Unit* target)
             {
                 Player* victim = target ? target->ToPlayer() : nullptr;
@@ -10257,7 +10202,7 @@ namespace
             Unit::Kill(boss, guard);
             guard->DespawnOrUnsummon(Milliseconds(3000));
         }
-        boss->TextEmote("The executioners crash into each other!", nullptr, true);
+        boss->TextEmote("行刑者互相撞在了一起！", nullptr, true);
     }
 
     void ReleaseExecutioners(Creature* boss, BossState& state)
@@ -10295,7 +10240,7 @@ namespace
             strike.at = Now() + travel + 150;
             strike.kind = 1;
             state.strikes.push_back(strike);
-            boss->TextEmote("The executioners' paths cross! They charge straight into each other!", nullptr, true);
+            boss->TextEmote("行刑者的路线交叉了！他们径直冲向彼此！", nullptr, true);
             return;
         }
         for (std::size_t i = 0; i < guards.size(); ++i)
@@ -10400,8 +10345,7 @@ namespace
         }
         state.markEnd = Now() + 6000;
         SendCastGo(boss, SpellExecuteOrder, nullptr, AsUnits(picks));
-        boss->TextEmote("Kromcrush orders his executioners to crush " + picks[0]->GetName() + " and "
-            + picks[1]->GetName() + "! Cross their paths!", nullptr, true);
+        boss->TextEmote("克罗卡斯命令行刑者碾碎 " + picks[0]->GetName() + " 和 " + picks[1]->GetName() + "！交叉他们的路线！", nullptr, true);
     }
 
     void RaiseAddHealth(Creature* creature)
@@ -11148,7 +11092,7 @@ public:
                 && state->channelSpell == SpellCauterize;
             if (Interrupt(boss, *state))
             {
-                boss->TextEmote(credit->GetName() + " interrupts " + boss->GetName() + "!", credit, false);
+                boss->TextEmote(credit->GetName() + " 打断了 " + boss->GetName() + "！", credit, false);
                 if (cauterize)
                     ExposeGalgann(boss);
             }

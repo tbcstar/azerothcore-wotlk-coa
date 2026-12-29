@@ -31,7 +31,6 @@
 #include <utility>
 #include <vector>
 
-
 namespace
 {
     constexpr uint32 MapShadowfangKeep = 33;
@@ -415,7 +414,7 @@ namespace
             state.first = Now() + 22000;
             if (Player* target = RandomNonTank(boss, true))
             {
-                boss->TextEmote("Rethilgore reaches for " + target->GetName() + "!", target, true);
+                boss->TextEmote("雷希戈尔伸手抓向 " + target->GetName() + "！", target, true);
                 Begin(boss, state, SpellStrangulate, target, false, [](Creature* boss, BossState& state, Unit* unit)
                 {
                     Player* target = unit ? unit->ToPlayer() : nullptr;
@@ -457,7 +456,7 @@ namespace
         if (state.once || Casting(state) || boss->GetHealthPct() > 30.0f)
             return;
         state.once = true;
-        boss->TextEmote("Baron Silverlaine calls upon the wail of his ancestors!", nullptr, true);
+        boss->TextEmote("席瓦莱恩男爵唤起了祖先的悲鸣！", nullptr, true);
         Begin(boss, state, SpellWailOfSouls, nullptr, false, [](Creature* boss, BossState& state, Unit*)
         {
             SendCastGo(boss, SpellWailOfSouls, nullptr, {});
@@ -498,7 +497,7 @@ namespace
         if (!Due(state.first) || Casting(state) || boss->HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY))
             return;
         state.first = Now() + 18000;
-        boss->TextEmote("Commander Springvale raises his hammer for an unending judgement!", nullptr, true);
+        boss->TextEmote("斯普林维尔指挥官举起战锤，准备施以无尽的审判！", nullptr, true);
         Begin(boss, state, SpellJudgement, nullptr, false, [](Creature* boss, BossState&, Unit*)
         {
             std::vector<Player*> players = PlayersNear(boss);
@@ -520,7 +519,7 @@ namespace
         if (Due(state.first) && !Casting(state))
         {
             state.first = Now() + 20000;
-            boss->TextEmote("Odo the Blindwatcher draws breath for a piercing shriek!", nullptr, true);
+            boss->TextEmote("盲眼守卫奥杜深吸一口气，准备发出刺耳的尖啸！", nullptr, true);
             Begin(boss, state, SpellPiercingScreech, nullptr, true, [](Creature* boss, BossState&, Unit*)
             {
                 std::vector<Player*> players = PlayersNear(boss);
@@ -601,7 +600,7 @@ namespace
                 target = RandomNonTank(boss, false);
             if (target)
             {
-                boss->TextEmote("Fenrus fixes his eyes on " + target->GetName() + "!", target, true);
+                boss->TextEmote("芬鲁斯死死盯住了 " + target->GetName() + "！", target, true);
                 Begin(boss, state, SpellShadowBite, target, false, [](Creature* boss, BossState& state, Unit* unit)
                 {
                     Player* target = unit ? unit->ToPlayer() : nullptr;
@@ -656,7 +655,7 @@ namespace
             state.first = Now() + 12000;
             if (Player* target = RandomNonTank(boss, false))
             {
-                boss->TextEmote("Wolf Master Nandos sniffs out " + target->GetName() + "!", target, true);
+                boss->TextEmote("狼王南杜斯嗅出了 " + target->GetName() + " 的气味！", target, true);
                 Begin(boss, state, SpellScentOfBlood, target, false, [](Creature* boss, BossState& state, Unit* unit)
                 {
                     Player* target = unit ? unit->ToPlayer() : nullptr;
@@ -701,7 +700,7 @@ namespace
             state.ravageAt = 0;
             if (Player* target = RandomOf(PlayersNear(boss, 40.0f)))
             {
-                boss->TextEmote("Wolf Master Nandos crouches to pounce on " + target->GetName() + "!", target, true);
+                boss->TextEmote("狼王南杜斯伏低身子，准备扑向 " + target->GetName() + "！", target, true);
                 Begin(boss, state, SpellRavage, target, false, [](Creature* boss, BossState& state, Unit* unit)
                 {
                     Player* target = unit ? unit->ToPlayer() : nullptr;
@@ -743,7 +742,7 @@ namespace
         if (state.novaPending && !Casting(state))
         {
             state.novaPending = false;
-            boss->TextEmote("Archmage Arugal gathers void energy!", nullptr, true);
+            boss->TextEmote("大法师阿鲁高正在凝聚虚空能量！", nullptr, true);
             Begin(boss, state, SpellShadowNova, nullptr, false, [](Creature* boss, BossState&, Unit*)
             {
                 std::vector<Player*> players = PlayersNear(boss);
@@ -763,8 +762,7 @@ namespace
             if (Player* target = RandomOf(PlayersNear(boss)))
             {
                 state.once = true;
-                boss->TextEmote("Archmage Arugal begins to bind his essence to " + target->GetName() + "!", target,
-                    true);
+                boss->TextEmote("大法师阿鲁高开始将自己的精华与 " + target->GetName() + " 绑定！", target, true);
                 Begin(boss, state, SpellVoidLink, target, false, [](Creature* boss, BossState& state, Unit* unit)
                 {
                     Player* target = unit ? unit->ToPlayer() : nullptr;
@@ -776,8 +774,7 @@ namespace
                     SendCastGo(boss, SpellVoidLink, target, { target });
                     Apply(boss, target, SpellVoidLink, 5000);
                     Apply(boss, target, SpellLinkTether, 5000);
-                    boss->TextEmote("Arugal's void link binds " + target->GetName()
-                        + "! Damage to Arugal now hurts them too.", target, true);
+                    boss->TextEmote("阿鲁高的虚空链接束缚了 " + target->GetName() + "！现在对阿鲁高造成的伤害也会伤害到其目标。", target, true);
                     state.link = target->GetGUID();
                     state.linkEnd = Now() + 5000;
                 }, VoidLinkCastTime);

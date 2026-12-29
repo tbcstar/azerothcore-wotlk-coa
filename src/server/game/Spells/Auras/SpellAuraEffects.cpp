@@ -2231,6 +2231,8 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
         case FORM_STEALTH:                                  // 0x1E
         case FORM_MOONKIN:                                  // 0x1F
         case FORM_SPIRITOFREDEMPTION:                       // 0x20
+        case 0x24:
+        case 0x25:
         // CoA custom forms above the Venomancer pair; they ride the class default resource policy.
         case 0x31:
         case 0x32:

@@ -12365,6 +12365,7 @@ void Unit::Mount(uint32 mount, uint32 VehicleId, uint32 creatureEntry)
         {
             if (CreateVehicleKit(VehicleId, creatureEntry))
             {
+                GetVehicleKit()->MarkMountKit();
                 GetVehicleKit()->Reset();
 
                 // Send others that we now have a vehicle
@@ -12434,8 +12435,8 @@ void Unit::Dismount()
     data << GetPackGUID();
     SendMessageToSet(&data, true);
 
-    // dismount as a vehicle
-    if (IsPlayer() && GetVehicleKit())
+    // dismount as a vehicle; a vehicle kit the mount did not create stays
+    if (IsPlayer() && GetVehicleKit() && GetVehicleKit()->IsMountKit())
     {
         // Send other players that we are no longer a vehicle
         data.Initialize(SMSG_PLAYER_VEHICLE_DATA, 8 + 4);
@@ -15191,7 +15192,10 @@ void Unit::SetDisplayId(uint32 modelId, std::optional<float> displayScale /*= {}
     SetUInt32Value(UNIT_FIELD_DISPLAYID, modelId);
 
     // Set Gender by modelId
-    if (CreatureModelInfo const* minfo = sObjectMgr->GetCreatureModelInfo(modelId))
+    // CoA: a player back in its native model takes its own gender again; custom race models carry none of their own.
+    if (IsPlayer() && modelId == GetNativeDisplayId())
+        SetByteValue(UNIT_FIELD_BYTES_0, 2, GetByteValue(PLAYER_BYTES_3, 0));
+    else if (CreatureModelInfo const* minfo = sObjectMgr->GetCreatureModelInfo(modelId))
         SetByteValue(UNIT_FIELD_BYTES_0, 2, minfo->gender);
 
     _displayScale = displayScale;

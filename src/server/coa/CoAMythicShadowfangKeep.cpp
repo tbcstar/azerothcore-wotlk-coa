@@ -953,7 +953,7 @@ public:
                 return;
         }
 
-        boss->TextEmote(credit->GetName() + " interrupts " + boss->GetName() + "!", credit, false);
+        boss->TextEmote("打断了 " + credit->GetName() + " 的施法！", credit, false);
         auto const& targets = *spell->GetUniqueTargetInfo();
         auto const hit = std::ranges::find(targets, boss->GetGUID(), &TargetInfo::targetGUID);
         if (hit == targets.end() || !hit->interruptedNativeCast)

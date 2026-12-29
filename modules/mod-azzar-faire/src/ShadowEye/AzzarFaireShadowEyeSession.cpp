@@ -1507,7 +1507,7 @@ namespace AzzarFaire::ShadowEye
 
             member.down = false;
             member.out = true;
-            TellCentered(VoidTag + Red + member.name + "|r left their dwarf and is out of this round!");
+            TellCentered(VoidTag + Red + member.name + "|r 离开了自己的矮人，本轮出局！");
         }
     }
 

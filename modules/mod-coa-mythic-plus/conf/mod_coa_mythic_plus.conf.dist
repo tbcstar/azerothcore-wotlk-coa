@@ -144,7 +144,7 @@ MythicPlus.Caches.WeeklyCap = 80
 #                     表示从任何角色首次获得硬币或打开宝库的那一周开始计算。
 #        Default:     0
 
-MythicPlus.Caps.StartWeek = 0
+MythicPlus.Caps.StartWeek = 5026
 
 #
 #    MythicPlus.Spoils.MythicDungeonFinderOnly

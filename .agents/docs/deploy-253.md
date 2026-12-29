@@ -11,14 +11,20 @@ cat /home/wow/acore/env/dist/bin/.build-info      # heads, build-id, dirty files
 bash deploy253.sh --status                        # build-id in place vs build tree, ports, sessions, lock
 ```
 
-Three repositories are pinned, independently (the bot modules are described in
-[bot-modules](../../docs/coa/bot-modules.md)):
+Two kinds of source live on the box, and both must come from this repository before a test run (the bot modules
+are described in [bot-modules](../../docs/coa/bot-modules.md)):
 
-| path | repository | branch |
+| path | what the box holds | how it is synced |
 | --- | --- | --- |
-| `/home/wow/acore/src` | the fork (`tbcstar/*`) | `main` |
-| `/home/wow/acore/src/modules/mod-playerbots` | `tbcstar/mod-playerbots` | `coa` |
-| `/home/wow/acore/src/modules/mod-dungeon-clear` | `tbcstar/mod-dungeon-clear` | `coa` |
+| `/home/wow/acore/src` | a real git checkout on `main`, commit = what is built | git bundle over `scp` |
+| `/home/wow/acore/src/modules/mod-playerbots` | a plain source tree (no `.git`) | `git archive` of `coa` from the module repository |
+| `/home/wow/acore/src/modules/mod-dungeon-clear` | a plain source tree (no `.git`) | `git archive` of `coa` from the module repository |
+
+The checkout has **no remote**: the box cannot reach the network, so commits travel as bundles. The module
+trees are not checkouts either; their history only exists in the module repositories on the workstation, and
+`tools/sync253.sh` replaces each tree wholesale from its repository. A test therefore only counts as "based on
+the repository" when the checkout is at the intended commit **and** both module trees were refreshed in the same
+run.
 
 `mod-coa-playerbots` was removed on 2026-12-21; its checkout is archived off the box, not deleted. The box must
 build with `-DMODULES=static` so the playerbots sources are linked in; the `mod-playerbots` database
@@ -27,24 +33,43 @@ build with `-DMODULES=static` so the playerbots sources are linked in; the `mod-
 `modules/` holds separate repositories: the main repository's `.gitignore` ignores `/modules/*` except a tracked
 set, so a main-repository commit never carries module changes. Pin both or the box lies about half of itself.
 
-## The sync flow (five lines)
+## The sync flow: `tools/sync253.sh`
+
+One command from this checkout does the whole migration, and it refuses to run when the box holds work the
+repository does not:
 
 ```bash
-# local, once per change: bundle the origin ref, not the work tree
-git bundle create main.bundle refs/remotes/origin/main && scp main.bundle wow@10.10.10.253:/home/wow/backup/bundles/
-# box: fetch the bundle into the existing checkout, then move the pin
-git -C /home/wow/acore/src fetch /home/wow/backup/bundles/main.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
-git -C /home/wow/acore/src reset --mixed <main-sha>            # --mixed, never --hard (see below)
-git -C /home/wow/acore/src/modules/mod-playerbots fetch /home/wow/backup/bundles/playerbots.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
-git -C /home/wow/acore/src/modules/mod-playerbots reset --hard <playerbots-sha>
-git -C /home/wow/acore/src/modules/mod-dungeon-clear fetch /home/wow/backup/bundles/dungeon-clear.bundle 'refs/remotes/origin/*:refs/remotes/origin/*'
-git -C /home/wow/acore/src/modules/mod-dungeon-clear reset --hard <dungeon-clear-sha>
+tools/sync253.sh             # sources only: bundle → checkout, module trees replaced
+tools/sync253.sh --deploy    # then build → install → restart → stability watch → evidence card
+```
+
+What it does, in order:
+
+1. reads the box HEAD and aborts unless that commit exists here **and** is an ancestor of the local commit;
+2. saves the box work tree (`git diff`, changed-file tarball, `data/sql` tarball) into `/home/wow/acore/backups`,
+   then stashes the local changes;
+3. ships a `git bundle` of the local branch, fetches it in the checkout, force-checks out `main` at that commit;
+4. re-materialises `data/sql` from the synced commit (see the sparse-checkout trap below);
+5. replaces every module tree that is its own repository here with a fresh `git archive` of its HEAD, moving the
+   old tree into `/home/wow/acore/backups/old-modules-<utc>/`;
+6. with `--deploy`, starts `deploy253.sh` inside the synced tree.
+
+The manual equivalent, when the script cannot be used:
+
+```bash
+git bundle create main.bundle main --not <box-head>
+scp main.bundle wow@10.10.10.253:/tmp/
+# box
+git -C /home/wow/acore/src fetch /tmp/main.bundle main
+git -C /home/wow/acore/src checkout -f -B main FETCH_HEAD
+git -C /home/wow/acore/src archive HEAD data/sql | tar -x -C /home/wow/acore/src   # sparse checkout trap
 ```
 
 `git bundle` refuses a **shallow** clone (`did not send all necessary objects`): run
 `git fetch --unshallow <remote>` once in the module repository before bundling it.
 
-Then `git -C /home/wow/acore/src status --porcelain` must be empty in **both** repositories, and
+After a sync, `git -C /home/wow/acore/src status --porcelain` must be empty and the module trees must carry the
+expected commits; then:
 
 ```bash
 bash deploy253.sh            # build → install → restart → stability watch → evidence card
@@ -52,21 +77,22 @@ bash deploy253.sh --status   # build-id in place, ports, sessions, lock holder
 ```
 
 A deploy that changes no source can pass `--skip-build`: it still installs, rewrites `.build-info`, restarts and
-watches for 75 s. `sync253.sh` (kept on the box at `/home/wow/backup/sync253.sh`, not in the repository yet) is the
-scripted form of one such migration (scratch clone from a bundle → rsync → `.git` → pin → prove). It is only needed
-when the checkout has to be rebuilt from scratch; for the routine case the five lines above are enough.
+watches for 75 s.
 
 ## Trap: `reset --hard` deletes `data/sql`
 
-`data/sql` is kept out of the work tree with a sparse checkout (`/*`, `!/data/sql/`), because the box carries SQL
-that the repository does not own and a sync must never apply or revert it. That makes a hard reset destructive in
-a way that leaves no trace in `git status`:
+`data/sql` is kept out of the work tree with a sparse checkout (`/*`, `!/data/sql/`). That makes a hard reset
+destructive in a way that leaves no trace in `git status`:
 
 - `git reset --hard <sha>` re-materialises the index and **deletes the entire sparse-excluded `data/sql` tree**
-  (11,467 files, 2026-12-16). `git status` stays empty afterwards, so nothing warns you.
-- Use `git reset --mixed <sha>`: it rewrites the index only, and the work tree is already at the commit.
-- If it does happen, restore from `backup/src.bak-<ts>/data/sql` or `backup/data-sql-<ts>.tar.gz`; both carry the
-  same 11,467 files.
+  (11,911 files at 2026-12-29). `git status` stays empty afterwards, so nothing warns you.
+- `tools/sync253.sh` handles it: it archives `data/sql` into the backup directory first and then restores that
+  tree from the synced commit, so the database updater reads repository SQL. This happened for real on
+  2026-12-29 (the 2026-12-16 copy survives in `/home/wow/backup/`); after that the box runs the repository SQL,
+  not a hand-copied tree.
+- By hand, restore with `git -C /home/wow/acore/src archive HEAD data/sql | tar -x -C /home/wow/acore/src`.
+- `backup/src.bak-<ts>/data/sql` and `backup/data-sql-<ts>.tar.gz` still carry the 2026-12-16 box tree if an old
+  file has to be compared.
 
 The box's own SQL is then hidden from `git status` with index bits only, never by rewriting files:
 

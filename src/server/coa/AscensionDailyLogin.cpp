@@ -12,12 +12,15 @@
 #include "PlayerScript.h"
 #include "ScriptMgr.h"
 #include "StringFormat.h"
+#include "World.h"
 #include "WorldSession.h"
 #include "WorldPacket.h"
 #include <algorithm>
+#include <chrono>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -83,6 +86,9 @@ end)
 
     void CompleteDailyLogin(Player* player, PreparedQueryResult const& result)
     {
+        if (World::IsStopped())
+            return;
+
         WorldSession* session = player->GetSession();
         if (!session)
             return;
@@ -196,12 +202,27 @@ end)
     class DailyLoginWorld final : public WorldScript
     {
     public:
-        DailyLoginWorld() : WorldScript("coa_daily_login_world", {WORLDHOOK_ON_STARTUP, WORLDHOOK_ON_UPDATE}) { }
+        DailyLoginWorld() : WorldScript("coa_daily_login_world",
+            {WORLDHOOK_ON_STARTUP, WORLDHOOK_ON_UPDATE, WORLDHOOK_ON_SHUTDOWN}) { }
 
         void OnUpdate(uint32) override
         {
             std::lock_guard lock(commitLock);
             commits.ProcessReadyCallbacks();
+        }
+
+        void OnShutdown() override
+        {
+            std::lock_guard lock(commitLock);
+            commits.ProcessReadyCallbacks();
+            auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+            while (!commits.Empty() && std::chrono::steady_clock::now() < deadline)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                commits.ProcessReadyCallbacks();
+            }
+            if (!commits.Empty())
+                LOG_ERROR("coa.daily_login", "Daily login commits are still pending at shutdown; their mail and bazaar-token reserve are lost.");
         }
 
         void OnStartup() override

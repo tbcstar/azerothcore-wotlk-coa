@@ -131,7 +131,10 @@ struct ArenaTeamStats
     uint32 Rank;
 };
 
-#define MAX_ARENA_SLOT 4                                    // 0..2 slots
+// A player carries PLAYER_FIELD_ARENA_TEAM_INFO_1_1, which the update field table declares as 21
+// fields: three team slots of ARENA_TEAM_END (7) fields each. A fourth slot would make every
+// consumer write past that range, scraping the currency fields that follow it.
+#define MAX_ARENA_SLOT 3                                    // 0..2 slots: 2v2, 3v3, 5v5
 
 class ArenaTeam
 {

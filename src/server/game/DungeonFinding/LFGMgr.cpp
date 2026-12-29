@@ -1939,13 +1939,20 @@ namespace lfg
             }
         }
 
+        // The random-instance flag is consulted while the teleport moves the group into the new map
+        // (Map::AddInstanceEnterTime and the per-hour instance cap read it), so it must be decided
+        // before the teleport rather than after it. A new non-random instance has to clear a flag left
+        // by an earlier random run, otherwise the group keeps the per-hour exemption for good.
+        if (randomDungeon)
+            grp->AddLfgRandomInstanceFlag();
+        else if (proposal.isNew)
+            grp->RemoveLfgRandomInstanceFlag();
+
         for (Player* player : playersTeleported)
         {
             TeleportPlayer(player, false, teleportLocation);
         }
 
-        if (randomDungeon)
-            grp->AddLfgRandomInstanceFlag();
         if (Difficulty(dungeon->difficulty) == DUNGEON_DIFFICULTY_HEROIC)
             grp->AddLfgHeroicFlag();
 

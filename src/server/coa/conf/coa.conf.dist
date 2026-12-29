@@ -508,79 +508,71 @@ CoA.Battleground.WideBrackets.SpellParity.RaiseSpellsBelowTop = 0
 CoA.Battleground.WideBrackets.SpellParity.LowerSpellsAboveTop = 0
 
 #    CoA.Battleground.WideBrackets.ClassTuning.FollowLiftLevel
-#        Description: Every class and specialization has passive tuning auras ("CoA Aura - ...") whose
-#                     values change with the character's level. A player lifted to a higher level in a
-#                     battleground keeps the values of their own level, so a low-level player can deal more
-#                     damage to players, take less damage from players or heal more than a player of the
-#                     same class and specialization at the level they are lifted to (a few specializations
-#                     get less). When enabled, while lifted, these damage done to players, damage taken and
-#                     healing done values are those of the level they are lifted to, up or down, and return
-#                     to their own level when they leave the battleground. Pets deal damage to players with
-#                     their owner's values. Damage done to creatures keeps the own-level value. The level
-#                     they are lifted to is the bracket top, or at most MaxLiftLevels above their own level
-#                     when that key is set. The Templar's tuning already follows the lift whatever this key
-#                     says. Applies on startup and .reload config. After a reload, a player who is already
-#                     inside a battleground keeps the previous setting until their next battleground entry,
-#                     map change or level change; players who enter afterwards get the new setting at once.
+#        描述：每个职业和专精都有被动调校光环（"CoA Aura - ..."），其数值会随角色等级变化。
+#              在战场中被提升到更高等级的玩家，原本会保留其自身等级的数值，因此低等级玩家
+#              可能会比被提升到的等级下的同职业同专精玩家造成更高的玩家伤害、承受更低的玩家
+#              伤害或提供更高的治疗（少数专精则会更低）。
+#              启用后，在等级提升期间，这些对玩家造成的伤害、承受的伤害和治疗量数值
+#              将采用被提升到的等级对应的数值（向上或向下调整），离开战场后恢复为自身等级
+#              的数值。宠物对玩家造成伤害时使用其主人的数值。对生物造成的伤害仍保持
+#              自身等级的数值。
+#              他们被提升到的等级是分组上限，或者在设置了 MaxLiftLevels 键时，最多高于
+#              其自身等级 MaxLiftLevels 的等级。
+#              无论此键如何设置，圣堂武士的调校已经跟随等级提升。
+#              在启动和 .reload config 时应用。
+#              重载后，已经身处战场内的玩家会保留之前的设置，直到他们下次进入战场、
+#              切换地图或等级变化；之后进入的玩家会立即采用新设置。
 #        Default:     0 - (Disabled, lifted players keep their own-level tuning)
 #                     1 - (Enabled)
 
-CoA.Battleground.WideBrackets.ClassTuning.FollowLiftLevel = 0
+CoA.Battleground.WideBrackets.ClassTuning.FollowLiftLevel = 1
 
 #    CoA.Battleground.WideBrackets.SpellParity.MatchStatTermsToTop
-#        Description: A player lifted to a higher level in a battleground keeps the attack power, spell
-#                     power, healing power and stats of their own level, and the output ratio then
-#                     multiplies the part of a spell that comes from them, so that part can land above or
-#                     below what the same class deals at the level they are lifted to. When enabled, while
-#                     the amount of a lifted player's direct damage, direct heal or weapon strike effect on
-#                     a player, or a unit a player controls (pet, guardian, totem), of the same
-#                     battleground is calculated, and only where the output ratio scales that effect, each
-#                     of these values counts as the class has it at the level they are lifted to, up or
-#                     down, from shared level tables. A heal the output ratio does not scale only because
-#                     the spell also heals a percentage of maximum health (the Sun Cleric's Solar Prayer,
-#                     the Necromancer's Transfer Life) also counts these values at the level they are
-#                     lifted to; its percentage part and its flat points are not changed. This covers the
-#                     spell power, healing power and attack power bonuses of the server's damage and heal
-#                     bonus calculation, the weapon damage of weapon strikes with its attack power part
-#                     (and the Starcaller's arcane spell power part), and the stat terms that the class
-#                     bonus scripts add to a spell the player casts: the coefficient tables of the
-#                     Necromancer, Witch Hunter, Templar (Divine Trample, the damage of Divine Charge,
-#                     included), Witch Doctor, Sun Cleric, Cultist, Felsworn, Pyromancer, Starcaller,
-#                     Tinker, Venomancer and Knight of Xoroth, the Sun Cleric's Devotion and Justice
-#                     bonuses, the Felsworn's Ruin and Agility talent bonuses, the Primalist's Seismic
-#                     Smash and Mountain Fury bonuses, the Barbarian's Throw Weapon, Ancestral Strike,
-#                     Crush and Shattered Spear bonuses, the Bloodmage's heal and Shadow Strength
-#                     bonuses, the Chronomancer's Singularity Core bonus, the Guardian's Spiked
-#                     Reinforcement bonus and the Ranger's Quick-Witted bonus. The flat bonus of a ranked
-#                     weapon strike also takes the value of the rank the class has at that level, up or
-#                     down, as RaiseSpellsBelowTop and LowerSpellsAboveTop do for direct damage and heals,
-#                     whatever those keys say; like them, this does not depend on the target. Spells cast
-#                     by a summoned unit or device (such as the Primalist's Lesser Spirit Charge, cast by
-#                     the spirit, the Runemaster's Rift Explosion, cast by a rift clone, and the Tinker's
-#                     Overcharge: Restorative Beacon, cast by the beacon) and spells cast on behalf of
-#                     another unit keep their own-level values, as do the Witch Hunter bonuses computed
-#                     outside its table, block value, maximum health, maximum mana and combat rating
-#                     bonuses, stat terms that feed an aura amount, an absorb, a health leech or a
-#                     resource effect, stat terms computed by individual spell handlers, a flat bonus
-#                     that another spell passes to a weapon strike, spells whose amount is copied from
-#                     another spell, weapon damage that a shapeshift form replaces with a level-based
-#                     value, the base damage of a disarmed main hand, the ammunition damage of classes
-#                     that use ammunition and the other spells the output ratio does not scale (such as
-#                     the Templar spells it leaves out on purpose). The player's stats, health,
-#                     auto-attacks (melee swings and the ranged attacks that repeat by themselves, such as
-#                     Auto Shot and Wand), absorbs, periodic effects, the damage and heals of pets,
-#                     guardians and totems, tooltips and the character sheet are not changed. The level
-#                     they are lifted to is the bracket top, or at most MaxLiftLevels above their own
-#                     level when that key is set. This key is meant to be enabled together with
-#                     CoA.Battleground.WideBrackets.ClassTuning.FollowLiftLevel: measured with both on, a
-#                     lifted Sun Cleric's Solar Prayer heals 0.995 to 1.005 of what the same class heals
-#                     at the bracket top (lifted from levels 10 to 45 to 59), against 1.059 to 1.229 with
-#                     this key on and that key off. Applies on startup and .reload config, from the next
-#                     spell on.
+#        描述：在战场中被提升至更高等级的玩家，会保持其自身等级的攻击强度、法术强度、
+#              治疗强度和属性，随后输出比例会乘以法术中源自这些属性的部分，因此该部分
+#              可能高于或低于同一职业在被提升到的等级下的表现。启用此选项后，当计算
+#              被提升玩家对同一战场中的另一名玩家，或对玩家控制的单位（宠物、守护者、
+#              图腾）造成的直接伤害、直接治疗或武器打击效果数值时（且仅限于输出比例
+#              缩放该效果的地方），这些数值中的每一项都将按照该职业在被提升到的等级下
+#              的水平（向上或向下）从共享等级表中取值。
+#              如果某个治疗法术仅仅因为其同时包含按最大生命值百分比治疗的效果（如
+#              太阳牧师的光耀祷言、死灵法师的生命转移）而不被输出比例缩放，该治疗法术
+#              中的这些属性值也按被提升到的等级计算；其百分比部分和固定点数不会改变。
+#              这涵盖了服务器伤害和治疗加成计算中的法术强度、治疗强度和攻击强度加成，
+#              武器打击的武器伤害及其攻击强度部分（以及唤星者的奥术法术强度部分），
+#              以及职业加成脚本添加到玩家施放法术上的属性项：
+#              死灵法师、巫猎手、圣堂武士（包括神圣践踏、神圣冲锋的伤害）、巫医、
+#              太阳牧师、教徒、邪能誓约者、火焰法师、唤星者、工匠、毒术师和索洛斯骑士
+#              的系数表，太阳牧师的虔诚与正义加成，邪能誓约者的毁灭与敏捷天赋加成，
+#              原始主义者的地震猛击与山怒加成，野蛮人的投掷武器、先祖打击、碾压与
+#              碎裂长矛加成，血法师的治疗与暗影之力加成，时空法师的奇点核心加成，
+#              守护者的尖刺加固加成以及游侠的急智加成。
+#              排位武器打击的固定加成也取该职业在该等级下的排位数值（向上或向下），
+#              就像 RaiseSpellsBelowTop 和 LowerSpellsAboveTop 对直接伤害和治疗所做的
+#              那样，无论那些键设置如何；与它们一样，这不依赖于目标。
+#              由召唤单位或装置施放的法术（例如由灵魂施放的原始主义者次级灵魂冲锋、
+#              由裂隙克隆施放的符文大师裂隙爆炸，以及由信标施放的工匠超载：恢复信标）
+#              以及代表另一单位施放的法术保留其自身等级的值。
+#              同样保留自身等级值的还有：巫猎手在其表格外计算的加成，格挡值、最大生命值、
+#              最大法力值和战斗等级加成，用于提供光环量、吸收盾、生命吸取或资源效果的
+#              属性项，由独立法术处理器计算的属性项，另一个法术传递给武器打击的固定加成，
+#              从另一个法术复制数值的法术，被变形形态用基于等级的值替换的武器伤害，
+#              被缴械的主手基础伤害，使用弹药的职业的弹药伤害，以及输出比例不缩放的
+#              其他法术（例如圣堂武士故意遗漏的法术）。
+#              玩家的属性、生命值、自动攻击（近战挥砍和自行重复的远程攻击，如自动射击
+#              和魔杖）、吸收盾、周期性效果、宠物、守护者和图腾的伤害与治疗、工具提示
+#              和角色面板均不会改变。
+#              他们被提升到的等级是分组上限，或者在设置了 MaxLiftLevels 键时，最多高于
+#              其自身等级 MaxLiftLevels 的等级。
+#              此键旨在与 CoA.Battleground.WideBrackets.ClassTuning.FollowLiftLevel 一起
+#              启用：在两者都开启的情况下测量，被提升的太阳牧师的光耀祷言治疗量是同一
+#              职业在分组上限治疗量的 0.995 到 1.005 倍（从 10 到 45 级提升到 59 级），
+#              而在此键开启且那个键关闭时，倍数为 1.059 到 1.229。
+#              在启动和 .reload config 时应用，从下一个法术开始生效。
 #        Default:     0 - (Disabled, the output ratio multiplies the own-level values)
 #                     1 - (Enabled)
 
-CoA.Battleground.WideBrackets.SpellParity.MatchStatTermsToTop = 0
+CoA.Battleground.WideBrackets.SpellParity.MatchStatTermsToTop = 1
 
 ###################################################################################################
 # BATTLEGROUND CLASS TUNING
@@ -682,15 +674,18 @@ RatedSoloArena.Title.Duelist = 2300
 RatedSoloArena.Title.Gladiator = 2600
 
 #    Ascension.PvPVendors.ReleaseStage
-#        Description: 该服务器已开放的最新 PvP 第 1 赛季商人阶段，取值 0-2。
-#                     每个阶段的商人只在其开放后才驻留在冠军大厅和英雄大厅，且较早阶段会保留。
-#                     更改通过 .reload config 生效。
-#                     0 - 无第 1 赛季 PvP 商人
-#                     1 - 第 1 阶段：索恩中尉 48051/48052、军需官哈德温、科加什上尉
-#                         49050/49051 以及战争使者克罗加什（下士、步兵、挑战者、
-#                         中士和上尉）
-#                     2 - 同时开放第 2 阶段：索恩中尉 48053、科加什上尉 49053 以及两位
-#                         维克的"愤怒"斯莫尔斯（CoA PvP 装备、军团士兵、百夫长以及传承列表）
+#        描述：本服务器已开放的 PvP 第 1 赛季商人阶段，取值 0-5。
+#              索恩中尉（冠军大厅）和科加什队长（传奇大厅）始终在场，
+#              随着阶段开放，他们的商人分类也会逐步解锁。之前开放的阶段会保持开放。
+#              修改后通过 .reload config 生效。
+#                     0 - 仅 PvP 奖励和 Tier 前的装备（下士套装、步兵套装）
+#                     1 - 同时开放阶段 1：可用荣誉购买 Tier 1 饰品，以及两个
+#                         Vik "Angry" Smalls（维克·“愤怒”·斯莫尔斯），他们出售
+#                         Tier 1 装备（军士套装、队长套装）和竞技场点数奖励
+#                     2 - 同时开放阶段 2：可用荣誉购买 Tier 2（CoA PvP 装备）和传承装备，
+#                         以及用竞技场点数购买 Tier 2 装备（队长套装、百夫长套装）
+#                     3-5 - 同时开放阶段 3 至 5：与游戏事件 199、200 和 221 关联的
+#                           商人和分类。目前尚无内容使用这些阶段
 #        Default:     1
 
 Ascension.PvPVendors.ReleaseStage = 1

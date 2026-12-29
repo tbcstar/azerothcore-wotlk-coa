@@ -306,6 +306,7 @@ enum class CoAProgressEvent : uint8
     VanityDelivered,
     VanityCollected,
     AppearanceCollected,
+    PetAppearanceCollected,
     ExperimentalTeleporter,
     OutfitSaved,
     MysticScrollPurchased,

@@ -293,6 +293,10 @@ void TimedFleeingMovementGenerator::Finalize(Unit* owner)
     owner->RemoveUnitFlag(UNIT_FLAG_FLEEING);
     owner->ClearUnitState(UNIT_STATE_FLEEING | UNIT_STATE_FLEEING_MOVE);
 
+    // The owner may be leaving the map with this spline: a unit outside the world has no victim or AI to hand back to.
+    if (!owner->IsInWorld())
+        return;
+
     if (Unit* victim = owner->GetVictim())
     {
         if (owner->IsAlive())

@@ -4,7 +4,9 @@
 #include "AscensionClientSpellPatches.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "DataMap.h"
 #include "DBCStores.h"
+#include "GameTime.h"
 #include "Item.h"
 #include "ItemScript.h"
 #include "Log.h"
@@ -668,6 +670,14 @@ namespace
     std::mutex g_apexIconTrackMutex;
     std::unordered_map<uint32, ApexIconTrack> g_apexIconTracks;
 
+    // Bot only bag bonus pacing, kept per player so no shared state is needed.
+    std::string const SkinpeelerBotBagTimerKey = "SkinpeelerBotBagTimer";
+
+    struct SkinpeelerBotBagTimer : DataMap::Base
+    {
+        Milliseconds nextSync = Milliseconds(0);
+    };
+
     class SkinpeelerIconTriggerScript : public ServerScript
     {
     public:
@@ -749,6 +759,20 @@ namespace
                 return;
 
             uint32 const guid = player->GetGUID().GetCounter();
+
+            // A bot has no client to draw the icon for: keep only the bag bonus in step, without searching the icon
+            // NPCs or touching the shared icon state. The next sync is spread by guid, so bots do not burst together.
+            if (player->GetSession() && player->GetSession()->IsHeadlessBot())
+            {
+                Milliseconds const now = GameTime::GetGameTimeMS();
+                SkinpeelerBotBagTimer* timer = player->CustomData.GetDefault<SkinpeelerBotBagTimer>(SkinpeelerBotBagTimerKey);
+                if (now >= timer->nextSync)
+                {
+                    timer->nextSync = now + Milliseconds(1000 + guid % 1000);
+                    SyncSkinpeelerBagBonus(player);
+                }
+                return;
+            }
 
             bool iconDirty = false;
             {

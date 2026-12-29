@@ -289,7 +289,14 @@ void ObjectAccessor::SaveAllPlayers()
 
     HashMapHolder<Player>::MapType const& m = GetPlayers();
     for (HashMapHolder<Player>::MapType::const_iterator itr = m.begin(); itr != m.end(); ++itr)
-        itr->second->SaveToDB(false, false);
+    {
+        Player* player = itr->second;
+        player->SaveToDB(false, false);
+        // SaveToDB resets the timer to the same interval for everybody: spread the next automatic save out,
+        // so a mass save does not put every player back on the very same tick.
+        uint32 const interval = sWorld->getIntConfig(CONFIG_INTERVAL_SAVE);
+        player->SetSaveTimer(urand(interval / 2, interval + interval / 2));
+    }
 }
 
 Player* ObjectAccessor::FindPlayerByName(std::string const& name, bool checkInWorld)

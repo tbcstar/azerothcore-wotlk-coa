@@ -954,19 +954,24 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPacket& recvData)
                 return;
             }
 
-            sess->SetPlayer(nullptr);
-            SetPlayer(p);
-            p->SetSession(this);
-            delete p->PlayerTalkClass;
-            p->PlayerTalkClass = new PlayerMenu(p->GetSession());
-            HandlePlayerLoginToCharInWorld(p);
-            return;
+            // CoA: re-attaching a fresh client session to the still-live Player skips most of the
+            // login handshake (account data, guild, and every sScriptMgr->OnPlayerLogin hook, which
+            // is where the CoA client gets its collections, advancement, hot patches and channel
+            // state). Finish the offline session now (save + regular logout) and let this
+            // connection do the normal login from the database below.
+            LOG_INFO("entities.player", "Account: {} (IP: {}) re-login Character:[{}] ({}), finalizing offline session for a full login",
+                GetAccountId(), GetRemoteAddress(), p->GetName(), p->GetGUID().ToString());
+            sess->LogoutPlayer(true);
         }
     }
 
     std::shared_ptr<LoginQueryHolder> holder = std::make_shared<LoginQueryHolder>(GetAccountId(), playerGuid);
     if (!holder->Initialize())
+    {
+        LOG_ERROR("network", "Account: {} failed to initialize the login queries for character ({})", GetAccountId(), playerGuid.ToString());
+        SendCharLoginFailed(LoginFailureReason::Failed);
         return;
+    }
 
     m_playerLoading = true;
     AddQueryHolderCallback(CharacterDatabase.DelayQueryHolder(holder)).AfterComplete([this](SQLQueryHolderBase const& holder)

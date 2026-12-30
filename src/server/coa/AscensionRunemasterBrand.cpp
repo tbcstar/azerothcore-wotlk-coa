@@ -1,6 +1,7 @@
 /* Copyright (C) 2016+ AzerothCore, GNU AGPL v3. */
 
 #include "AscensionRunemasterBrand.h"
+#include "Config.h"
 #include "GameTime.h"
 #include "Player.h"
 #include "Random.h"
@@ -443,6 +444,13 @@ bool RunemasterEngravingRollsForDamageHand(Aura const* engraving, ProcEventInfo&
 
 void ApplyAscensionRunemasterBrandContracts(SpellInfo* info)
 {
+    if (info && info->Id == SPELL_EARTH_ENGRAVING_DAMAGE &&
+        sConfigMgr->GetOption<bool>("CoA.Runemaster.EarthEngraving.SuppressVisual", true))
+    {
+        info->SpellVisual[0] = 0;
+        info->SpellVisual[1] = 0;
+    }
+
     if (!info || info->SpellFamilyName != uint32(CLASS_SPIRIT_MAGE) + 6)
         return;
 

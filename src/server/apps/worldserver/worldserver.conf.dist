@@ -5486,3 +5486,14 @@ RelayServerSecret = ""
 #                     1 - (Enabled)
 
 CoA.Mythic.ExtraAbilities.Enable = 0
+
+#
+#    CoA.Runemaster.EarthEngraving.SuppressVisual
+#        Description: 临时诊断开关。置 1 时不再向客户端发送符文大师“武器铭刻：大地”
+#                     伤害触发法术 653272 的 SpellStart/SpellGo（视觉完全屏蔽）；
+#                     伤害数值、触发概率和冷却均不改变，用于验证聚怪卡顿是否由
+#                     653272 的完整视觉特效造成。验证结束后应改回 0。
+#        Default:     1 - (Suppress visual, diagnostic mode)
+#                     0 - (Keep the original SpellVisual 1768)
+
+CoA.Runemaster.EarthEngraving.SuppressVisual = 1

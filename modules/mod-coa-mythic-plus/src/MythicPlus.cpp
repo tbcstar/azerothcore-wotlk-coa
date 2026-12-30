@@ -778,11 +778,16 @@ namespace
             if (group->isLFGGroup() && !sConfigMgr->GetOption<bool>("MythicPlus.AllowInDungeonFinder", true))
                 return "Keystones cannot be used in a Dungeon Finder group.";
         }
-        if (Run* existing = RunFor(map); existing && existing->state != STATE_INACTIVE)
-            return "A keystone was already used in this instance.";
+        // Order matters: a finished run has necessarily killed bosses, so the hint that tells the player to
+        // reset the instance has to come first; the generic "already used" wording is only the fallback.
+        Run* existing = RunFor(map);
+        if (existing && existing->Active())
+            return "本副本已经有一把钥石正在进行中。";
         if (InstanceScript* script = map->ToInstanceMap()->GetInstanceScript())
             if (script->GetCompletedEncounterMask())
-                return "A boss in this instance is already dead. Reset the instance first.";
+                return "本副本已有首领被击杀，请先重置副本。";
+        if (existing && existing->state != STATE_INACTIVE)
+            return "本副本已经用过一把钥石，请先重置副本再插下一把。";
         return nullptr;
     }
 

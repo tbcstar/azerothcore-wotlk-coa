@@ -54,6 +54,7 @@
 #include "Item.h"
 #include "LootMgr.h"
 #include "MiscScript.h"
+#include "ObjectAccessor.h"
 #include "LFGMgr.h"
 #include "Log.h"
 #include "Map.h"
@@ -65,6 +66,7 @@
 #include "ScriptedCreature.h"
 #include "Spell.h"
 #include "SpellInfo.h"
+#include "Timer.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "AscensionBattleResurrection.h"
@@ -219,6 +221,23 @@ namespace
     std::unordered_map<uint32, uint32> g_wingCredit;
     std::vector<Reward> g_rewards;
     std::unordered_map<ObjectGuid, uint32> g_socketed;   // player -> keystone item used, waiting for Start
+
+    // "Start Keystone" arrives as an early packet on the socket thread
+    // (AscensionCompat::CanPacketReceiveEarly -> HandleActivate). Starting the
+    // run there teleports players, adds the preparation aura and rescales every
+    // creature of a map that another thread is updating at the same time, which
+    // crashed the worldserver in a linked aura cast (DoAllEffectOnTarget).
+    // The request is parked here instead and executed by OnMapUpdate.
+    struct PendingStart
+    {
+        ObjectGuid player;
+        uint32 instanceId = 0;
+        uint32 requestedAtMs = 0;
+    };
+
+    std::unordered_map<ObjectGuid, PendingStart> g_pendingStarts;   // by player guid
+    std::atomic<bool> g_anyPendingStart { false };
+    constexpr uint32 PENDING_START_TTL_MS = 10000;   // client resends on timeout; drop stale requests
 
     // ---------------------------------------------------------------- config
 
@@ -1369,12 +1388,19 @@ namespace
         Player* player = session->GetPlayer();
         if (!player || !CanStartRuns())
             return true;
-        LOG_INFO("module", "Mythic+: {} pressed Start Keystone (CMSG 0x0527) on map {}", player->GetName(), player->GetMapId());
+        Map* map = player->GetMap();
+        if (!map)
+            return true;
+        LOG_INFO("module", "Mythic+: {} pressed Start Keystone (CMSG 0x0527) on map {}", player->GetName(), map->GetId());
 
+        // This runs on the socket thread: only queue, never touch the map here.
         std::lock_guard<std::recursive_mutex> guard(g_lock);
-        std::string detail;
-        if (char const* error = TryStart(player, detail))
-            ChatHandler(session).PSendSysMessage("Mythic+: {}{}{}", error, detail.empty() ? "" : " ", detail);
+        PendingStart start;
+        start.player = player->GetGUID();
+        start.instanceId = map->GetInstanceId();
+        start.requestedAtMs = getMSTime();
+        g_pendingStarts[player->GetGUID()] = start;
+        g_anyPendingStart = true;
         return true;
     }
 
@@ -1480,16 +1506,66 @@ public:
         }
     }
 
+    // Executes the "Start Keystone" requests parked by HandleActivate. This runs
+    // on the map update thread, so teleporting, adding auras and rescaling the
+    // creatures of this map cannot race the map itself.
+    void RunPendingStarts(Map* map)
+    {
+        if (!g_anyPendingStart)
+            return;
+
+        std::lock_guard<std::recursive_mutex> guard(g_lock);
+        uint32 const instanceId = map->GetInstanceId();
+        uint32 const now = getMSTime();
+        std::vector<Player*> ready;
+
+        for (auto itr = g_pendingStarts.begin(); itr != g_pendingStarts.end(); )
+        {
+            if (itr->second.instanceId == instanceId)
+            {
+                if (Player* player = ObjectAccessor::GetPlayer(map, itr->first))
+                {
+                    if (now - itr->second.requestedAtMs <= PENDING_START_TTL_MS)
+                        ready.push_back(player);
+                    else
+                        LOG_INFO("module", "Mythic+: dropped a stale start keystone request of {} on map {}",
+                            player->GetName(), map->GetId());
+                }
+                itr = g_pendingStarts.erase(itr);
+                continue;
+            }
+            if (now - itr->second.requestedAtMs > PENDING_START_TTL_MS)
+                itr = g_pendingStarts.erase(itr);
+            else
+                ++itr;
+        }
+        g_anyPendingStart = !g_pendingStarts.empty();
+
+        for (Player* player : ready)
+        {
+            std::string detail;
+            char const* const error = TryStart(player, detail);
+            if (!error)
+                continue;
+            LOG_INFO("module", "Mythic+: {} start keystone refused on map {}: {}{}{}",
+                player->GetName(), map->GetId(), error, detail.empty() ? "" : " ", detail);
+            ChatHandler(player->GetSession()).PSendSysMessage("Mythic+: {}{}{}", error,
+                detail.empty() ? "" : " ", detail);
+        }
+    }
+
     void OnPlayerLeaveAll(Map* map, Player* player) override
     {
         if (!map->IsDungeon())
             return;
         std::lock_guard<std::recursive_mutex> guard(g_lock);
         g_socketed.erase(player->GetGUID());
+        if (g_pendingStarts.erase(player->GetGUID()))
+            g_anyPendingStart = !g_pendingStarts.empty();
         if (Run* run = RunFor(map))
         {
             if (run->Active() && run->brick == BrickCause::NONE && run->owner == player->GetGUID()
-                && !player->GetSession()->PlayerLogout())
+                && player->GetSession() && !player->GetSession()->PlayerLogout())
                 run->brick = BrickCause::OWNER_LEFT_INSTANCE;
             if (run->state == STATE_COUNTDOWN)
             {
@@ -1503,6 +1579,7 @@ public:
 
     void OnMapUpdate(Map* map, uint32 diff) override
     {
+        RunPendingStarts(map);
         if (!map->IsDungeon())
             return;
         std::lock_guard<std::recursive_mutex> guard(g_lock);
@@ -1548,8 +1625,11 @@ public:
 
     void OnDestroyInstance(MapInstanced* /*mapInstanced*/, Map* map) override
     {
+        if (!map)
+            return;
         std::lock_guard<std::recursive_mutex> guard(g_lock);
-        g_runs.erase(map->GetInstanceId());    }
+        g_runs.erase(map->GetInstanceId());
+    }
 };
 
 class coa_mythic_plus_group : public GroupScript

@@ -32,6 +32,7 @@
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "Hyperlinks.h"
+#include "InstanceSaveMgr.h"
 #include "Log.h"
 #include "MapMgr.h"
 #include "Metric.h"
@@ -833,10 +834,6 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
         // pussywizard: GetBattleground() checked inside
         _player->LeaveBattleground();
 
-        // pussywizard: checked first time
-        if (!_player->IsBeingTeleportedFar() && !_player->m_InstanceValid && !_player->IsGameMaster())
-            _player->RepopAtGraveyard();
-
         sOutdoorPvPMgr->HandlePlayerLeaveZone(_player, _player->GetZoneId());
         sWorldState->HandlePlayerLeaveZone(_player, static_cast<AreaTableIDs>(_player->GetZoneId()));
 
@@ -892,16 +889,18 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
             else if (Group* group = _player->GetGroup())
                 if (group->isLFGGroup())
                     group->RemovePlayerFromRolls(_player->GetGUID());
-
-            // pussywizard: checked second time after being removed from a group
-            if (!_player->IsBeingTeleportedFar() && !_player->m_InstanceValid && !_player->IsGameMaster())
-                _player->RepopAtGraveyard();
         }
 
         // Repop at Graveyard or other player far teleport will prevent saving player because of not present map
         // Teleport player immediately for correct player save
         while (_player && _player->IsBeingTeleportedFar())
             HandleMoveWorldportAck();
+
+        // Logging out must not cancel the homebind timer: CheckInstanceLoginValid restarts it
+        if (Map* map = _player->FindMap())
+            if (map->IsDungeon())
+                if (InstancePlayerBind* bind = sInstanceSaveMgr->PlayerGetBoundInstance(_player->GetGUID(), map->GetId(), map->GetDifficulty()))
+                    bind->homebindPending = !_player->m_InstanceValid && !_player->IsGameMaster();
 
         ///- empty buyback items and save the player in the database
         // some save parts only correctly work in case player present in map/player_lists (pets, etc)
@@ -922,10 +921,16 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
         _player->CleanupChannels();
 
         //! Send update to group and reset stored max enchanting level
-        if (_player->GetGroup())
+        if (Group* group = _player->GetGroup())
         {
-            _player->GetGroup()->SendUpdate();
-            _player->GetGroup()->ResetMaxEnchantingLevel();
+            group->SendUpdate();
+            group->ResetMaxEnchantingLevel();
+            // In Wintergrasp GetGroup() is the battlefield raid; the player's own group is the original one
+            Group* ownGroup = _player->GetOriginalGroup() ? _player->GetOriginalGroup() : group;
+
+            // In cluster mode the group service owns leadership; this node's copy must not change it
+            if (!sToCloud9Sidecar->ClusterModeEnabled() && ownGroup->GetLeaderGUID() == _player->GetGUID())
+                ownGroup->StartLeaderOfflineTimer();
 
             if (_player->GetMap()->IsDungeon() || _player->GetMap()->IsRaidOrHeroicDungeon())
             {

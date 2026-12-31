@@ -101,6 +101,12 @@ void GroupMgr::RemoveGroup(Group* group)
     GroupStore.erase(group->GetGUID().GetCounter());
 }
 
+void GroupMgr::Update(uint32 diff)
+{
+    for (auto const& [guid, group] : GroupStore)
+        group->Update(diff);
+}
+
 void GroupMgr::LoadGroups()
 {
     {

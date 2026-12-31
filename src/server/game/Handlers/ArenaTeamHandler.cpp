@@ -169,7 +169,10 @@ void WorldSession::HandleArenaTeamAcceptOpcode(WorldPacket& /*recvData*/)
 {
     LOG_DEBUG("network", "CMSG_ARENA_TEAM_ACCEPT");                // empty opcode
 
-    ArenaTeam* arenaTeam = sArenaTeamMgr->GetArenaTeamById(_player->GetArenaTeamIdInvited());
+    uint32 arenaTeamId = _player->GetArenaTeamIdInvited();
+    _player->SetArenaTeamIdInvited(0);
+
+    ArenaTeam* arenaTeam = sArenaTeamMgr->GetArenaTeamById(arenaTeamId);
     if (!arenaTeam)
         return;
 
@@ -184,6 +187,14 @@ void WorldSession::HandleArenaTeamAcceptOpcode(WorldPacket& /*recvData*/)
     if (!sWorld->getBoolConfig(CONFIG_ALLOW_TWO_SIDE_INTERACTION_ARENA) && _player->GetTeamId() != sCharacterCache->GetCharacterTeamByGuid(arenaTeam->GetCaptain()))
     {
         SendArenaTeamCommandResult(ERR_ARENA_TEAM_CREATE_S, "", "", ERR_ARENA_TEAM_NOT_ALLIED);
+        return;
+    }
+
+    // Check if team is full
+    if (arenaTeam->GetMembersSize() >= arenaTeam->GetType() * 2)
+    {
+        SendArenaTeamCommandResult(ERR_ARENA_TEAM_CREATE_S, arenaTeam->GetName(), "",
+            ERR_ARENA_TEAM_TOO_MANY_MEMBERS_S);
         return;
     }
 
@@ -283,12 +294,18 @@ void WorldSession::HandleArenaTeamDisbandOpcode(WorldPacket& recvData)
             BattlegroundQueue& queue = sBattlegroundMgr->GetBattlegroundQueue(bgQueue);
             if (queue.GetPlayerGroupInfoData(_player->GetGUID(), &ginfo))
                 if (ginfo.IsInvitedToBGInstanceGUID)
+                {
+                    SendArenaTeamCommandResult(ERR_ARENA_TEAM_QUIT_S, "", "", ERR_ARENA_TEAMS_LOCKED);
                     return;
+                }
         }
 
         // Teams cannot be disbanded during fights
         if (arenaTeam->IsFighting())
+        {
+            SendArenaTeamCommandResult(ERR_ARENA_TEAM_QUIT_S, "", "", ERR_ARENA_TEAMS_LOCKED);
             return;
+        }
 
         arenaTeam->Disband(this);
         delete arenaTeam;
@@ -352,7 +369,10 @@ void WorldSession::HandleArenaTeamRemoveOpcode(WorldPacket& recvData)
 
     // Player cannot be removed during fights
     if (arenaTeam->IsFighting())
+    {
+        SendArenaTeamCommandResult(ERR_ARENA_TEAM_QUIT_S, "", "", ERR_ARENA_TEAMS_LOCKED);
         return;
+    }
 
     arenaTeam->DelMember(member->Guid, true);
 

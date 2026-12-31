@@ -1265,6 +1265,11 @@ void World::Update(uint32 diff)
         sMapMgr->Update(diff);
     }
 
+    {
+        METRIC_TIMER("world_update_time", METRIC_TAG("type", "Update groups"));
+        sGroupMgr->Update(diff);
+    }
+
     if (getBoolConfig(CONFIG_AUTOBROADCAST))
     {
         if (_timers[WUPDATE_AUTOBROADCAST].Passed())

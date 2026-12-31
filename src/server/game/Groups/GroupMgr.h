@@ -42,6 +42,8 @@ public:
     void AddGroup(Group* group);
     void RemoveGroup(Group* group);
 
+    void Update(uint32 diff);
+
 protected:
     typedef std::vector<bool> GroupIds;
     GroupIds            _groupIds;

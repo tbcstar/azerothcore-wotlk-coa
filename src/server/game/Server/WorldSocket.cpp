@@ -38,6 +38,7 @@
 #include "zlib.h"
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <set>
 
 #include "ServerPktHeader.h"
@@ -47,21 +48,60 @@ using boost::asio::ip::tcp;
 namespace
 {
     constexpr std::size_t MIN_SERVER_PACKET_HEADER_SIZE = 4;
+
+    // zlib allocates about 260 KB per stream, so it is kept between packets
+    class DeflateStream
+    {
+    public:
+        DeflateStream() = default;
+        ~DeflateStream() { Discard(); }
+
+        // zlib keeps a pointer back to the z_stream
+        DeflateStream(DeflateStream const&) = delete;
+        DeflateStream& operator=(DeflateStream const&) = delete;
+
+        // Makes the stream ready for a new packet
+        int Prepare(int level)
+        {
+            if (_level == level)
+                return deflateReset(&Stream);
+
+            Discard();
+
+            int z_res = deflateInit(&Stream, level);
+            if (z_res == Z_OK)
+                _level = level;
+
+            return z_res;
+        }
+
+        void Discard()
+        {
+            if (!_level)
+                return;
+
+            deflateEnd(&Stream);
+            _level.reset();
+        }
+
+        z_stream Stream{};
+
+    private:
+        std::optional<int> _level; // set while Stream is initialized
+    };
 }
 
 void compressBuff(void* dst, uint32* dst_size, void* src, int src_size)
 {
-    z_stream c_stream;
-
-    c_stream.zalloc = (alloc_func)0;
-    c_stream.zfree = (free_func)0;
-    c_stream.opaque = (voidpf)0;
+    thread_local DeflateStream stream;
+    z_stream& c_stream = stream.Stream;
 
     // default Z_BEST_SPEED (1)
-    int z_res = deflateInit(&c_stream, sWorld->getIntConfig(CONFIG_COMPRESSION));
+    int z_res = stream.Prepare(sWorld->getIntConfig(CONFIG_COMPRESSION));
     if (z_res != Z_OK)
     {
-        LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflateInit) Error code: {} ({})", z_res, zError(z_res));
+        LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflateInit/deflateReset) Error code: {} ({})", z_res, zError(z_res));
+        stream.Discard();
         *dst_size = 0;
         return;
     }
@@ -75,6 +115,7 @@ void compressBuff(void* dst, uint32* dst_size, void* src, int src_size)
     if (z_res != Z_OK)
     {
         LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflate) Error code: {} ({})", z_res, zError(z_res));
+        stream.Discard();
         *dst_size = 0;
         return;
     }
@@ -82,6 +123,7 @@ void compressBuff(void* dst, uint32* dst_size, void* src, int src_size)
     if (c_stream.avail_in != 0)
     {
         LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflate not greedy)");
+        stream.Discard();
         *dst_size = 0;
         return;
     }
@@ -90,14 +132,7 @@ void compressBuff(void* dst, uint32* dst_size, void* src, int src_size)
     if (z_res != Z_STREAM_END)
     {
         LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflate should report Z_STREAM_END instead {} ({})", z_res, zError(z_res));
-        *dst_size = 0;
-        return;
-    }
-
-    z_res = deflateEnd(&c_stream);
-    if (z_res != Z_OK)
-    {
-        LOG_ERROR("entities.object", "Can't compress update packet (zlib: deflateEnd) Error code: {} ({})", z_res, zError(z_res));
+        stream.Discard();
         *dst_size = 0;
         return;
     }

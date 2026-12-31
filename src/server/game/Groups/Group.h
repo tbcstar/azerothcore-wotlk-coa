@@ -24,6 +24,7 @@
 #include "LootMgr.h"
 #include "QueryResult.h"
 #include "SharedDefines.h"
+#include "Timer.h"
 #include <functional>
 
 class Battlefield;
@@ -203,6 +204,8 @@ public:
     Group();
     ~Group();
 
+    void Update(uint32 diff);
+
     // group manipulation methods
     bool   Create(Player* leader);
     bool   LoadGroupFromDB(Field* field);
@@ -313,6 +316,8 @@ public:
     void GroupLoot(Loot* loot, WorldObject* pLootedObject);
     void NeedBeforeGreed(Loot* loot, WorldObject* pLootedObject);
     void MasterLoot(Loot* loot, WorldObject* pLootedObject);
+    void SendMasterLootList(Player* player, WorldObject const* lootedObject) const;
+    [[nodiscard]] bool IsMasterLootCandidate(Player const* player, WorldObject const* lootSource) const;
     Rolls::iterator GetRoll(ObjectGuid Guid);
     void CountTheRoll(Rolls::iterator roll);
     bool CountRollVote(ObjectGuid playerGUID, ObjectGuid Guid, uint8 Choise);
@@ -326,6 +331,10 @@ public:
     void ResetMaxEnchantingLevel();
 
     void LinkMember(GroupReference* pRef);
+
+    void StartLeaderOfflineTimer();
+    void StopLeaderOfflineTimer();
+    bool SelectNewPartyOrRaidLeader();
 
     // FG: evil hacks
     void BroadcastGroupUpdate(void);
@@ -382,6 +391,8 @@ protected:
     uint32              m_counter;                      // used only in SMSG_GROUP_LIST
     uint32              m_maxEnchantingLevel;
     uint8               m_lfgGroupFlags;
+    bool                LeaderOffline;
+    TimeTrackerSmall    LeaderOfflineTimer;
 
     // Xinef: change difficulty prevention
     uint32 _difficultyChangePreventionTime;

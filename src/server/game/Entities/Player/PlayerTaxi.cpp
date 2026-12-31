@@ -75,6 +75,9 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
         case 49:       // Mag'har Orc
         case 74:       // Vulpera
         case 105:      // Unshackled
+        case 104:      // Slime Giant (Durotar)
+        case 119:      // Mo'arg (Durotar)
+        case 120:      // Nerubian (Durotar)
             SetTaximaskNode(23);
             break;     // Razor Hill
         case 13:       // Worgen
@@ -109,6 +112,36 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
             SetTaximaskNode(22);
             SetTaximaskNode(23);   // their paladin starts in Durotar
             break;     // Bloodhoof Village
+        // CoA Custom Races V2.0.8 additions (ChrRaces TeamID decides the faction, the
+        // starting zone decides the hub and the 99/100 continent node below).
+        case 64:       // Dreamtalon
+        case 75:       // Centaur (Alliance)
+        case 107:      // Kyrian
+        case 109:      // Ethereal
+        case 110:      // Sylvari
+        case 111:      // Sporeling
+        case 118:      // Elune's Chosen
+        case 125:      // Lost One
+            SetTaximaskNode(26);
+            SetTaximaskNode(27);
+            break;     // Darnassus
+        case 103:      // Grummle
+        case 114:      // Stormforged
+        case 123:      // Mogu
+        case 126:      // Tortollan
+            SetTaximaskNode(6);
+            break;     // Ironforge
+        case 102:      // Centaur (Horde)
+        case 106:      // Mantid
+        case 108:      // Quillboar
+        case 112:      // Hozen
+            SetTaximaskNode(22);
+            break;     // Thunder Bluff
+        case 101:      // Venthyr
+        case 117:      // Satyr
+        case 122:      // Lich
+            SetTaximaskNode(11);
+            break;     // Brill
         default:
             // A race without start data must not end up with only the 99/100 continent nodes,
             // so fall back to the starter hub of its own faction.

@@ -13,5 +13,6 @@ void CoASetDungeonReleaseStart(Map* map, Position const& start);
 void CoAAddDungeonReleaseCheckpoint(uint32 mapId, uint32 bossId, Position const& position);
 void CoAAddWorldBossCheckpoint(uint32 mapId, Position const& position);
 bool CoADungeonReleaseRevivesAtStart(Player* player);
+void CoAAddWorldBossShrine(uint32 mapId, uint32 worldMapId, Position const& shrine);
 
 #endif

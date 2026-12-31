@@ -115,8 +115,8 @@ MythicPlus.DeathPenaltySeconds = 5
 #    MythicPlus.CoinItem.WotLK
 #    MythicPlus.CoinsPerLevel
 #    MythicPlus.Coins.WeeklyCap
-#        Description: 完成一次运行的史诗硬币：CoinsPerLevel x 钥石等级，最高为 WeeklyCap
-#                     每个角色和每周的额度（每周从周二 00:00 UTC 开始）。
+#        Description: 完成一次运行的基础史诗硬币：CoinsPerLevel x 钥石等级，叠加下方软递增二次项并乘以时间乘数，
+#                     周结算受 WeeklyCap 限制（每周从周二 00:00 UTC 开始）。
 #                     该硬币跟随地下城所属的资料片。
 #                     5500 与上游一致；上限每周累加，见 MythicPlus.Caps.StartWeek。
 #                     旧键 MythicPlus.CoinsPerRun 仍可读取，作为 CoinsPerLevel 的回退值。
@@ -127,6 +127,54 @@ MythicPlus.CoinItem.TBC = 1414529
 MythicPlus.CoinItem.WotLK = 1414530
 MythicPlus.CoinsPerLevel = 50
 MythicPlus.Coins.WeeklyCap = 5500
+
+#
+#    MythicPlus.Coins.SoftQuadraticEnable
+#    MythicPlus.Coins.QuadraticStartLevel
+#    MythicPlus.Coins.QuadraticFactor
+#    MythicPlus.Coins.RoundToNearest
+#        Description: 基础神话币 = CoinsPerLevel x 层数 + QuadraticFactor x max(0, 层数 - QuadraticStartLevel)^2；
+#                     结果四舍五入到 RoundToNearest 的倍数。SoftQuadraticEnable=0 关闭二次项。
+#        Default:     1, 10, 0.5, 5
+
+MythicPlus.Coins.SoftQuadraticEnable = 1
+MythicPlus.Coins.QuadraticStartLevel = 10
+MythicPlus.Coins.QuadraticFactor = 0.5
+MythicPlus.Coins.RoundToNearest = 5
+
+#
+#    MythicPlus.Coins.TimeoutMultiplier
+#    MythicPlus.Coins.TimeMult1
+#    MythicPlus.Coins.TimeMult2
+#    MythicPlus.Coins.TimeMult3
+#    MythicPlus.Coins.TimeMult4
+#        Description: 完成结算的时间乘数：超时为 TimeoutMultiplier；限时剩余 0-19% 为 TimeMult1、
+#                     20-39% 为 TimeMult2、40-54% 为 TimeMult3、55% 及以上为 TimeMult4。
+#        Default:     0.60, 1.00, 1.15, 1.30, 1.45
+
+MythicPlus.Coins.TimeoutMultiplier = 0.60
+MythicPlus.Coins.TimeMult1 = 1.00
+MythicPlus.Coins.TimeMult2 = 1.15
+MythicPlus.Coins.TimeMult3 = 1.30
+MythicPlus.Coins.TimeMult4 = 1.45
+
+#
+#    MythicPlus.Coins.FirstClearEnable
+#    MythicPlus.Coins.FirstClearBase
+#    MythicPlus.Coins.FirstClearPerLevel
+#    MythicPlus.Coins.FirstClearCountsToWeeklyCap
+#    MythicPlus.Coins.FirstClearExcludeBots
+#        Description: 每个角色每个层数首次限时通关的一次性额外神话币：
+#                     FirstClearBase + FirstClearPerLevel x 层数；限时通关才发放，表 coa_mythicplus_first_clear 持久化。
+#                     FirstClearCountsToWeeklyCap=0 时单独发放，不受周上限限制；设为 1 时计入并受周剩余额度限制。
+#                     FirstClearExcludeBots=1 时机器人角色不领取首通奖励。
+#        Default:     1, 50, 2, 0, 1
+
+MythicPlus.Coins.FirstClearEnable = 1
+MythicPlus.Coins.FirstClearBase = 50
+MythicPlus.Coins.FirstClearPerLevel = 2
+MythicPlus.Coins.FirstClearCountsToWeeklyCap = 0
+MythicPlus.Coins.FirstClearExcludeBots = 1
 
 #
 #    MythicPlus.Caches.WeeklyCap

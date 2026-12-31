@@ -32,6 +32,7 @@
  */
 
 #include "MythicPlusData.h"
+#include "MythicPlusCoinRules.h"
 
 #include "Chat.h"
 #include "ChatCommand.h"
@@ -48,6 +49,7 @@
 #include "ScriptedGossip.h"
 #include <atomic>
 #include <cmath>
+#include <unordered_set>
 #include "GameObject.h"
 #include "Group.h"
 #include "InstanceScript.h"
@@ -897,42 +899,106 @@ namespace
             "ON DUPLICATE KEY UPDATE level = GREATEST(level, VALUES(level))", guid.GetCounter(), level);
     }
 
-    // Bonus share of the coins when the keystone holder finishes a level for the first time. The live server
-    // gave such a bonus, but its formula could not be worked out from the screenshots (20, 149, 311 and 328
-    // coins); this is an estimate by remaining time: under 40 % 10-40 %, 40-55 % 40-55 %, over 55 % 55-100 %.
-    uint32 FirstTimeBonusPercent(float timeLeft)
+    CoAMythicPlusCoins::Rules CurrentCoinRules()
     {
-        if (timeLeft >= 0.55f)
-            return urand(55, 100);
-        if (timeLeft >= 0.40f)
-            return urand(40, 55);
-        return urand(10, 40);
+        CoAMythicPlusCoins::Rules rules;
+        rules.coinsPerLevel = sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerLevel",
+            sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerRun", 50));
+        rules.softQuadraticEnable = sConfigMgr->GetOption<bool>("MythicPlus.Coins.SoftQuadraticEnable", true);
+        rules.quadraticStartLevel = sConfigMgr->GetOption<uint32>("MythicPlus.Coins.QuadraticStartLevel", 10);
+        rules.quadraticFactor = sConfigMgr->GetOption<float>("MythicPlus.Coins.QuadraticFactor", 0.5f);
+        rules.roundToNearest = sConfigMgr->GetOption<uint32>("MythicPlus.Coins.RoundToNearest", 5);
+        rules.timeoutMultiplier = sConfigMgr->GetOption<float>("MythicPlus.Coins.TimeoutMultiplier", 0.60f);
+        rules.timeMult1 = sConfigMgr->GetOption<float>("MythicPlus.Coins.TimeMult1", 1.00f);
+        rules.timeMult2 = sConfigMgr->GetOption<float>("MythicPlus.Coins.TimeMult2", 1.15f);
+        rules.timeMult3 = sConfigMgr->GetOption<float>("MythicPlus.Coins.TimeMult3", 1.30f);
+        rules.timeMult4 = sConfigMgr->GetOption<float>("MythicPlus.Coins.TimeMult4", 1.45f);
+        return rules;
     }
 
-    // 50 Mythic Coins per keystone level, plus the first-time bonus, up to the weekly cap. Each expansion has its own
-    // coin: Mythic Coin, Mythic Coin (TBC), Mythic Coin (WOTLK).
-    void GiveCoins(Player* player, uint32 level, uint32 bonusPercent, uint32 expansion)
+    std::unordered_set<uint64> g_firstClears;
+
+    uint64 FirstClearKey(uint32 guid, uint32 level)
+    {
+        return (uint64(guid) << 16) | uint64(level & 0xFFFF);
+    }
+
+    void LoadFirstClears()
+    {
+        g_firstClears.clear();
+        if (QueryResult result = CharacterDatabase.Query("SELECT guid, level FROM coa_mythicplus_first_clear"))
+            do
+                g_firstClears.insert(FirstClearKey((*result)[0].Get<uint32>(), (*result)[1].Get<uint32>()));
+            while (result->NextRow());
+        LOG_INFO("server.loading", ">> Mythic+: {} first-clear records loaded", uint32(g_firstClears.size()));
+    }
+
+    bool ClaimFirstClear(ObjectGuid guid, uint32 level)
+    {
+        std::lock_guard<std::recursive_mutex> guard(g_lock);
+        uint64 const key = FirstClearKey(guid.GetCounter(), level);
+        if (g_firstClears.find(key) != g_firstClears.end())
+            return false;
+        CharacterDatabase.DirectExecute("INSERT IGNORE INTO coa_mythicplus_first_clear (guid, level) VALUES ({}, {})",
+            guid.GetCounter(), level);
+        g_firstClears.insert(key);
+        return true;
+    }
+
+    void GiveCoins(Player* player, uint32 level, bool timed, float remainingRatio, uint32 expansion)
     {
         uint32 const coinItem = expansion >= 2 ? sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem.WotLK", 1414530)
             : expansion == 1 ? sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem.TBC", 1414529)
             : sConfigMgr->GetOption<uint32>("MythicPlus.CoinItem", 1414500);
-        uint32 const perLevel = sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerLevel",
-            sConfigMgr->GetOption<uint32>("MythicPlus.CoinsPerRun", 50));
+        CoAMythicPlusCoins::Rules const rules = CurrentCoinRules();
+        uint32 const base = CoAMythicPlusCoins::CalculateMythicCoinBase(rules, level);
+        double const multiplier = CoAMythicPlusCoins::CalculateMythicCoinTimeMultiplier(rules, timed, double(remainingRatio));
+        uint32 const calculated = CoAMythicPlusCoins::CalculateMythicCoinRunTotal(rules, level, timed, double(remainingRatio));
         Weekly const weekly = GetWeekly(player->GetGUID());
         uint32 const cap = weekly.coinCap;
-        uint32 const base = perLevel * level;
-        uint32 const bonus = base * bonusPercent / 100;
-        if (bonus)
-            ChatHandler(player->GetSession()).PSendSysMessage("你已首次获得 {} 枚额外神话币，"
-                "因为钥石持有者首次解锁了更高的神话等级。", bonus);
-        uint32 const amount = std::min(base + bonus, cap > weekly.coins ? cap - weekly.coins : 0);
-        if (amount)
+        uint32 const remainingBefore = cap > weekly.coins ? cap - weekly.coins : 0;
+        uint32 const granted = std::min(calculated, remainingBefore);
+        bool const isBot = player->IsBot();
+        bool const firstClearEnable = sConfigMgr->GetOption<bool>("MythicPlus.Coins.FirstClearEnable", true);
+        bool const excludeBots = sConfigMgr->GetOption<bool>("MythicPlus.Coins.FirstClearExcludeBots", true);
+        bool const firstClearCountsToCap = sConfigMgr->GetOption<bool>("MythicPlus.Coins.FirstClearCountsToWeeklyCap", false);
+        uint32 const firstClearAmount = timed && firstClearEnable && !(excludeBots && isBot)
+            ? CoAMythicPlusCoins::CalculateMythicFirstClear(level,
+                sConfigMgr->GetOption<uint32>("MythicPlus.Coins.FirstClearBase", 50),
+                sConfigMgr->GetOption<uint32>("MythicPlus.Coins.FirstClearPerLevel", 2))
+            : 0;
+        uint32 const afterRegular = weekly.coins + granted;
+        uint32 const remainingAfterRegular = cap > afterRegular ? cap - afterRegular : 0;
+        uint32 const firstClearPotential = firstClearCountsToCap ? std::min(firstClearAmount, remainingAfterRegular)
+            : firstClearAmount;
+        if (granted)
         {
-            Give(player, coinItem, amount);
-            AddWeekly(player->GetGUID(), amount, 0);
+            Give(player, coinItem, granted);
+            AddWeekly(player->GetGUID(), granted, 0);
         }
-        ChatHandler(player->GetSession()).PSendSysMessage("你本周已获得 {}/{} 枚神话币。",
-            weekly.coins + amount, cap);
+        uint32 firstClearGranted = 0;
+        bool firstClearClaimed = false;
+        if (firstClearPotential && ClaimFirstClear(player->GetGUID(), level))
+        {
+            firstClearClaimed = true;
+            firstClearGranted = firstClearPotential;
+            Give(player, coinItem, firstClearGranted);
+            if (firstClearCountsToCap)
+                AddWeekly(player->GetGUID(), firstClearGranted, 0);
+            ChatHandler(player->GetSession()).PSendSysMessage("你首次限时通关 {} 层，获得 {} 枚额外神话币。",
+                level, firstClearGranted);
+        }
+        uint32 const weeklyCoinsAfter = weekly.coins + granted
+            + (firstClearCountsToCap ? firstClearGranted : 0);
+        uint32 const remainingAfter = cap > weeklyCoinsAfter ? cap - weeklyCoinsAfter : 0;
+        LOG_INFO("module", "Mythic+: coins guid={} level={} timed={} remainingPct={:.1f} base={} multiplier={:.2f} "
+            "calculated={} firstClearAmount={} firstClearClaimed={} firstClearGranted={} weeklyCap={} remainingBefore={} "
+            "granted={} remainingAfter={} isBot={} truncated={} firstClearCountsToCap={}",
+            player->GetGUID().GetCounter(), level, timed ? "timed" : "overtime", double(remainingRatio) * 100.0, base,
+            multiplier, calculated, firstClearAmount, firstClearClaimed ? "true" : "false", firstClearGranted, cap,
+            remainingBefore, granted, remainingAfter, isBot ? "true" : "false", calculated > granted ? "true" : "false",
+            firstClearCountsToCap ? "true" : "false");
+        ChatHandler(player->GetSession()).PSendSysMessage("你本周已获得 {}/{} 枚神话币。", weeklyCoinsAfter, cap);
     }
 
     // Item pools the caches and spoils draw from: the Mythic+ levels of the vanilla dungeon items (level 60 armor and
@@ -1158,13 +1224,11 @@ namespace
         run.state = timed ? STATE_TIMED : STATE_OVERTIME;
         if (map->IsCombatLoggingEnabled())
             sScriptMgr->OnCombatLogMythicPlusEnd(map, true, timed, run.elapsedMs, run.forces, run.dungeon.forcesTotal);
-        // Out of time: no cache and no coins.
+        // Out of time: no cache; coins use the timeout multiplier.
         uint32 caches = upgrade;
         uint32 const newLevel = timed ? std::min(run.level + upgrade, MaxKeystoneLevel())
             : std::max<uint32>(1, run.level - 1);
         float const timeLeft = limit && timed ? float(limit - run.elapsedMs) / limit : 0.0f;
-        bool const firstTime = timed && run.level > GetBestLevel(run.owner);
-        uint32 const bonusPercent = firstTime ? FirstTimeBonusPercent(timeLeft) : 0;
         if (timed)
             SetBestLevel(run.owner, run.level);
 
@@ -1193,10 +1257,8 @@ namespace
                 if (caches)
                     Give(player, CacheForLevel(run.level), caches);
                 if (timed)
-                {
                     SetBestLevel(player->GetGUID(), run.level);
-                    GiveCoins(player, run.level, bonusPercent, run.dungeon.expansion);
-                }
+                GiveCoins(player, run.level, timed, timeLeft, run.dungeon.expansion);
             }
 
             if (player->GetGUID() == run.owner)
@@ -1471,6 +1533,9 @@ public:
             "PRIMARY KEY (guid, week))");
         CharacterDatabase.DirectExecute("CREATE TABLE IF NOT EXISTS coa_mythic_best (guid INT UNSIGNED NOT NULL PRIMARY KEY, "
             "level INT UNSIGNED NOT NULL DEFAULT 0)");
+        CharacterDatabase.DirectExecute("CREATE TABLE IF NOT EXISTS coa_mythicplus_first_clear (guid INT UNSIGNED NOT NULL, "
+            "level TINYINT UNSIGNED NOT NULL, claimed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (guid, level))");
+        LoadFirstClears();
         WorldDatabase.DirectExecute("CREATE TABLE IF NOT EXISTS coa_mythic_champion_path (id INT UNSIGNED NOT NULL AUTO_INCREMENT, "
             "map SMALLINT UNSIGNED NOT NULL, a_x FLOAT NOT NULL, a_y FLOAT NOT NULL, a_z FLOAT NOT NULL, a_o FLOAT NOT NULL DEFAULT 0, "
             "b_x FLOAT NOT NULL, b_y FLOAT NOT NULL, b_z FLOAT NOT NULL, comment VARCHAR(255) NOT NULL DEFAULT '', "

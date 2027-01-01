@@ -61,7 +61,6 @@ void RaceMgr::LoadRaces()
         if (!raceEntry)
             continue;
 
-        uint8 alliance = raceEntry->alliance;
         uint8 raceId = raceEntry->RaceID;
 
         if (raceEntry->Flags & CHRRACES_FLAGS_NOT_PLAYABLE)
@@ -77,9 +76,11 @@ void RaceMgr::LoadRaces()
 
         _playableRaceMask |= raceBit;
 
-        if (alliance == ALLIANCE_HORDE)
+        // CoA: TeamID (the same field Player::TeamIdForRace and the client use) is the single
+        // source of the faction; the legacy alliance column can lag behind a moved race (e.g. 123).
+        if (Player::TeamIdForRace(raceId) == TEAM_HORDE)
             _hordeRaceMask |= raceBit;
-        else if (alliance == ALLIANCE_ALLIANCE)
+        else
             _allianceRaceMask |= raceBit;
     }
 }

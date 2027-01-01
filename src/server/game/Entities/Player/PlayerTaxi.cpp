@@ -73,7 +73,11 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
         case 12:       // Zandalari Troll
         case 20:       // Pandaren (Horde)
         case 49:       // Mag'har Orc
+        case 55:       // Eredar (starts in Durotar)
+        case 57:       // Alpha Goblin
+        case 58:       // Dracthyr (Horde)
         case 74:       // Vulpera
+        case 83:       // Gnoll
         case 105:      // Unshackled
         case 104:      // Slime Giant (Durotar)
         case 119:      // Mo'arg (Durotar)
@@ -81,9 +85,11 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
             SetTaximaskNode(23);
             break;     // Razor Hill
         case 13:       // Worgen
-        case 14:       // High Elf
         case 29:       // Pandaren (Alliance)
+        case 47:       // Alpha Worgen
+        case 79:       // Arakkoa
         case 80:       // Darkfallen
+        case 114:      // Stormforged (starts in Elwynn Forest)
             SetTaximaskNode(2);
             break;     // Goldshire
         case 48:       // Dark Iron Dwarf
@@ -98,10 +104,15 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
             SetTaximaskNode(27);
             SetTaximaskNode(2);    // their mage starts in Elwynn Forest
             break;     // Darnassus
+        case 14:       // High Elf (starts in Teldrassil)
+        case 54:       // Dracthyr (Alliance)
         case 62:       // Lightforged Draenei
+        case 86:       // Sureki
+        case 99:       // Drakkin (Alliance)
             SetTaximaskNode(26);
             SetTaximaskNode(27);
             break;     // Darnassus
+        case 51:       // Thin Human
         case 63:       // Nightborne
         case 81:       // Darkfallen (Horde)
             SetTaximaskNode(11);
@@ -126,7 +137,6 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
             SetTaximaskNode(27);
             break;     // Darnassus
         case 103:      // Grummle
-        case 114:      // Stormforged
         case 126:      // Tortollan
             SetTaximaskNode(6);
             break;     // Ironforge

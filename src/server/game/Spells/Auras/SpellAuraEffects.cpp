@@ -2519,6 +2519,7 @@ static uint32 TransformRaceForCustomRace(uint32 race)
     switch (race)
     {
         case 12:        // Zandalari Troll
+        case 19:        // Vulpera (same model family as 74)
         case 74:        // Vulpera
         case 105:       // Unshackled
             return RACE_TROLL;
@@ -2536,6 +2537,7 @@ static uint32 TransformRaceForCustomRace(uint32 race)
         case 68:        // Earthen (Alliance)
         case 69:        // Earthen (Horde)
             return RACE_DWARF;
+        case 55:        // Eredar
         case 62:        // Lightforged Draenei
             return RACE_DRAENEI;
         case 63:        // Nightborne

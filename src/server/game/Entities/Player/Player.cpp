@@ -762,31 +762,52 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
                     voucherId = 22888; break; // Azure Watch Gift Voucher
                 // The CoA ported races receive the gift of the town their start zone belongs to,
                 // the same way the stock races do above.
+                case 9:  // Goblin
                 case 12: // Zandalari Troll
+                case 19: // Vulpera
                 case 20: // Pandaren (Horde)
                 case 49: // Mag'har Orc
+                case 55: // Eredar
+                case 57: // Alpha Goblin
+                case 58: // Dracthyr (Horde)
                 case 74: // Vulpera
+                case 83: // Gnoll
                 case 105: // Unshackled
+                case 123: // Mogu (Horde)
                     voucherId = 14649; break; // Razor Hill Gift Voucher
                 case 13: // Worgen
-                case 14: // High Elf
                 case 29: // Pandaren (Alliance)
+                case 47: // Alpha Worgen
+                case 79: // Arakkoa
                 case 80: // Darkfallen
+                case 114: // Stormforged (Elwynn Forest)
                     voucherId = 14646; break; // Goldshire Gift Voucher
                 case 48: // Dark Iron Dwarf
                 case 67: // Mechagnome
                 case 68: // Earthen
+                case 126: // Tortollan
                     voucherId = 14647; break; // Kharanos Gift Voucher
+                case 14: // High Elf (Teldrassil)
+                case 54: // Dracthyr (Alliance)
                 case 59: // Void Elf
                 case 62: // Lightforged Draenei
+                case 64: // Dreamtalon
                 case 71: // Haranir
+                case 86: // Sureki
+                case 99: // Drakkin (Alliance)
+                case 110: // Sylvari
+                case 118: // Elune's Chosen
                     voucherId = 14648; break; // Dolanaar Gift Voucher
+                case 51: // Thin Human
                 case 63: // Nightborne
                 case 81: // Darkfallen (Horde)
+                case 117: // Satyr
                     voucherId = 14651; break; // Brill Gift Voucher
                 case 66: // Highmountain Tauren
                 case 69: // Earthen (Horde)
                 case 70: // Haranir (Horde)
+                case 106: // Mantid
+                case 108: // Quillboar
                     voucherId = 14650; break; // Bloodhoof Village Gift Voucher
                 default:
                     // Never drop the gift for a race without start data: use the starter town of

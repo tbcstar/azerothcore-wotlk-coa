@@ -102,10 +102,11 @@ uint32 ReputationMgr::GetReputationRaceMask() const
     // A ported CoA race carries its own alias bit in Player::getRaceMask() (1u << ((race - 1) & 31)),
     // and Faction.dbc repeats that bit next to the stock bits of the race the port is a variant of, so
     // the alias bit alone selects the same slot here and in the client. Widening it with
-    // CoACustomRaces::QuestRaceMask() breaks that: the borrowed set of the Thalassian 14 and 59 also
-    // holds the Blood Elf bit, Faction.dbc lists the Blood Elf slot first, and the Alliance race was
-    // then hated by its own faction (Stormwind -42000 instead of 3100). Races 66 to 68 alias onto the
-    // bits of orc, dwarf and night elf, which share their faction, so they keep those slots.
+    // CoACustomRaces::QuestRaceMask() is unsafe here: its bits are quest aliases, not reputation
+    // slots. When the Thalassian 14 and 59 still borrowed the Blood Elf bit, Faction.dbc listed the
+    // Blood Elf slot first and the Alliance race was hated by its own faction (Stormwind -42000
+    // instead of 3100). Races 66 to 68 alias onto the bits of orc, dwarf and night elf, which share
+    // their faction, so they keep those slots.
     return _player->getRaceMask();
 }
 

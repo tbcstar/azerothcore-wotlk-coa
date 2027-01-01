@@ -63,4 +63,33 @@ namespace
         for (uint32 race = 1; race <= 32; ++race)
             EXPECT_EQ(1u << (race - 1), CoACustomRaces::QuestRaceBit(uint8(race))) << "race " << race;
     }
+
+    // A borrowed quest mask must never combine Alliance and Horde bits. The Thalassian Alliance
+    // races used to borrow the Blood Elf bit, which let them accept Horde-only quests and both
+    // versions of shared faction rewards.
+    TEST(CustomRaceQuestMask, NoRaceMixesAllianceAndHordeBits)
+    {
+        uint32 const allianceBits = CoACustomRaces::QUEST_RACE_HUMAN | CoACustomRaces::QUEST_RACE_DWARF |
+            CoACustomRaces::QUEST_RACE_NIGHT_ELF | CoACustomRaces::QUEST_RACE_GNOME | CoACustomRaces::QUEST_RACE_DRAENEI;
+        uint32 const hordeBits = CoACustomRaces::QUEST_RACE_ORC | CoACustomRaces::QUEST_RACE_UNDEAD |
+            CoACustomRaces::QUEST_RACE_TAUREN | CoACustomRaces::QUEST_RACE_TROLL | CoACustomRaces::QUEST_RACE_BLOOD_ELF;
+        for (uint32 race = 1; race <= 126; ++race)
+        {
+            std::optional<uint32> const mask = CoACustomRaces::QuestRaceMask(uint8(race));
+            if (!mask)
+                continue;
+            EXPECT_FALSE((*mask & allianceBits) && (*mask & hordeBits)) << "race " << race;
+        }
+    }
+
+    TEST(CustomRaceQuestMask, ThalassianAllianceRacesUseOnlyAllianceBits)
+    {
+        std::optional<uint32> const highElf = CoACustomRaces::QuestRaceMask(14);
+        ASSERT_TRUE(highElf.has_value());
+        EXPECT_EQ(CoACustomRaces::QUEST_RACE_HUMAN, *highElf);
+
+        std::optional<uint32> const voidElf = CoACustomRaces::QuestRaceMask(59);
+        ASSERT_TRUE(voidElf.has_value());
+        EXPECT_EQ(CoACustomRaces::QUEST_RACE_HUMAN | CoACustomRaces::QUEST_RACE_NIGHT_ELF, *voidElf);
+    }
 }

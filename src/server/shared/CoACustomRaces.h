@@ -79,8 +79,9 @@ namespace CoACustomRaces
     /// classes actually start in: several of them spread the classes over a second zone (48/67/68
     /// shaman and mage in Elwynn, 59 and 71 mage in Elwynn, 66/69/70 paladin in Durotar), and the
     /// quest rows of a zone only allow the races that start there. Bits never leave the race's own
-    /// faction, except the Thalassian 14 and 59 which keep the Blood Elf bit of the race they are a
-    /// variant of. Races 1-8 and 10-11 keep the plain Player::getRaceMask() result.
+    /// faction. The Thalassian Alliance races 14 and 59 must not borrow the Horde Blood Elf bit:
+    /// doing so let them accept every Horde-only quest and both versions of shared quest rewards.
+    /// Races 1-8 and 10-11 keep the plain Player::getRaceMask() result.
     ///
     /// The Pandaren follow the client faction, not the older reversed mapping: 20 is Horde and
     /// starts in Durotar, 29 is Alliance and starts in Elwynn. The ported races 9 (goblin), 19
@@ -93,7 +94,7 @@ namespace CoACustomRaces
             case 9: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 12: return QUEST_RACE_TROLL;
             case 13: return QUEST_RACE_HUMAN;
-            case 14: return QUEST_RACE_BLOOD_ELF | QUEST_RACE_HUMAN;
+            case 14: return QUEST_RACE_HUMAN;
             case 19: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 20: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 29: return QUEST_RACE_HUMAN;
@@ -105,7 +106,7 @@ namespace CoACustomRaces
             case 55: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 57: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             case 58: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
-            case 59: return QUEST_RACE_BLOOD_ELF | QUEST_RACE_NIGHT_ELF | QUEST_RACE_HUMAN;
+            case 59: return QUEST_RACE_NIGHT_ELF | QUEST_RACE_HUMAN;
             case 62: return QUEST_RACE_DRAENEI | QUEST_RACE_NIGHT_ELF;
             case 63: return QUEST_RACE_UNDEAD;
             case 64: return QUEST_RACE_NIGHT_ELF;

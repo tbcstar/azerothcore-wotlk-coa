@@ -113,6 +113,7 @@ namespace CoACustomRaces
             case 80: return QUEST_RACE_HUMAN;
             case 81: return QUEST_RACE_UNDEAD;
             case 105: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
+            case 123: return QUEST_RACE_ORC | QUEST_RACE_TROLL;
             default: return std::nullopt;
         }
     }

@@ -127,7 +127,6 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
             break;     // Darnassus
         case 103:      // Grummle
         case 114:      // Stormforged
-        case 123:      // Mogu
         case 126:      // Tortollan
             SetTaximaskNode(6);
             break;     // Ironforge
@@ -142,6 +141,9 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
         case 122:      // Lich
             SetTaximaskNode(11);
             break;     // Brill
+        case 123:      // Mogu (Horde)
+            SetTaximaskNode(23);
+            break;     // Razor Hill
         default:
             // A race without start data must not end up with only the 99/100 continent nodes,
             // so fall back to the starter hub of its own faction.

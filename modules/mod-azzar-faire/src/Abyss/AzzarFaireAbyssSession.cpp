@@ -761,7 +761,7 @@ namespace AzzarFaire::Abyss
     void Session::Starfall(bool announce)
     {
         if (announce)
-            Tell("Starfall volley incoming. Watch the new marks!", true);
+            Tell("星陨弹幕来袭，注意新的标记！", true);
         uint32 const count = StarCount(_cycle);
         for (uint32 index = 1; index <= count; ++index)
         {
@@ -1185,8 +1185,8 @@ namespace AzzarFaire::Abyss
         member.awaitingLanding = true;
         Recover(player, member);
         std::string const lives = std::to_string(member.lives);
-        ChatHandler(player->GetSession()).SendSysMessage(Tag + "You fell into the abyss. Lives left: " + lives + ".");
-        player->GetSession()->SendAreaTriggerMessage("Lives left: " + lives);
+        ChatHandler(player->GetSession()).SendSysMessage(Tag + "你掉进了深渊。剩余生命：" + lives + "。");
+        player->GetSession()->SendAreaTriggerMessage("剩余生命：" + lives);
     }
 
     void Session::Recover(Player* player, Member& member)
@@ -1371,7 +1371,7 @@ namespace AzzarFaire::Abyss
         {
             member.timerStarted = SendCountdown(player, PreGameSeconds);
         });
-        Tell(Tag + "Game will start in " + std::to_string(PreGameSeconds) + " seconds with the current players.");
+        Tell(Tag + "游戏将在 " + std::to_string(PreGameSeconds) + " 秒后以当前玩家开始。");
         LOG_INFO("module", "A.B.Y.S.S. instance {}: lobby open with {} player(s).", _map->GetInstanceId(),
             _members.size());
     }
@@ -1406,8 +1406,8 @@ namespace AzzarFaire::Abyss
                 if (_skipLobby || !member.timerStarted)
                     member.timerStarted = SendCountdown(player, CountdownSeconds);
                 if (!member.timerStarted)
-                    ChatHandler(player->GetSession()).SendSysMessage(Tag + "Game starts in " +
-                        std::to_string(CountdownSeconds) + " seconds.");
+                    ChatHandler(player->GetSession()).SendSysMessage(Tag + "游戏将在 " +
+                        std::to_string(CountdownSeconds) + " 秒后开始。");
             }
         LaunchPlayers();
         Tell(Tag + "Your opponent: " + EntityName + ". You have " + std::to_string(Lives) +

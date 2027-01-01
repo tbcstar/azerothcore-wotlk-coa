@@ -78,7 +78,7 @@ void GiveOrMail(Player* player, uint32 itemId, uint32 count, CharacterDatabaseTr
     uint32 const stack = std::max<uint32>(1, sObjectMgr->GetItemTemplate(itemId)->GetMaxStackSize());
     while (count)
     {
-        MailDraft draft("Greench's Returned Present", "Your bags were full, so Greatfather Winter sent your gift by mail.");
+        MailDraft draft("格林奇归还的礼物", "你的背包已满，冬天爷爷已将你的礼物通过邮件寄出。");
         for (uint8 slot = 0; slot < MAX_MAIL_ITEMS && count; ++slot)
         {
             uint32 const amount = std::min(count, stack);

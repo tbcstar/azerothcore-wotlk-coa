@@ -415,9 +415,9 @@ public:
 
         int64 const seconds = LoadSettings().giftPeriodSeconds;
         if (seconds)
-            handler->PSendSysMessage("Each character can earn the Greench's gift once every {} hours.", seconds / HOUR);
+            handler->PSendSysMessage("每个角色每 {} 小时可领取一次格林奇的礼物。", seconds / HOUR);
         else
-            handler->PSendSysMessage("The Greench's gift has no lockout.");
+            handler->PSendSysMessage("格林奇的礼物没有领取冷却。");
         return true;
     }
 

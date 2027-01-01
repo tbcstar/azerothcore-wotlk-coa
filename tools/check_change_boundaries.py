@@ -16,6 +16,7 @@ RESERVED_ID_OWNERS = frozenset({
     'data/sql/updates/pending_db_world/zzzz_rev_20270101_01_coa_backported_mounts_dbc_tables.sql',
     'data/sql/updates/pending_db_world/zzzz_rev_20270101_02_coa_new_models_gallery.sql',
     'data/sql/updates/pending_db_world/zzzz_rev_20270101_10_hanhua_upstream_merge_mounts.sql',
+    'data/sql/updates/pending_db_world/zzzz_rev_20270101_22_hanhua_mirror_zhCN_to_enUS.sql',
 })
 RESERVED_ID_SUFFIXES = ('.sql', '.cpp', '.h')
 INTEGER = re.compile(r'(?<![\w.])(\d+)[uUlL]*(?![\w.])')

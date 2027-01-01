@@ -9,16 +9,18 @@
 
 namespace
 {
-constexpr uint32 TierVendorEntryCount = 13;
+constexpr uint32 TierVendorEntryCount = 17;
 
 constexpr std::array<uint32, TierVendorEntryCount> TierVendorEntries = {
     91000001, 91000002, 91000003, 91000004,
+    91000014, 91000015, 91000016, 91000017,
     91000005, 91000006, 91000007, 91000008,
     91000009, 91000010, 91000011, 91000012, 91000013,
 };
 
 constexpr std::array<char const*, TierVendorEntryCount> TierVendorLabels = {
     "T1 普通代币", "T1 英雄代币", "T1 史诗代币", "T1 飞升代币",
+    "T1 普通代币（其他专精）", "T1 英雄代币（其他专精）", "T1 史诗代币（其他专精）", "T1 飞升代币（其他专精）",
     "T2 普通代币", "T2 英雄代币", "T2 史诗代币", "T2 飞升代币",
     "T3 普通代币", "T3 英雄代币", "T3 史诗代币", "T3 飞升代币", "T3 戒指代币",
 };

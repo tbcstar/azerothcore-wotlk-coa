@@ -1666,10 +1666,17 @@ CoA.WinterVeilGreench.RespawnMinutes = 60
 CoA.WinterVeilGreench.Arena = "1 6514.18 -3990.95 658.42 1.38"
 # GreatfatherWinter：冬天爷爷在竞技场地图上的站立位置，格式为 "x y z 朝向"。
 CoA.WinterVeilGreench.GreatfatherWinter = "6523.51 -3943.39 658.56 4.47"
-# GiftPeriodDays：礼物重置之间的天数；每个角色在每个周期内可领取一次礼物。
+# GiftPeriodDays、GiftPeriodHours：礼物重置间隔，两者相加；每个角色在每个周期内可领取一次礼物。
+# 天数为 1、小时数为 12 时每 36 小时重置一次。两者都设为 0 则关闭冷却：每次击败都会给礼物，
+# 只受 RespawnMinutes 限制频率。
 CoA.WinterVeilGreench.GiftPeriodDays = 2
+CoA.WinterVeilGreench.GiftPeriodHours = 0
 # GiftPeriodStart：第一个礼物周期的第一天，格式为 "年 月 日"（服务器时间，从午夜起算）。
 CoA.WinterVeilGreench.GiftPeriodStart = "2026 12 15"
+# GiftItems：格林奇投降时每名符合条件的玩家获得的物品，格式为 "物品:数量 物品:数量 ..."。默认：
+# 1 个格林奇归还的礼物（9426001）和 500 个集市代币（975001）。加入 1414502:100 可获得 100 个凯旋徽记。
+# 背包放不下的物品会邮寄。留空则不给任何东西。
+CoA.WinterVeilGreench.GiftItems = "9426001:1 975001:500"
 # TreeDistance：竞技场中心到四棵冬幕节树的码数。雪橇绕着树的外侧 8 码环行，并在开战前于树外 25 码处巡游。
 CoA.WinterVeilGreench.TreeDistance = 50
 # ArenaRadius：以竞技场中心为圆心、算作竞技场的半径（码），至少比树的范围再向外 10 码。格林奇被拖到

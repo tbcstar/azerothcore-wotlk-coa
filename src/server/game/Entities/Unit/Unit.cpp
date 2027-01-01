@@ -56,6 +56,7 @@
 #include "MoveSpline.h"
 #include "MoveSplineInit.h"
 #include "MovementGenerator.h"
+#include "MovementPackets.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "OutdoorPvP.h"
@@ -857,6 +858,13 @@ void Unit::Update(uint32 p_time)
     ModifyAuraState(AuraStateType(ASCENSION_TARGET_HEALTH_ABOVE_80_PERCENT), IsAlive() ? HealthAbovePct(80) : false);
 
     UpdateSplineMovement(p_time);
+
+    if (_flightSplineSyncDue)
+    {
+        _flightSplineSyncDue = false;
+        SendFlightSplineSyncUpdate();
+    }
+
     GetMotionMaster()->UpdateMotion(p_time);
 
     InvalidateValuesUpdateCache();
@@ -915,6 +923,33 @@ public:
 private:
     Unit* _unit;
 };
+
+void Unit::Heartbeat()
+{
+    WorldObject::Heartbeat();
+
+    // Sent in Update() after the spline moves on: the client takes the progress as the server's progress
+    // when it reads the packet, so it must not be a tick old.
+    _flightSplineSyncDue = true;
+}
+
+/**
+ * @brief Tells the unit's viewers how far through its cycle a unit on a cyclic spline is.
+ *
+ * The client compares this with its own progress and stretches or shortens its next lap to match
+ * (CMovementShared::ComputeSplineDurationModifier), so a lap that started late on the client, or a
+ * client that drifted, comes back in line with the server.
+ */
+void Unit::SendFlightSplineSyncUpdate()
+{
+    if (!movespline->isCyclic() || movespline->Finalized())
+        return;
+
+    WorldPackets::Movement::FlightSplineSync flightSplineSync;
+    flightSplineSync.Guid = GetGUID();
+    flightSplineSync.SplineDist = float(movespline->timePassed()) / movespline->Duration();
+    SendMessageToSet(flightSplineSync.Write(), true);
+}
 
 void Unit::UpdateSplineMovement(uint32 t_diff)
 {
@@ -16362,7 +16397,8 @@ void Unit::Kill(Unit* killer, Unit* victim, bool durabilityLoss, WeaponAttackTyp
             // must be after setDeathState which resets dynamic flags
             if (!creature->loot.isLooted())
             {
-                creature->SetDynamicFlag(UNIT_DYNFLAG_LOOTABLE);
+                if (!creature->IsKilledUnderPossessedAI())
+                    creature->SetDynamicFlag(UNIT_DYNFLAG_LOOTABLE);
             }
             else
             {

@@ -131,6 +131,7 @@ enum KZCreatures
     NPC_BISHOP_A                        = 21682,
     NPC_ROOK_H                          = 21726,
     NPC_ROOK_A                          = 21160,
+    NPC_CHESS_STATUS_BAR                = 22520,
     NPC_KING_H                          = 21752,
     NPC_KING_A                          = 21684,
     NPC_CHESS_EVENT_MEDIVH_CHEAT_FIRES  = 22521,

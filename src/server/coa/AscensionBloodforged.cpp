@@ -2,6 +2,7 @@
 
 #include "AscensionBloodforged.h"
 #include "AscensionBloodforgedPolicy.h"
+#include "AscensionBloodforging.h"
 #include "AscensionBazaarTokenCap.h"
 #include "AscensionRaidGearData.h"
 #include "AscensionRaidReleasePolicy.h"
@@ -239,35 +240,41 @@ bool RequiresReputation(uint32 entry, ItemTemplate const* item)
         return true;
     if (entry < BloodforgedEntryOffset)
         return false;
-    uint32 const variant = entry - BloodforgedEntryOffset;
-    for (uint32 base : { variant, variant % 100000 })
-        if (ItemTemplate const* baseItem = sObjectMgr->GetItemTemplate(base); baseItem && baseItem->RequiredReputationFaction)
-            return true;
-    return false;
-}
-
-bool IsHeroicCopy(ItemTemplate const* item)
-{
-    return item->Description.find("Heroic Bloodforged") != std::string::npos;
+    uint32 const baseEntry = Bloodforging::BaseEntry(entry);
+    ItemTemplate const* baseItem = baseEntry ? sObjectMgr->GetItemTemplate(baseEntry) : nullptr;
+    return baseItem && baseItem->RequiredReputationFaction;
 }
 
 uint32 RaidMapOf(uint32 entry, ItemTemplate const* item, std::unordered_map<uint32, uint32> const& raidItems)
 {
     if (entry < BloodforgedEntryOffset)
         return 0;
+    uint32 const baseEntry = Bloodforging::BaseEntry(entry);
+    if (auto found = raidItems.find(baseEntry); found != raidItems.end())
+        return found->second;
+    if (!item)
+        return 0;
     uint32 const variant = entry - BloodforgedEntryOffset;
-    for (uint32 base : { variant, variant % 100000 })
+    for (uint32 candidateEntry : { variant, variant % 100000 })
     {
-        ItemTemplate const* baseItem = sObjectMgr->GetItemTemplate(base);
-        if (!baseItem || item->Name1 != "Bloodforged " + baseItem->Name1)
+        if (candidateEntry == baseEntry)
             continue;
-        if (auto it = raidItems.find(base); it != raidItems.end())
-            return it->second;
+        auto found = raidItems.find(candidateEntry);
+        if (found == raidItems.end())
+            continue;
+        ItemTemplate const* candidate = sObjectMgr->GetItemTemplate(candidateEntry);
+        if (!candidate || Bloodforging::IsBloodforged(*candidate)
+            || candidate->Class != item->Class || candidate->SubClass != item->SubClass
+            || candidate->InventoryType != item->InventoryType
+            || candidate->DisplayInfoID != item->DisplayInfoID)
+            continue;
+        return found->second;
     }
     return 0;
 }
 
-std::vector<RaidGearEntry> LoadRaidGear(std::unordered_map<uint32, uint32> const& raidItems)
+std::vector<RaidGearEntry> LoadRaidGear(std::unordered_map<uint32, uint32> const& raidItems,
+    std::unordered_set<uint32> const& heroicEntries)
 {
     std::vector<RaidGearEntry> gear;
     for (auto const& [entry, item] : *sObjectMgr->GetItemTemplateStore())
@@ -277,7 +284,7 @@ std::vector<RaidGearEntry> LoadRaidGear(std::unordered_map<uint32, uint32> const
             || item.HasFlag(ITEM_FLAG_MULTI_DROP) || item.StartQuest || RequiresReputation(entry, &item))
             continue;
         if (uint32 mapId = RaidMapOf(entry, &item, raidItems))
-            gear.push_back({ entry, mapId, item.RequiredLevel, item.ItemLevel, IsHeroicCopy(&item), item.Quality });
+            gear.push_back({ entry, mapId, item.RequiredLevel, item.ItemLevel, heroicEntries.contains(entry), item.Quality });
     }
     if (ItemTemplate const* heart = sObjectMgr->GetItemTemplate(BloodforgedHeartOfHakkar))
         gear.push_back({ BloodforgedHeartOfHakkar, RaidRelease::MapZulGurub, heart->RequiredLevel, heart->ItemLevel,
@@ -571,10 +578,12 @@ private:
             sConfigMgr->GetOption<uint32>("Bloodforged.BazaarTokens.RareHiddenCache", DefaultHiddenCacheBazaarTokens[1]),
             sConfigMgr->GetOption<uint32>("Bloodforged.BazaarTokens.EpicHiddenCache", DefaultHiddenCacheBazaarTokens[2]) };
 
+        Bloodforging::ReloadRegistry();
         std::unordered_map<uint32, uint32> const raidItems = RaidItemMaps();
         std::set<uint32> entries;
+        std::unordered_set<uint32> heroicEntries;
         QueryResult catalogue = WorldDatabase.Query(
-            "SELECT entry,quality,required_level,item_level FROM coa_bloodforged_catalogue");
+            "SELECT entry,quality,required_level,item_level,heroic FROM coa_bloodforged_catalogue");
         if (!catalogue)
         {
             LOG_ERROR("server.loading", "Bloodforged disabled: coa_bloodforged_catalogue is empty or missing");
@@ -587,8 +596,9 @@ private:
             uint32 quality = fields[1].Get<uint32>();
             uint32 requiredLevel = fields[2].Get<uint32>();
             uint32 itemLevel = fields[3].Get<uint32>();
+            uint8 heroicRaw = fields[4].Get<uint8>();
             auto const* item = sObjectMgr->GetItemTemplate(entry);
-            if (!item || !entries.insert(entry).second || quality < 2 || quality > 4
+            if (!item || !entries.insert(entry).second || heroicRaw > 1 || quality < 2 || quality > 4
                 || item->Quality != quality || item->RequiredLevel != requiredLevel
                 || item->ItemLevel != itemLevel || requiredLevel > 60
                 || (item->Class != ITEM_CLASS_WEAPON && item->Class != ITEM_CLASS_ARMOR)
@@ -597,16 +607,18 @@ private:
                 LOG_ERROR("server.loading", "Bloodforged disabled: template mismatch for {}", entry);
                 return;
             }
+            if (heroicRaw)
+                heroicEntries.insert(entry);
             if (RequiresReputation(entry, item) || RaidMapOf(entry, item, raidItems))
                 continue;
-            next->catalogue.push_back({ entry, quality, requiredLevel, itemLevel, IsHeroicCopy(item) });
+            next->catalogue.push_back({ entry, quality, requiredLevel, itemLevel, heroicRaw != 0 });
         } while (catalogue->NextRow());
         if (next->catalogue.empty())
         {
             LOG_ERROR("server.loading", "Bloodforged disabled: empty or incomplete catalogue");
             return;
         }
-        next->raidGear = LoadRaidGear(raidItems);
+        next->raidGear = LoadRaidGear(raidItems, heroicEntries);
         if (!BuildPools(*next, highRiskStage.load()))
             return;
         next->enabled = true;

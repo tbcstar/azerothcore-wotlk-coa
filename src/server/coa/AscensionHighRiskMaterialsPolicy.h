@@ -80,14 +80,9 @@ constexpr float NodeChance(NodeKind kind, Rates const& rates)
     }
 }
 
-constexpr bool IsBloodforgedEquipment(std::uint32_t entry, bool isWeaponOrArmor, std::string_view name,
-    std::string_view description)
+constexpr bool IsBloodforgedEquipment(bool isWeaponOrArmor, bool isBloodforgedCatalogueEntry)
 {
-    if (!isWeaponOrArmor)
-        return false;
-    if (description.find("Bloodforged") != std::string_view::npos)
-        return true;
-    return entry >= BloodforgedEntryOffset && name.starts_with("Bloodforged ");
+    return isWeaponOrArmor && isBloodforgedCatalogueEntry;
 }
 
 constexpr float DisenchantChance(std::uint32_t quality, Rates const& rates)

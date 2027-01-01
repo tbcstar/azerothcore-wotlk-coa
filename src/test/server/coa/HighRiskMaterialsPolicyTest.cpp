@@ -38,16 +38,10 @@ TEST(HighRiskMaterialsPolicy, NodeMaterialAndChanceFollowNodeKind)
 
 TEST(HighRiskMaterialsPolicy, IsBloodforgedEquipmentRecognizesAllBloodforgedVariants)
 {
-    EXPECT_TRUE(HighRiskMaterials::IsBloodforgedEquipment(
-        6013096, true, "Bloodforged Band of the Hierophant", "@|cFFCC0000Bloodforged|r@"));
-    EXPECT_TRUE(HighRiskMaterials::IsBloodforgedEquipment(
-        6018464, true, "Gordok Nose Ring", "@|cFFCC0000Bloodforged|r@"));
-    EXPECT_TRUE(HighRiskMaterials::IsBloodforgedEquipment(
-        6017070, true, "Bloodforged Fang of the Mystics", ""));
-    EXPECT_FALSE(HighRiskMaterials::IsBloodforgedEquipment(
-        14948, true, "Bloodforged Chestpiece", ""));
-    EXPECT_FALSE(HighRiskMaterials::IsBloodforgedEquipment(
-        6013096, false, "Bloodforged Band of the Hierophant", "@|cFFCC0000Bloodforged|r@"));
+    EXPECT_TRUE(HighRiskMaterials::IsBloodforgedEquipment(true, true));
+    EXPECT_FALSE(HighRiskMaterials::IsBloodforgedEquipment(false, true));
+    EXPECT_FALSE(HighRiskMaterials::IsBloodforgedEquipment(true, false));
+    EXPECT_FALSE(HighRiskMaterials::IsBloodforgedEquipment(false, false));
 }
 
 TEST(HighRiskMaterialsPolicy, DisenchantChanceCoversRareAndEpicOnly)

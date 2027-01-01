@@ -797,7 +797,7 @@ Bloodforged.Enable = 1
 #              characters 数据库中覆盖此值，直到 .hr stage clear；.hr stage 显示当前阶段。
 #        Default:     3
 
-HighRisk.ReleaseStage = 0
+HighRisk.ReleaseStage = 4
 
 #    Bloodforged.Rates15
 #    Bloodforged.Rates25
@@ -1156,7 +1156,7 @@ Ascension.PrestigiousCache.TbcStages = 0
 #        本服：4 = 已发布英雄与史诗地下城（含世界首领塞蒂斯、艾索雷苟斯）、祖尔格拉布，
 #        并开放熔火之心与科里姆·雪墓（地图 889）。
 #        与它对齐的旁路键：Ascension.PrestigiousCache.ReleaseStage = 1（尊崇宝箱第 1 档）、
-#        Ascension.PvPVendors.ReleaseStage = 1（第一阶段商人）、HighRisk.ReleaseStage = 0。
+#        Ascension.PvPVendors.ReleaseStage = 1（第一阶段商人）、HighRisk.ReleaseStage = 4。
 #        后续抬档只改这一行并 .reload config；若曾用 .raidphase set 覆盖过，
 #        必须先 .raidphase clear，否则覆盖值优先级更高。
 #        Default:     3

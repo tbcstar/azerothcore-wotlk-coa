@@ -11,6 +11,7 @@
 #include "AscensionBattlegroundCatchUp.h"
 #include "AscensionWorldBossLoot.h"
 #include "AscensionBattlegroundCombat.h"
+#include "AscensionBloodforging.h"
 #include "AscensionCacheRewards.h"
 #include "AscensionClassTuningConfig.h"
 #include "AscensionCoATalentState.h"
@@ -6005,8 +6006,8 @@ private:
             uint32 count = 0;
             for (LootItem const& item : window->items)
                 if (ItemTemplate const* itemTemplate = sObjectMgr->GetItemTemplate(item.itemid))
-                    if (!item.is_looted && itemTemplate->Name1.rfind("Bloodforged", 0) == 0
-                        && (!heroic || *heroic == (itemTemplate->Description.find("Heroic Bloodforged") != std::string::npos))
+                    if (!item.is_looted && Bloodforging::IsBloodforged(*itemTemplate)
+                        && (!heroic || *heroic == Bloodforging::IsHeroicBloodforged(*itemTemplate))
                         && (!quality || itemTemplate->Quality == *quality)
                         && itemTemplate->RequiredLevel <= maxRequiredLevel)
                         ++count;

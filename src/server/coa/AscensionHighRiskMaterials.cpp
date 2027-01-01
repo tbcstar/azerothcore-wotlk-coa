@@ -2,6 +2,7 @@
 
 #include "AscensionHighRiskMaterials.h"
 #include "AscensionHighRiskMaterialsPolicy.h"
+#include "AscensionBloodforging.h"
 #include "Config.h"
 #include "Creature.h"
 #include "DBCStores.h"
@@ -113,7 +114,7 @@ public:
             if (!proto)
                 return;
             bool const weaponOrArmor = proto->Class == ITEM_CLASS_WEAPON || proto->Class == ITEM_CLASS_ARMOR;
-            if (!IsBloodforgedEquipment(proto->ItemId, weaponOrArmor, proto->Name1, proto->Description))
+            if (!IsBloodforgedEquipment(weaponOrArmor, Bloodforging::IsBloodforged(*proto)))
                 return;
             float const chance = DisenchantChance(proto->Quality, rates);
             if (chance <= 0.0f)

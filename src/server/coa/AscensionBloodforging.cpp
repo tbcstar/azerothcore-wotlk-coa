@@ -4,6 +4,7 @@
 #include "AscensionClientSpellPatches.h"
 #include "Chat.h"
 #include "DataMap.h"
+#include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "Item.h"
 #include "ObjectMgr.h"
@@ -18,6 +19,8 @@
 #include <map>
 #include <string>
 #include <tuple>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Bloodforging
@@ -47,16 +50,8 @@ struct PendingBloodforge final : DataMap::Base
     bool Accepted = false;
 };
 
-using Appearance = std::tuple<std::string, uint32, uint32, uint32, uint32>;
-using Catalogue = std::map<Appearance, std::vector<uint32>>;
-using Rank = std::tuple<uint32, uint32, uint32>;
-
-bool BloodforgedTier(ItemTemplate const& item, bool heroic)
-{
-    return IsBloodforged(item) && (item.Description.find("Heroic") != std::string::npos) == heroic
-        && item.Description.find("Mythic") == std::string::npos
-        && item.Description.find("Ascended") == std::string::npos;
-}
+using Appearance = std::tuple<uint32, uint32, uint32, uint32>;
+using Rank = std::tuple<uint32, uint32, uint32, uint32>;
 
 bool Gear(ItemTemplate const& item)
 {
@@ -67,19 +62,62 @@ bool Gear(ItemTemplate const& item)
         && !item.HasFlag(ITEM_FLAG_CONJURED) && !item.HasFlag(ITEM_FLAG_IS_BOUND_TO_ACCOUNT);
 }
 
-Appearance AppearanceOf(ItemTemplate const& item, bool bloodforged)
+Appearance AppearanceOf(ItemTemplate const& item)
 {
-    return {bloodforged ? item.Name1.substr(std::string("Bloodforged ").size()) : item.Name1,
-        item.Class, item.SubClass, item.InventoryType, item.DisplayInfoID};
+    return {item.Class, item.SubClass, item.InventoryType, item.DisplayInfoID};
 }
 
-Catalogue BuildCatalogue()
+struct BloodforgedRegistry
 {
-    Catalogue result;
-    for (auto const& [entry, item] : *sObjectMgr->GetItemTemplateStore())
-        if ((BloodforgedTier(item, false) || BloodforgedTier(item, true)) && Gear(item))
-            result[AppearanceOf(item, true)].push_back(entry);
+    std::unordered_set<uint32> entries;
+    std::unordered_set<uint32> heroicEntries;
+    std::unordered_map<uint32, uint32> baseByEntry;
+    std::unordered_map<uint32, std::vector<uint32>> targetsByBase;
+    bool loaded = false;
+};
+
+BloodforgedRegistry LoadRegistry()
+{
+    BloodforgedRegistry result;
+    result.loaded = true;
+    QueryResult rows = WorldDatabase.Query("SELECT entry, base_entry, heroic FROM coa_bloodforged_catalogue");
+    if (!rows)
+        return result;
+    do
+    {
+        Field* fields = rows->Fetch();
+        uint32 const entry = fields[0].Get<uint32>();
+        uint32 const baseEntry = fields[1].Get<uint32>();
+        bool const heroic = fields[2].Get<uint8>() != 0;
+        result.entries.insert(entry);
+        if (heroic)
+            result.heroicEntries.insert(entry);
+        if (!baseEntry)
+            continue;
+        result.baseByEntry[entry] = baseEntry;
+        if (ItemTemplate const* item = sObjectMgr->GetItemTemplate(entry); item && Gear(*item))
+            result.targetsByBase[baseEntry].push_back(entry);
+    } while (rows->NextRow());
     return result;
+}
+
+BloodforgedRegistry& MutableRegistry()
+{
+    static BloodforgedRegistry registry;
+    return registry;
+}
+
+BloodforgedRegistry const& Registry()
+{
+    BloodforgedRegistry& registry = MutableRegistry();
+    if (!registry.loaded)
+        registry = LoadRegistry();
+    return registry;
+}
+
+bool BloodforgedTier(ItemTemplate const& item, bool heroic)
+{
+    return IsBloodforged(item) && IsHeroicBloodforged(item) == heroic;
 }
 
 bool Compatible(ItemTemplate const& source, ItemTemplate const& target, bool heroic)
@@ -87,7 +125,7 @@ bool Compatible(ItemTemplate const& source, ItemTemplate const& target, bool her
     if (!BloodforgedTier(target, heroic) || !Gear(target) || target.Quality > source.Quality
         || target.RequiredLevel > source.RequiredLevel || target.ItemLevel > source.ItemLevel
         || target.Bonding == BIND_WHEN_PICKED_UP || target.Bonding == BIND_WHEN_USE
-        || AppearanceOf(source, false) != AppearanceOf(target, true)
+        || AppearanceOf(source) != AppearanceOf(target)
         || source.socketBonus != target.socketBonus)
         return false;
     for (uint8 slot = 0; slot < MAX_ITEM_PROTO_SOCKETS; ++slot)
@@ -276,16 +314,33 @@ public:
 
 bool IsBloodforged(ItemTemplate const& item)
 {
-    return item.Name1.starts_with("Bloodforged ") && item.Description.find("Bloodforged") != std::string::npos;
+    return Registry().entries.contains(item.ItemId);
+}
+
+bool IsHeroicBloodforged(ItemTemplate const& item)
+{
+    return Registry().heroicEntries.contains(item.ItemId);
+}
+
+uint32 BaseEntry(uint32 bloodforgedEntry)
+{
+    auto const& baseByEntry = Registry().baseByEntry;
+    auto found = baseByEntry.find(bloodforgedEntry);
+    return found == baseByEntry.end() ? 0 : found->second;
+}
+
+void ReloadRegistry()
+{
+    MutableRegistry() = LoadRegistry();
 }
 
 uint32 FindEntry(ItemTemplate const& source, Method method)
 {
     if (!Gear(source) || IsBloodforged(source))
         return 0;
-    static Catalogue const catalogue = BuildCatalogue();
-    auto found = catalogue.find(AppearanceOf(source, false));
-    if (found == catalogue.end())
+    auto const& targetsByBase = Registry().targetsByBase;
+    auto found = targetsByBase.find(source.ItemId);
+    if (found == targetsByBase.end())
         return 0;
     auto select = [&](bool heroic)
     {
@@ -295,10 +350,10 @@ uint32 FindEntry(ItemTemplate const& source, Method method)
         for (uint32 entry : found->second)
         {
             ItemTemplate const* target = sObjectMgr->GetItemTemplate(entry);
-            if (!target || !Compatible(source, *target, heroic))
+            if (!target || IsHeroicBloodforged(*target) != heroic || !Compatible(source, *target, heroic))
                 continue;
             Rank rank{source.RequiredLevel - target->RequiredLevel, source.Quality - target->Quality,
-                source.ItemLevel - target->ItemLevel};
+                source.ItemLevel - target->ItemLevel, entry >= 6000000 ? 0u : 1u};
             if (!selected || rank < best)
             {
                 selected = entry;
@@ -310,7 +365,9 @@ uint32 FindEntry(ItemTemplate const& source, Method method)
         }
         return ambiguous ? 0 : selected;
     };
-    if (method == Method::HighRiskDrop && source.Description.find("@Heroic") != std::string::npos)
+    if (method == Method::HighRiskDrop
+        && (source.Description.find("@Heroic") != std::string::npos
+            || source.Description.find("@英雄") != std::string::npos))
         if (uint32 entry = select(true))
             return entry;
     return select(false);

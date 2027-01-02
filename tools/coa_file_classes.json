@@ -450,6 +450,7 @@
     "src/server/coa/EsteriaRacials/CoaPlayerSettingsSource.h",
     "src/server/coa/EsteriaRacials/CoaRacialSync.cpp",
     "src/server/coa/EsteriaRacials/CoaRacialSyncRules.h",
+    "src/server/coa/EsteriaRacials/dreamtalon_racials.cpp",
     "src/server/coa/EsteriaRacials/race_racials.cpp",
     "src/server/coa/XPHotspotPainting.h",
     "src/server/coa/XPHotspotRules.h",

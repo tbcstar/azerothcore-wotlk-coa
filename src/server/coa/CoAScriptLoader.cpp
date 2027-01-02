@@ -537,6 +537,7 @@ void AddSC_AscensionDamageShields();
 void AddSC_CoACustomRaces();
 void AddSC_CoaEsteriaRacials();
 void AddSC_race_racials();
+void AddSC_dreamtalon_racials();
 void AddSC_CoaAppearancePersistence();
 void AddSC_CoAGrumpus();
 void AddSC_CoAWinterVeilGreench();
@@ -1082,6 +1083,7 @@ void AddCoAScripts()
     AddSC_CoACustomRaces();
     AddSC_CoaEsteriaRacials();
     AddSC_race_racials();
+    AddSC_dreamtalon_racials();
     AddSC_CoaAppearancePersistence();
     AddSC_CoAStarterGuild();
     AddSC_CoaLoginChannels();

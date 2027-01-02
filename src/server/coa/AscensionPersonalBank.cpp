@@ -27,7 +27,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -1376,6 +1378,62 @@ public:
     }
 };
 
+[[nodiscard]] std::optional<uint8> VoucherBankKind(uint32 itemId)
+{
+    switch (itemId)
+    {
+        case 110002:
+        case 134986:
+            return AscensionPersonalBank::PERSONAL;
+        case 1180485:
+            return AscensionPersonalBank::REALM;
+        default:
+            return std::nullopt;
+    }
+}
+
+[[nodiscard]] bool OwnsBankInCollection(Player const* player, uint8 kind)
+{
+    if (kind == AscensionPersonalBank::REALM)
+        return AscensionVanityOwnership::OwnsItem(player, 1180097);
+
+    return AscensionVanityOwnership::OwnsItem(player, 110000) ||
+           AscensionVanityOwnership::OwnsItem(player, 134985) ||
+           AscensionVanityOwnership::OwnsItem(player, 509892);
+}
+
+void TellMissingBank(Player* player, uint8 kind, std::string_view action)
+{
+    bool const realm = kind == AscensionPersonalBank::REALM;
+    std::string text = realm ? "你需要先在幻化收藏中拥有服务器银行，才能"
+                             : "你需要先在幻化收藏中拥有个人银行，才能";
+    text += action;
+    text += realm ? "国度银行分栏凭证。" : "个人银行页凭证。";
+
+    ChatHandler handler(player->GetSession());
+    handler.SendNotification(std::string_view(text));
+    handler.SendSysMessage(std::string_view(text));
+}
+
+class AscensionBankVoucherPurchase : public PlayerScript
+{
+public:
+    AscensionBankVoucherPurchase()
+        : PlayerScript("AscensionBankVoucherPurchase", {PLAYERHOOK_ON_BEFORE_BUY_ITEM_FROM_VENDOR})
+    {
+    }
+
+    void OnPlayerBeforeBuyItemFromVendor(Player* player, ObjectGuid, uint32, uint32& item, uint8, uint8, uint8) override
+    {
+        std::optional<uint8> const kind = VoucherBankKind(item);
+        if (!player || !kind || OwnsBankInCollection(player, *kind))
+            return;
+
+        TellMissingBank(player, *kind, "购买");
+        item = 0;
+    }
+};
+
 class item_ascension_bank_tab_voucher : public ItemScript
 {
 public:
@@ -1383,24 +1441,20 @@ public:
 
     bool OnUse(Player* player, Item* item, SpellCastTargets const&) override
     {
-        uint8 kind = 0;
-        char const* which = nullptr;
-        switch (item->GetEntry())
-        {
-            case 110002:
-            case 134986:
-                kind = AscensionPersonalBank::PERSONAL;
-                which = "个人银行";
-                break;
-            case 1180485:
-                kind = AscensionPersonalBank::REALM;
-                which = "服务器银行";
-                break;
-            default:
-                return false;
-        }
+        std::optional<uint8> const voucherKind = VoucherBankKind(item->GetEntry());
+        if (!voucherKind)
+            return false;
+
+        uint8 const kind = *voucherKind;
+        char const* which = kind == AscensionPersonalBank::REALM ? "服务器银行" : "个人银行";
 
         player->SendEquipError(EQUIP_ERR_NONE, item, nullptr);
+
+        if (!OwnsBankInCollection(player, kind))
+        {
+            TellMissingBank(player, kind, "使用");
+            return true;
+        }
 
         if (!AscensionPersonalBank::CanAccess(player, kind))
             return true;
@@ -1429,5 +1483,6 @@ void AddSC_AscensionPersonalBank()
 {
     new AscensionPersonalBankGoldRefund();
     new AscensionPersonalBankPlayerScript();
+    new AscensionBankVoucherPurchase();
     new item_ascension_bank_tab_voucher();
 }
